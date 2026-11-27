@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Build SurgeXXL for MPC OS Gen1 (the Force: armv7-a hard-float, glibc <= 2.31 so it also loads on MPC OS 2.x).
+# Build SurgeXXL for MPC OS: Gen1 (the Force: armv7-a hard-float, glibc <= 2.31 so it also loads on MPC OS 2.x) and Gen2 (aarch64).
 #   ./build.sh                 the plugin folder in build/package/
 #   ./build.sh --skin-only     just the skin (build/skin/), to look at with test/preview.sh
 # Needs: python3 + Pillow + cairosvg, cmake + ninja, a host gcc (for shadow_art), and Zig (pip install ziglang).
 # No Docker. Output: build/package/L'Cronx - VST - SurgeXXL/ (skin, surgexxl.so and Surge's data folder).
-# Set SXXL_WT_PICTURES=0 to build without the 761 wavetable pictures (a lighter skin, if MPC finds it too heavy).
 set -euo pipefail
 cd "$(dirname "$0")"
 MPC_VST="${MPC_VST:-$PWD/third_party/mpc-vst-plugins}"
@@ -31,6 +30,11 @@ python3 tools/wrap_chunk.py "$MPC_VST" build/gen/vst2_wrap.c
 cmake -S . -B build/arm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/tools/armv7-zig.cmake" \
   -DMPC_VST="$MPC_VST" > build/arm-configure.log
 ninja -C build/arm -j"$JOBS" surgexxl
+# 64-bit: MPC Live III, XL, One G2, Key G2 and later (MPC OS 3.x): build/arm64/surgexxl.so, next to the package (the release
+# tools put it in the plugin folder for the 64-bit build)
+cmake -S . -B build/arm64 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/tools/aarch64-zig.cmake" \
+  -DMPC_VST="$MPC_VST" > build/arm64-configure.log
+ninja -C build/arm64 -j"$JOBS" surgexxl
 
 # ---- the plugin folder
 PKG="build/package/$NAME"

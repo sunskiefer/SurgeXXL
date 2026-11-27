@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+- **The OSC page draws the selected oscillator's waveform live**, for every type (Classic, FM, String...), not only a
+  still of the wavetable: one cycle as its parameters and table are set, the morph position included, rendered as
+  Surge's own display renders it, a slice per audio block. MPC can only switch pictures drawn in advance, so the display
+  is 128 columns of two stacked filmstrips each (a column's highest and lowest level: the curve stays continuous, steep
+  edges included); a beam hands MPC the columns that changed, a few at a time from left to right, so a new waveform
+  sweeps across it. At rest it costs nothing. **Tap the display** to step its speed (1, 2, 4, 8 columns a block, OFF);
+  the line under it shows the speed and the plugin's own timing since the tap (its peak share of an audio block, late
+  blocks), to tell a display glitch from a sound one. The speed is kept in `/sdcard/SurgeXXL/display.conf`.
+  The 761 wavetable stills are gone from the skin (78 MB less for MPC to decode). 256 new hidden parameters (Wave Top
+  and Wave Bottom 1-128) at the end of the list.
+- **Fixed: the OSC page's Pitch knob crept upwards as it turned** (seen on a Force). Its filmstrip is 94 frames (the
+  130 px knob would pass MPC's 16384 px limit at 128), but it was tagged as 93, and MPC cuts a strip into height /
+  numFrames, so each step drew 1.4 px lower in the strip. Strips other than the stock 128-frame ones now carry their
+  real frame count. Pitch was the only knob affected.
+
 ## 0.2.0
 - **Fixed: SurgeXXL loaded nothing (or took MPC down when a track switched to it) on every Force.** MPC's service runs
   with no `HOME` variable, and Surge's start-up asked for the home folder before anything else, so no instance could

@@ -1850,6 +1850,2584 @@
    "default": 0.0,
    "display": "string",
    "type": "readout"
+  },
+  {
+   "key": "wf_1",
+   "name": "Wave Top 1",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_2",
+   "name": "Wave Top 2",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_3",
+   "name": "Wave Top 3",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_4",
+   "name": "Wave Top 4",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_5",
+   "name": "Wave Top 5",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_6",
+   "name": "Wave Top 6",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_7",
+   "name": "Wave Top 7",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_8",
+   "name": "Wave Top 8",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_9",
+   "name": "Wave Top 9",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_10",
+   "name": "Wave Top 10",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_11",
+   "name": "Wave Top 11",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_12",
+   "name": "Wave Top 12",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_13",
+   "name": "Wave Top 13",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_14",
+   "name": "Wave Top 14",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_15",
+   "name": "Wave Top 15",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_16",
+   "name": "Wave Top 16",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_17",
+   "name": "Wave Top 17",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_18",
+   "name": "Wave Top 18",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_19",
+   "name": "Wave Top 19",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_20",
+   "name": "Wave Top 20",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_21",
+   "name": "Wave Top 21",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_22",
+   "name": "Wave Top 22",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_23",
+   "name": "Wave Top 23",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_24",
+   "name": "Wave Top 24",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_25",
+   "name": "Wave Top 25",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_26",
+   "name": "Wave Top 26",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_27",
+   "name": "Wave Top 27",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_28",
+   "name": "Wave Top 28",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_29",
+   "name": "Wave Top 29",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_30",
+   "name": "Wave Top 30",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_31",
+   "name": "Wave Top 31",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_32",
+   "name": "Wave Top 32",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_33",
+   "name": "Wave Top 33",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_34",
+   "name": "Wave Top 34",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_35",
+   "name": "Wave Top 35",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_36",
+   "name": "Wave Top 36",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_37",
+   "name": "Wave Top 37",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_38",
+   "name": "Wave Top 38",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_39",
+   "name": "Wave Top 39",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_40",
+   "name": "Wave Top 40",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_41",
+   "name": "Wave Top 41",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_42",
+   "name": "Wave Top 42",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_43",
+   "name": "Wave Top 43",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_44",
+   "name": "Wave Top 44",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_45",
+   "name": "Wave Top 45",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_46",
+   "name": "Wave Top 46",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_47",
+   "name": "Wave Top 47",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_48",
+   "name": "Wave Top 48",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_49",
+   "name": "Wave Top 49",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_50",
+   "name": "Wave Top 50",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_51",
+   "name": "Wave Top 51",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_52",
+   "name": "Wave Top 52",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_53",
+   "name": "Wave Top 53",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_54",
+   "name": "Wave Top 54",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_55",
+   "name": "Wave Top 55",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_56",
+   "name": "Wave Top 56",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_57",
+   "name": "Wave Top 57",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_58",
+   "name": "Wave Top 58",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_59",
+   "name": "Wave Top 59",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_60",
+   "name": "Wave Top 60",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_61",
+   "name": "Wave Top 61",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_62",
+   "name": "Wave Top 62",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_63",
+   "name": "Wave Top 63",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_64",
+   "name": "Wave Top 64",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_65",
+   "name": "Wave Top 65",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_66",
+   "name": "Wave Top 66",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_67",
+   "name": "Wave Top 67",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_68",
+   "name": "Wave Top 68",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_69",
+   "name": "Wave Top 69",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_70",
+   "name": "Wave Top 70",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_71",
+   "name": "Wave Top 71",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_72",
+   "name": "Wave Top 72",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_73",
+   "name": "Wave Top 73",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_74",
+   "name": "Wave Top 74",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_75",
+   "name": "Wave Top 75",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_76",
+   "name": "Wave Top 76",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_77",
+   "name": "Wave Top 77",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_78",
+   "name": "Wave Top 78",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_79",
+   "name": "Wave Top 79",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_80",
+   "name": "Wave Top 80",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_81",
+   "name": "Wave Top 81",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_82",
+   "name": "Wave Top 82",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_83",
+   "name": "Wave Top 83",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_84",
+   "name": "Wave Top 84",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_85",
+   "name": "Wave Top 85",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_86",
+   "name": "Wave Top 86",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_87",
+   "name": "Wave Top 87",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_88",
+   "name": "Wave Top 88",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_89",
+   "name": "Wave Top 89",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_90",
+   "name": "Wave Top 90",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_91",
+   "name": "Wave Top 91",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_92",
+   "name": "Wave Top 92",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_93",
+   "name": "Wave Top 93",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_94",
+   "name": "Wave Top 94",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_95",
+   "name": "Wave Top 95",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_96",
+   "name": "Wave Top 96",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_97",
+   "name": "Wave Top 97",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_98",
+   "name": "Wave Top 98",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_99",
+   "name": "Wave Top 99",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_100",
+   "name": "Wave Top 100",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_101",
+   "name": "Wave Top 101",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_102",
+   "name": "Wave Top 102",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_103",
+   "name": "Wave Top 103",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_104",
+   "name": "Wave Top 104",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_105",
+   "name": "Wave Top 105",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_106",
+   "name": "Wave Top 106",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_107",
+   "name": "Wave Top 107",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_108",
+   "name": "Wave Top 108",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_109",
+   "name": "Wave Top 109",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_110",
+   "name": "Wave Top 110",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_111",
+   "name": "Wave Top 111",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_112",
+   "name": "Wave Top 112",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_113",
+   "name": "Wave Top 113",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_114",
+   "name": "Wave Top 114",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_115",
+   "name": "Wave Top 115",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_116",
+   "name": "Wave Top 116",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_117",
+   "name": "Wave Top 117",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_118",
+   "name": "Wave Top 118",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_119",
+   "name": "Wave Top 119",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_120",
+   "name": "Wave Top 120",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_121",
+   "name": "Wave Top 121",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_122",
+   "name": "Wave Top 122",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_123",
+   "name": "Wave Top 123",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_124",
+   "name": "Wave Top 124",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_125",
+   "name": "Wave Top 125",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_126",
+   "name": "Wave Top 126",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_127",
+   "name": "Wave Top 127",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_128",
+   "name": "Wave Top 128",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_1",
+   "name": "Wave Bottom 1",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_2",
+   "name": "Wave Bottom 2",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_3",
+   "name": "Wave Bottom 3",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_4",
+   "name": "Wave Bottom 4",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_5",
+   "name": "Wave Bottom 5",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_6",
+   "name": "Wave Bottom 6",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_7",
+   "name": "Wave Bottom 7",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_8",
+   "name": "Wave Bottom 8",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_9",
+   "name": "Wave Bottom 9",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_10",
+   "name": "Wave Bottom 10",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_11",
+   "name": "Wave Bottom 11",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_12",
+   "name": "Wave Bottom 12",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_13",
+   "name": "Wave Bottom 13",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_14",
+   "name": "Wave Bottom 14",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_15",
+   "name": "Wave Bottom 15",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_16",
+   "name": "Wave Bottom 16",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_17",
+   "name": "Wave Bottom 17",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_18",
+   "name": "Wave Bottom 18",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_19",
+   "name": "Wave Bottom 19",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_20",
+   "name": "Wave Bottom 20",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_21",
+   "name": "Wave Bottom 21",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_22",
+   "name": "Wave Bottom 22",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_23",
+   "name": "Wave Bottom 23",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_24",
+   "name": "Wave Bottom 24",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_25",
+   "name": "Wave Bottom 25",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_26",
+   "name": "Wave Bottom 26",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_27",
+   "name": "Wave Bottom 27",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_28",
+   "name": "Wave Bottom 28",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_29",
+   "name": "Wave Bottom 29",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_30",
+   "name": "Wave Bottom 30",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_31",
+   "name": "Wave Bottom 31",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_32",
+   "name": "Wave Bottom 32",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_33",
+   "name": "Wave Bottom 33",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_34",
+   "name": "Wave Bottom 34",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_35",
+   "name": "Wave Bottom 35",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_36",
+   "name": "Wave Bottom 36",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_37",
+   "name": "Wave Bottom 37",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_38",
+   "name": "Wave Bottom 38",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_39",
+   "name": "Wave Bottom 39",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_40",
+   "name": "Wave Bottom 40",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_41",
+   "name": "Wave Bottom 41",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_42",
+   "name": "Wave Bottom 42",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_43",
+   "name": "Wave Bottom 43",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_44",
+   "name": "Wave Bottom 44",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_45",
+   "name": "Wave Bottom 45",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_46",
+   "name": "Wave Bottom 46",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_47",
+   "name": "Wave Bottom 47",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_48",
+   "name": "Wave Bottom 48",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_49",
+   "name": "Wave Bottom 49",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_50",
+   "name": "Wave Bottom 50",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_51",
+   "name": "Wave Bottom 51",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_52",
+   "name": "Wave Bottom 52",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_53",
+   "name": "Wave Bottom 53",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_54",
+   "name": "Wave Bottom 54",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_55",
+   "name": "Wave Bottom 55",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_56",
+   "name": "Wave Bottom 56",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_57",
+   "name": "Wave Bottom 57",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_58",
+   "name": "Wave Bottom 58",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_59",
+   "name": "Wave Bottom 59",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_60",
+   "name": "Wave Bottom 60",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_61",
+   "name": "Wave Bottom 61",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_62",
+   "name": "Wave Bottom 62",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_63",
+   "name": "Wave Bottom 63",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_64",
+   "name": "Wave Bottom 64",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_65",
+   "name": "Wave Bottom 65",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_66",
+   "name": "Wave Bottom 66",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_67",
+   "name": "Wave Bottom 67",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_68",
+   "name": "Wave Bottom 68",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_69",
+   "name": "Wave Bottom 69",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_70",
+   "name": "Wave Bottom 70",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_71",
+   "name": "Wave Bottom 71",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_72",
+   "name": "Wave Bottom 72",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_73",
+   "name": "Wave Bottom 73",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_74",
+   "name": "Wave Bottom 74",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_75",
+   "name": "Wave Bottom 75",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_76",
+   "name": "Wave Bottom 76",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_77",
+   "name": "Wave Bottom 77",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_78",
+   "name": "Wave Bottom 78",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_79",
+   "name": "Wave Bottom 79",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_80",
+   "name": "Wave Bottom 80",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_81",
+   "name": "Wave Bottom 81",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_82",
+   "name": "Wave Bottom 82",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_83",
+   "name": "Wave Bottom 83",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_84",
+   "name": "Wave Bottom 84",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_85",
+   "name": "Wave Bottom 85",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_86",
+   "name": "Wave Bottom 86",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_87",
+   "name": "Wave Bottom 87",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_88",
+   "name": "Wave Bottom 88",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_89",
+   "name": "Wave Bottom 89",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_90",
+   "name": "Wave Bottom 90",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_91",
+   "name": "Wave Bottom 91",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_92",
+   "name": "Wave Bottom 92",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_93",
+   "name": "Wave Bottom 93",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_94",
+   "name": "Wave Bottom 94",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_95",
+   "name": "Wave Bottom 95",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_96",
+   "name": "Wave Bottom 96",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_97",
+   "name": "Wave Bottom 97",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_98",
+   "name": "Wave Bottom 98",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_99",
+   "name": "Wave Bottom 99",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_100",
+   "name": "Wave Bottom 100",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_101",
+   "name": "Wave Bottom 101",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_102",
+   "name": "Wave Bottom 102",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_103",
+   "name": "Wave Bottom 103",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_104",
+   "name": "Wave Bottom 104",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_105",
+   "name": "Wave Bottom 105",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_106",
+   "name": "Wave Bottom 106",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_107",
+   "name": "Wave Bottom 107",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_108",
+   "name": "Wave Bottom 108",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_109",
+   "name": "Wave Bottom 109",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_110",
+   "name": "Wave Bottom 110",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_111",
+   "name": "Wave Bottom 111",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_112",
+   "name": "Wave Bottom 112",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_113",
+   "name": "Wave Bottom 113",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_114",
+   "name": "Wave Bottom 114",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_115",
+   "name": "Wave Bottom 115",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_116",
+   "name": "Wave Bottom 116",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_117",
+   "name": "Wave Bottom 117",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_118",
+   "name": "Wave Bottom 118",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_119",
+   "name": "Wave Bottom 119",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_120",
+   "name": "Wave Bottom 120",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_121",
+   "name": "Wave Bottom 121",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_122",
+   "name": "Wave Bottom 122",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_123",
+   "name": "Wave Bottom 123",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_124",
+   "name": "Wave Bottom 124",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_125",
+   "name": "Wave Bottom 125",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_126",
+   "name": "Wave Bottom 126",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_127",
+   "name": "Wave Bottom 127",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_128",
+   "name": "Wave Bottom 128",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wave_tap",
+   "name": "Wave Speed",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "wave_info",
+   "name": "Wave Info",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
   }
  ]
 }

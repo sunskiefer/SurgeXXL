@@ -29,7 +29,9 @@ MPC project.
 - **Your own**: SAVE writes the sound as `SurgeXXL 001`, `002`... into `/sdcard/SurgeXXL/Patches/SurgeXXL`;
   wavetables (`.wt` or `.wav`) you copy into `/sdcard/SurgeXXL/Wavetables` appear in the list (RESCAN while the
   plugin is open). Your files come first in both lists.
-- **Pictures of the wavetables**: the OSC page draws the selected table (all 761 shipped tables have one).
+- **A live waveform**: the OSC page draws one cycle of the selected oscillator (any type, as its parameters and table
+  are set, the morph position too) and redraws it, left to right, when you change them. Its pace is in
+  `/sdcard/SurgeXXL/display.conf` (see [The waveform display](#the-waveform-display)).
 - **Every page on Q-Links**, 8 knobs per Q-Link page, in an order you can change with the SurgeXXL Q-Link Map.
 - **Left out**: Spring Reverb (Surge's own build flags it as not working on 32-bit Linux). The 16 patches that use it
   load with that slot off. Airwindows (Surge's effect with 56 Airwindows algorithms inside) is in: 538 patches use it.
@@ -43,7 +45,7 @@ shows that one.
 
 | Page | Controls |
 |---|---|
-| OSC | OSC 1/2/3, TYPE (12), the type's seven parameters (sliders, named for the type), Keytrack, Retrigger, Pitch, Octave; the wavetable: its name, folder and picture, `<` `>` (one table), `FOLDER` (the folder before / after), RESCAN, TABLE (a Q-Link through the list) |
+| OSC | OSC 1/2/3, TYPE (12), the type's seven parameters (sliders, named for the type), Keytrack, Retrigger, Pitch, Octave; the waveform (live); the wavetable: its name and folder, `<` `>` (one table), `FOLDER` (the folder before / after), RESCAN, TABLE (a Q-Link through the list) |
 | MIXER | Osc 1-3, Ring 1x2, Ring 2x3, Noise: level (fader, value in the window), MUTE, SOLO, ROUTE (F1 / BOTH / F2); Pre-Filter gain; FM routing and depth, Noise Color, Osc Drift; the scene's Volume, Pan, Width |
 | FILTER | Filter configuration (8), waveshaper type and drive; Filter 1 and 2: type, subtype, cutoff, resonance, FEG amount, keytrack; Feedback, Balance, Highpass; Link Resonance, Filter 2 Offset Mode |
 | ENV / LFO | Amp EG and Filter EG: A, D, S, R, Digital / Analog, the three shapes; LFO 1-3 and S-LFO 1-3 (Surge's voice LFOs 1-3 and scene LFOs 1-3): shape, rate, phase, amplitude, deform, trigger, unipolar, and its envelope (delay, attack, hold, decay, sustain, release) |
@@ -55,6 +57,28 @@ shows that one.
 The other six voice LFOs and scene LFOs (Surge's 4-6) still run as the patches use them; the pages show 1-3 of each
 because the Force's own automation covers the rest. MSEG and Formula LFOs play as the patch made them (they are
 not edited here).
+
+## The waveform display
+
+The OSC page's waveform is 128 columns. A VST's screen can only switch pictures drawn in advance (it can't draw), so
+each column is two stacked filmstrips (as the JV-880 port draws its envelopes): one follows the highest level the cycle
+reaches inside the column, the other its lowest, so what stays bright is the curve itself, steep edges included, with a
+dim fill between it and zero. When the selected oscillator's type, parameters or wavetable change, the plugin renders
+one new cycle of it (as Surge's own display does: one voice, without modulation), a slice per audio block, so a cycle
+takes about 8 blocks (23 ms). A beam goes round the columns, a few at a time from left to right, and tells MPC about each
+column it passes that no longer matches, so a new waveform sweeps across the display. At rest nothing is redrawn.
+
+**Tap the display** to step its speed: 1, 2, 4, 8 columns per block, then OFF (nothing drawn or sent to MPC at all), and
+round again. The line under it shows the speed and, counted from the last tap, the plugin's own timing: `peak` is the
+most of an audio block's time the plugin has taken (its sound, the waveform and its reports to MPC), `late` how many
+audio blocks came more than two block times after the one before (a likely dropout, whatever caused it). Playing the
+same thing with the display OFF and on tells whether a glitch comes from the display or from the sound itself. The speed
+is kept in `/sdcard/SurgeXXL/display.conf` (made the first time the plugin runs, read when an instance starts):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `sweep` | 2 | columns the beam passes per 128 audio frames (2.9 ms): 2 takes about 190 ms across. `0`: all at once, `off`: no display |
+| `interval_ms` | 50 | at most one new cycle drawn per this many ms while a control turns |
 
 ## Folders
 
@@ -93,7 +117,7 @@ git clone --recursive https://github.com/sunskiefer/SurgeXXL && cd SurgeXXL
 pip install ziglang Pillow cairosvg       # plus cmake, ninja and a host gcc
 ./build.sh                                # -> build/package/L'Cronx - VST - SurgeXXL/
 ```
-No Docker. `SXXL_WT_PICTURES=0 ./build.sh` builds without the wavetable pictures (a lighter skin).
+No Docker.
 Releases: mpc-vst-plugins' `tools/release.py` (docs/RELEASING.md there), license `GPL-3.0-or-later`.
 
 ## Testing

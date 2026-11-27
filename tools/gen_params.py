@@ -258,6 +258,19 @@ P += [
 # MACROS (Surge's 8 macro controls, with the patch's own names)
 P += [eng_num("macro_%d" % (i + 1), "Macro %d" % (i + 1), 0.0, 1.0, 0.0) for i in range(8)]
 P += [readout("macro_%d_name" % (i + 1), "Macro %d Name" % (i + 1)) for i in range(8)]
+# ---- 0.3.0 -----------------------------------------------------------------------------------------------------------
+# The OSC page's live waveform: one cycle of the selected oscillator as WAVE_COLS columns. Each column is the highest
+# (wf_N) and the lowest (wb_N) level the cycle reaches inside it, 0..WAVE_LEVELS-1 (the middle one is zero), which the
+# engine sets and reports itself (mpc_engine_changed); panel_art draws a filmstrip for each of the two that every
+# column shows, stacked. Display only: the engine ignores a host write.
+WAVE_COLS, WAVE_LEVELS = 128, 109   # 109 levels of 1 px: a 109 px tall strip of 109 frames (11881 px)
+P += [eng_num("wf_%d" % (i + 1), "Wave Top %d" % (i + 1), 0, WAVE_LEVELS - 1, (WAVE_LEVELS - 1) // 2, display="int",
+              poll=False) for i in range(WAVE_COLS)]
+P += [eng_num("wb_%d" % (i + 1), "Wave Bottom %d" % (i + 1), 0, WAVE_LEVELS - 1, (WAVE_LEVELS - 1) // 2,
+              display="int", poll=False) for i in range(WAVE_COLS)]
+# a tap on the waveform steps its speed (OFF and the sweep's paces); the line under it shows the speed and the plugin's
+# own timing (its peak share of an audio block, late blocks), counted from the tap
+P += [trigger("wave_tap", "Wave Speed"), readout("wave_info", "Wave Info")]
 
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]

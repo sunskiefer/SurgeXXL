@@ -12,12 +12,14 @@ For every page of tools/panel.py:
       per option for an option knob), VCV's CKSS switch, BAZZLINE's fader (its white cap along the box) and lit keys,
       option buttons and trigger buttons with their lettering, live text (readouts, values) in place;
   - per-option pictures (MPC's IndexedEnabling, as BAZZLINE's display): the names of the selected oscillator type's
-    seven parameters under its sliders, the selected FX type's parameter names under its twelve knobs, and the picture
-    of the selected oscillator's wavetable (tools/wt_art.py).
+    seven parameters under its sliders, the selected FX type's parameter names under its twelve knobs;
+  - the OSC page's live waveform: two filmstrips of levels that each column shows stacked, its highest (wf_N) and
+    lowest (wb_N) level, which the engine sets (src/engine.cpp; wave_strips below). (The "picture" kind, a still per
+    wavetable by tools/wt_art.py, is no longer on a page.)
 Images nothing uses any more are deleted. Needs Pillow and cairosvg.
 
-Filmstrips follow mpc-vst-plugins' device-checked layouts (docs/NOTES.md), as InterzoneXXL: a knob is square frames
-with numFrames = frames - 1; a slider is frames of its own w x h, numFrames = their count, at most 12288 px tall.
+Filmstrips follow mpc-vst-plugins' device-checked layouts (docs/NOTES.md), as InterzoneXXL: a knob of 128 square frames has
+numFrames 127 (stock), any other strip numFrames = its frame count (MPC slices height / numFrames), at most 12288 px tall.
 """
 import copy
 import io
@@ -43,6 +45,9 @@ INK = (255, 255, 255)
 INK_DIM = (0xcf, 0xcf, 0xcf)
 VALUE_COLOUR = "ffcfcfcf"
 LCD_FILL = (0x12, 0x12, 0x12)
+WAVE_FILL = (0x5a, 0x37, 0x0c)       # the live waveform: between the curve and zero, the curve, the zero line
+WAVE_TIP = (0xfb, 0x90, 0x13)
+WAVE_ZERO = (0x34, 0x34, 0x34)
 ROGAN_SWEEP = 0.83 * math.pi
 WT_PICTURES = os.environ.get("SXXL_WT_PICTURES", "1") != "0"
 
@@ -286,6 +291,40 @@ STYLES = {"dark": (SEG_OFF, INK_DIM, (0x3a, 0x3a, 0x3a), INK), "orange": (ORANGE
           "red": ((210, 58, 42), INK, (240, 96, 80), INK)}
 
 
+def wave_strips(cw, h, levels):
+    """the live waveform's two filmstrips (JV-880's envelope columns, filled to the zero line instead of the bottom).
+    Each column shows one frame of each, stacked: the top strip at the column's highest level, then over it the bottom
+    strip at its lowest. 1 px per level, row 0 at the top, the middle level is zero.
+      top (opaque)   frame t: bright from row t down to the bottom; above it the LCD's black, except dim between the
+                     zero line and t when t is below zero (the area between the curve and zero)
+      bottom (alpha) frame b: clear from the top down to row b; below it opaque: dim down to the zero line when b is
+                     above zero, the LCD's black under that
+    so what stays bright is the curve inside the column (from its lowest to its highest level), dim between it and zero."""
+    assert h == levels, "the waveform is one level per px"
+    mid = (levels - 1) // 2
+    z = h - 1 - mid                                   # the zero line's row
+    bg = LCD_FILL + (255,)
+
+    def at(y, colour):
+        return colour if colour != bg or y != z else WAVE_ZERO + (255,)
+
+    top = Image.new("RGBA", (cw, h * levels), bg)
+    bot = Image.new("RGBA", (cw, h * levels), (0, 0, 0, 0))
+    dt, db = ImageDraw.Draw(top), ImageDraw.Draw(bot)
+    for k in range(levels):
+        y0, r = k * h, h - 1 - k                      # frame k: the level's row r
+        for y in range(h):
+            if y >= r:
+                ct = WAVE_TIP + (255,)
+            else:
+                ct = WAVE_FILL + (255,) if (k < mid and y >= z) else bg
+            dt.line((0, y0 + y, cw - 1, y0 + y), fill=at(y, ct))
+            if y > r:
+                cb = WAVE_FILL + (255,) if (k > mid and y <= z) else bg
+                db.line((0, y0 + y, cw - 1, y0 + y), fill=at(y, cb))
+    return top.convert("RGB"), bot
+
+
 # ------------------------------------------------------------------------------------------------ label strips
 def osc_labels():
     """per oscillator type (option index), the names of its seven parameters (Surge's own; "" where unused)"""
@@ -446,6 +485,7 @@ def build_page(sk, t):
     # placements: key -> (defn key, outer bounds)
     placed = {}
     pics = []          # Image components added to every sub-page: (image, x, y, w, h, handles)
+    pics_after = []    # components added to every sub-page as they are (the live waveform's columns)
 
     def centre_x(o):
         if o["kind"] == "slider":
@@ -538,7 +578,11 @@ def build_page(sk, t):
             place_film(c, box, frames, len(frames), value_rect(c, box))
         elif k == "knob":
             box, frames = knob_frames(page, c, nopts)
-            place_film(c, box, frames, len(frames) - 1 if not c.get("detents") else len(frames), value_rect(c, box))
+            # MPC cuts a strip into image height / numFrames. 128 square frames with numFrames 127 is the stock
+            # layout and draws right; any other count needs numFrames = the count, or each frame lands
+            # height/numFrames - size px further down (the 130 px Pitch knob, 94 frames: 1.4 px a step, it crept up)
+            nf = len(frames) - 1 if len(frames) == 128 and not c.get("detents") else len(frames)
+            place_film(c, box, frames, nf, value_rect(c, box))
         elif k == "fader":
             box, frames = fader_frames(page, c)
             vr = None
@@ -556,12 +600,44 @@ def build_page(sk, t):
                 imgs.append((button_image(r[2], r[3], s, c["fs"], SEG_OFF, INK_DIM),
                              button_image(r[2], r[3], s, c["fs"], ORANGE, (17, 17, 17))))
             place_buttons(c, c["rects"], imgs)
+        elif k == "button" and c["style"] == "clear":   # a tap zone over something else: nothing of its own to show
+            off = on = Image.new("RGBA", (c["w"], c["h"]), (0, 0, 0, 0))
+            placed[c["key"]] = ("trig", (sk.save(off, "sx_%d_%s_off.png" % (t, c["key"])),
+                                         sk.save(on, "sx_%d_%s_on.png" % (t, c["key"]))), (c["x"], c["y"], c["w"], c["h"]))
         elif k == "button":
             fill, ink, fill_on, ink_on = STYLES[c["style"]]
             off = button_image(c["w"], c["h"], c["text"], c["fs"], fill, ink)
             on = button_image(c["w"], c["h"], c["text"], c["fs"], fill_on, ink_on)
             placed[c["key"]] = ("trig", (sk.save(off, "sx_%d_%s_off.png" % (t, c["key"])),
                                          sk.save(on, "sx_%d_%s_on.png" % (t, c["key"]))), (c["x"], c["y"], c["w"], c["h"]))
+        elif k == "wave":
+            levels = int(p["max"]) + 1
+            imgs = wave_strips(c["col_w"], c["h"], levels)
+            tmpl = next(dd for k2, dd in sk.defs.items() if k2.startswith(("shKnob", "shSlider")))
+            wdefs = []
+            for part, img in zip(("top", "bot"), imgs):
+                name = sk.save(img, "sx_wave_%d_%s.png" % (t, part))
+                film = copy.deepcopy(find_sub(tmpl, "Knob"))
+                film["componentData"]["data"].update({"filmStrip": name, "numFrames": levels,
+                                                      "dragOrientation": "Vertical"})
+                sub_bounds(film, 0, 0, c["col_w"], c["h"])
+                wdef = sk.add_def("sx_%d_wave_%s" % (t, part), [film], tmpl)
+                wdef["value"]["actions"] = []          # display only: a touch does nothing
+                wdef["value"]["ignoreMousePresses"] = True
+                wdefs.append(wdef["key"])
+            first = {"top": sk.index["wf_1"], "bot": sk.index["wb_1"]}
+            for i in range(c["cols"]):
+                for part, dk in zip(("top", "bot"), wdefs):     # the bottom strip over the top one
+                    pics_after.append({"version": 2, "componentData": {"version": 1, "name": "Wave %s %d" % (part, i + 1),
+                                                                       "type": dk,
+                                                                       "data": {"version": 1, "handleName": "Data"}},
+                                       "handle remapping": {"version": 1, "map": [
+                                           {"key": "Data", "value": "Parameter %d" % (first[part] + i)}]},
+                                       "bounds": {"version": 2, "acceptsHWFocus": "No",
+                                                  "showWhenDataModelInvalid": "Show", "whenVisible": "Always",
+                                                  "boundsType": "Absolute",
+                                                  "bounds": bstr(c["x"] + i * c["col_w"], c["y"], c["col_w"], c["h"]),
+                                                  "additionalInvalidatingHandles": []}})
         elif k == "readout":
             placed[c["key"]] = ("readout", c)
         elif k == "popup":
@@ -672,7 +748,7 @@ def build_page(sk, t):
                 child["bounds"]["bounds"] = bstr(*rect)
                 out.append(child)
         # the per-option pictures go right after the background, under the controls
-        pic_comps = [image_comp(*p) for p in pics]
+        pic_comps = [image_comp(*p) for p in pics] + copy.deepcopy(pics_after)
         tab_def["value"]["componentsData"] = out[:1] + pic_comps + out[1:]
     return len(cs)
 

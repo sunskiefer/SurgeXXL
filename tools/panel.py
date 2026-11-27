@@ -18,6 +18,9 @@ import json
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_params  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 Y0 = 86
 W, H = 1280, 628
@@ -48,6 +51,7 @@ def options(key):
 #   button  a trigger: x, y, w, h, text, style (dark / orange / red)
 #   popup   a field that opens the option list (mpc-vst-plugins popup): x, y, w, h
 #   readout live text: x, y, w, h, size, colour, align
+#   wave    the live waveform: x, y, cols columns of col_w px, h tall (wf_1..wf_<cols>, one level per px)
 C = []
 
 
@@ -130,9 +134,15 @@ text(T, 26, 534, 120, "Keytrack", 18)
 text(T, 132, 534, 120, "Retrigger", 18)
 # the wavetable: name and folder, its picture, browsing
 lcd(T, 292, 52, 636, 140)
-readout(T, "wt_name", 304, 62, 410, 40, size=26)
-readout(T, "wt_folder", 304, 108, 410, 26, size=15, colour="c97a1c")
-add(T, "picture", "wt_pic", x=720, y=58, w=200, h=128)
+# Live text sizes are MPC font heights, about 1.52 x the CSS/PNG font size (mpc-vst-plugins docs/COMMUNITY_SKINS.md),
+# on a ~215 ppi screen: the name 48 (a ~32 px font), the folder 32, the waveform's info line 22.
+readout(T, "wt_name", 302, 54, 350, 54, size=48)
+readout(T, "wt_folder", 302, 108, 350, 36, size=32, colour="c97a1c")
+# the selected oscillator's waveform, live: WAVE_COLS columns of col_w px, each a filmstrip of its levels (panel_art)
+add(T, "wave", "wf_1", x=660, y=58, col_w=2, cols=gen_params.WAVE_COLS, h=gen_params.WAVE_LEVELS)
+# a tap on it steps its speed (a clear button over it); the line under it: the speed and the plugin's timing
+button(T, "wave_tap", 660, 58, 2 * gen_params.WAVE_COLS, gen_params.WAVE_LEVELS, "", style="clear")
+readout(T, "wave_info", 660, 167, 2 * gen_params.WAVE_COLS, 24, size=22, colour="8a6a3a")
 button(T, "wt_prev", 292, 202, 58, 40, "<")
 button(T, "wt_next", 356, 202, 58, 40, ">")
 button(T, "wt_cat_prev", 420, 202, 120, 40, "< FOLDER", fs=15)
@@ -374,7 +384,7 @@ def controls(tab):
 
 def qlink_order(tab):
     """the page's knob order (keys, "-" for an empty knob): qlinks.json, else the default"""
-    allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button"))
+    allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button", "wave"))
     if os.path.exists(QLINK_FILE):
         data = json.load(open(QLINK_FILE))
         pg = data.get("pages", {}).get(PAGE_IDS[tab])
@@ -425,6 +435,8 @@ def touch_box(c):
         return (c["x"], c["y"], c["size"], c["size"])
     if k in ("button", "popup", "readout", "picture"):
         return (c["x"], c["y"], c["w"], c["h"])
+    if k == "wave":
+        return (c["x"], c["y"], c["cols"] * c["col_w"], c["h"])
     raise SystemExit("touch_box: %s" % k)
 
 
@@ -442,7 +454,7 @@ def layout_lines():
         L.append("[tab %s]" % name)
         for c in controls(t):
             k = c["kind"]
-            if k == "picture":
+            if k in ("picture", "wave"):
                 continue
             if k == "seg":
                 xs = [r[0] for r in c["rects"]]

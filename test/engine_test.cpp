@@ -10,7 +10,8 @@
 // Checks: every parameter answers (value and value text); continuous and option round trips; every patch (or every
 // Nth) loads and plays notes with finite, bounded output (and how many patches had a removed FX turned off); every FX
 // type plays; wavetables (factory picture numbers, a user wavetable added and rescanned); SAVE writes a patch the
-// browser then lists; the state chunk restores a second instance exactly; LEARN routes a modulation.
+// browser then lists; the state chunk restores a second instance exactly; LEARN routes a modulation; the OSC page's
+// waveform follows every oscillator type and its parameters, swept a few columns a block, quiet at rest.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,6 +20,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -296,6 +298,12 @@ void testLibrary(void *s) {
   CHECK(third > 0 && factory > 0, "patch categories: %d factory, %d third party", factory, third);
   seti(s, "patch", 0);
   seti(s, "osc_sel", 0);
+  seti(s, "osc_type", 0);                     // Classic: no table shown, as in Surge's own display
+  render(s, 512);
+  CHECK(get(s, "wt_name") == "Classic" && get(s, "wt_folder") == "No wavetable", "Classic shows %s / %s",
+        get(s, "wt_name").c_str(), get(s, "wt_folder").c_str());
+  seti(s, "osc_type", 2);                     // Wavetable: its table's name and folder
+  render(s, 512);
   int wpics = 0, wthird = 0;
   for (int i = 0; i < nw; ++i) {
     seti(s, "wt", i);
@@ -362,15 +370,18 @@ void testSave(void *s) {
   printf("ok   SAVE writes SurgeXXL 001 to the user folder and browses to it\n");
 }
 
+int waveRun(void *s, int blocks, int *maxPerBlock = nullptr, bool *order = nullptr);
 void testState(void *s, const char *dataDir) {
   std::string st = get(s, "state");
   CHECK(st.size() > 1000, "state is %zu bytes", st.size());
   void *t = E->create(dataDir);
   set(t, "state", st.c_str());
   render(t, 1024);
+  waveRun(s, 400), waveRun(t, 400);           // both have drawn their waveform (the same one)
   int diff = 0;
   for (const KeyDef &k : kKeys) {
     if (k.bind == B_ENGINE && (strstr(k.key, "_prev") || strstr(k.key, "_next") || strstr(k.key, "learn"))) continue;
+    if (!strcmp(k.key, "wave_info")) continue;   // the instance's own timing, not part of the sound
     std::string a = get(s, k.key), b = get(t, k.key);
     if (a != b && !(k.bind == B_CONT && fabs(atof(a.c_str()) - atof(b.c_str())) < 1e-4)) {
       ++diff;
@@ -401,6 +412,118 @@ void testMod(void *s) {
   tap(s, "mod_clear");
   printf("ok   LEARN routes LFO 1 to %s; depth and CLEAR work\n", t.c_str());
 }
+
+// The OSC page's waveform (wf_1..wf_128): blocks as the wrapper runs them, each followed by mpc_engine_changed()
+// until it says none is left (main() sets display.conf's interval to 2 ms, so a change is drawn at once). Returns the
+// values reported; *maxPerBlock the most in one block, *order false when the beam went backwards within a block (it
+// goes round: one wrap to the left edge is allowed).
+int waveRun(void *s, int blocks, int *maxPerBlock, bool *order) {
+  int total = 0;
+  char key[64];
+  for (int b = 0; b < blocks; ++b) {
+    render(s, 128);
+    int inBlock = 0, last = -1, wraps = 0;
+    while (mpc_engine_changed(s, key, sizeof key) > 0) {
+      int c = atoi(key + 3);                         // wf_N (a column's top) or wb_N (its bottom), in that order
+      if (c < last) ++wraps;
+      last = c, ++inBlock, ++total;
+    }
+    if (order && wraps > 1) *order = false;
+    if (maxPerBlock && inBlock > *maxPerBlock) *maxPerBlock = inBlock;
+  }
+  return total;
+}
+std::vector<int> waveLevels(void *s, const char *which = "wf") {
+  std::vector<int> v;
+  char k[16];
+  for (int c = 1; c <= P_WF_128 - P_WF_1 + 1; ++c)
+    snprintf(k, sizeof k, "%s_%d", which, c), v.push_back(atoi(get(s, k).c_str()));
+  return v;
+}
+void testWave(void *s) {
+  const int levels = (int)kKeys[P_WF_1].hi + 1, mid = (levels - 1) / 2;
+  const char *types[] = {"Classic", "Sine", "Wavetable", "S&H Noise", "Audio In", "FM3", "FM2", "Window", "Modern",
+                         "String", "Twist", "Alias"};
+  seti(s, "osc_sel", 0);
+  waveRun(s, 400);                                       // whatever was showing settles
+  CHECK(waveRun(s, 200) == 0, "wave: columns reported with nothing changed");
+  for (int t = 0; t < 12; ++t) {
+    seti(s, "osc_type", t);
+    int maxPer = 0;
+    bool order = true;
+    int n = waveRun(s, 400, &maxPer, &order);
+    auto v = waveLevels(s), vb = waveLevels(s, "wb");
+    int lo = *std::min_element(vb.begin(), vb.end()), hi = *std::max_element(v.begin(), v.end()), crossed = 0;
+    for (size_t c = 0; c < v.size(); ++c) crossed += vb[c] > v[c];
+    CHECK(crossed == 0, "wave: %s: %d columns with the bottom above the top", types[t], crossed);
+    if (t == 4) CHECK(lo == mid && hi == mid, "wave: Audio In is not a flat line (%d..%d)", lo, hi);
+    else CHECK(hi - lo >= levels / 8, "wave: %s spans only levels %d..%d", types[t], lo, hi);
+    CHECK(order, "wave: %s: a sweep went backwards", types[t]);
+    CHECK(maxPer <= 6, "wave: %s: %d values in one block (sweep 2 columns per 128 frames)", types[t], maxPer);
+    CHECK(waveRun(s, 200) == 0, "wave: %s keeps reporting columns at rest", types[t]);
+    printf("     wave %-10s levels %3d..%3d, %3d values reported, slowest slice so far %4d us\n", types[t], lo, hi, n,
+           atoi(get(s, "test_wave_us").c_str()));
+  }
+  // a parameter moves the picture: Classic's Shape from saw to square
+  seti(s, "osc_type", 0);
+  waveRun(s, 400);
+  auto before = waveLevels(s);
+  setf(s, "osc_p1", 1.0);
+  waveRun(s, 400);
+  auto after = waveLevels(s);
+  int moved = 0;
+  for (size_t i = 0; i < before.size(); ++i) moved += before[i] != after[i];
+  CHECK(moved > 32, "wave: Classic Shape moved only %d columns", moved);
+  // a wavetable's morph position too
+  seti(s, "osc_type", 2);
+  seti(s, "wt", 40);
+  waveRun(s, 400);
+  setf(s, "osc_p1", 0.0);
+  waveRun(s, 400);
+  before = waveLevels(s);
+  setf(s, "osc_p1", 1.0);
+  waveRun(s, 400);
+  after = waveLevels(s);
+  moved = 0;
+  for (size_t i = 0; i < before.size(); ++i) moved += before[i] != after[i];
+  printf("     wave: wavetable %s, morph 0 -> 1 moved %d columns\n", get(s, "wt_name").c_str(), moved);
+  // a control that moves every block (a Q-Link turning): the display still follows, a cycle at a time
+  seti(s, "osc_type", 0);
+  waveRun(s, 400);
+  int turning = 0;
+  for (int b = 0; b < 120; ++b) setf(s, "osc_p1", (b % 60) / 59.0), turning += waveRun(s, 1);
+  CHECK(turning > 64, "wave: only %d values drawn while a control turned for 120 blocks", turning);
+  // a tap steps the speed: 2 (main()'s display.conf) -> 4 -> 8 -> OFF (nothing drawn) -> 1 -> 2
+  const char *want[] = {"SWEEP 4", "SWEEP 8", "WAVE OFF", "SWEEP 1", "SWEEP 2"};
+  for (int i = 0; i < 5; ++i) {
+    tap(s, "wave_tap");
+    std::string info = get(s, "wave_info");
+    CHECK(info.find(want[i]) == 0, "wave: tap %d shows \"%s\", expected %s", i + 1, info.c_str(), want[i]);
+    if (i == 2) {
+      setf(s, "osc_p1", 0.3);
+      CHECK(waveRun(s, 400) == 0, "wave: values reported while OFF");
+    }
+  }
+  printf("     wave: %d values drawn while a control turned; taps step 4, 8, OFF, 1, 2: %s\n", turning,
+         get(s, "wave_info").c_str());
+  seti(s, "osc_type", 2);         // back to Wavetable: the state test saves the table with the patch
+  // the timing under the display: blocks as the wrapper opens them (song_pos), one of them 20 ms late
+  for (int b = 0; b < 40; ++b) {
+    if (b == 30) usleep(20000);
+    E->song_pos(s, -1.0, 120.0, 0, 128);
+    render(s, 128);
+    usleep(1000);
+  }
+  std::string timing = get(s, "wave_info");
+  CHECK(timing.find("late 1") != std::string::npos && timing.find("peak 0 %") == std::string::npos,
+        "wave: timing after a late block: %s", timing.c_str());
+  printf("     wave: timing after one late block: %s\n", timing.c_str());
+  // the cost: one cycle, timed
+  double t0 = now();
+  for (int i = 0; i < 20; ++i) setf(s, "osc_p1", i & 1 ? 0.2 : 0.8), waveRun(s, 70);
+  printf("ok   wave: every oscillator type drawn, the beam left to right, top and bottom of at most 3 columns a block, quiet at rest "
+         "(20 cycles in %.0f ms incl. audio)\n", (now() - t0) * 1000);
+}
 }  // namespace
 
 int main(int argc, char **argv) {
@@ -416,6 +539,9 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[i], "--fx")) fx = true;
   }
   std::string data = stage + "/Synths/plugin/data";
+  // the waveform's thread looks for changes every 2 ms here (the default 50 ms would make the test wait)
+  mkdir((stage + "/SurgeXXL").c_str(), 0755);
+  if (FILE *f = fopen((stage + "/SurgeXXL/display.conf").c_str(), "w")) fputs("sweep = 2\ninterval_ms = 2\n", f), fclose(f);
   E = mpc_engine();
   double t0 = now();
   void *s = E->create(data.c_str());
@@ -436,6 +562,7 @@ int main(int argc, char **argv) {
   if (stride > 0) testPatches(s, stride);
   if (fx) testFx(s);
   testWavetables(s, stage);
+  testWave(s);
   testSave(s);
   testMod(s);
   testState(s, data.c_str());

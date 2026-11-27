@@ -13,9 +13,18 @@
 // Patches: the browse list is Surge's own (factory, third party, then the user's folder), in Surge's order; LOAD loads
 // the browsed patch on the plugin's own load thread (nothing else touches the synth meanwhile), SAVE writes the sound as "SurgeXXL NNN" to the user folder.
 // Wavetables: the selected oscillator's table is picked from Surge's list (factory, third party, the user's
-// Wavetables folder); wt_pic tells the skin which picture to show (factory and third-party tables have one).
+// Wavetables folder). wt_pic numbers the shipped tables (the skin showed a still of each before the live waveform).
 // The user folder is "SurgeXXL" next to the "Synths" folder the plugin is installed in (/sdcard/SurgeXXL on a Force):
 // Patches/ and Wavetables/ there, as Surge's own user folder.
+//
+// The OSC page's waveform (wf_/wb_1..N, each column's top and bottom): a producer and a consumer, both on the audio
+// thread after each block, under the wrapper's lock like every engine call (so no thread, no locks). The producer
+// renders one cycle of the selected oscillator when its type, parameters or table change, as Surge's own display renders
+// it (a display instance of the oscillator: one voice, no drift, the parameters without modulation), a slice per host
+// block (a cycle in ~8), into each column's highest and lowest level. MPC can only switch pre-drawn frames, so each
+// column is two stacked filmstrips of levels. The consumer is a beam going round the columns a few per block, like a
+// CRT's, reporting (mpc_engine_changed) each it passes that differs from what MPC shows; a cycle finished mid-sweep
+// shows from where the beam is. display.conf in the user folder sets the pace.
 //
 // FX: Spring Reverb is not built (tools/gen_params.py REMOVED_FX); a patch that uses it loads with that slot off.
 // Output: Surge's stereo out, through RMXXXL's brickwall limiter (-0.3 dBFS), to MPC's int16.
@@ -38,6 +47,7 @@
 #include "SurgeSynthesizer.h"
 #include "SurgeStorage.h"
 #include "dsp/Effect.h"
+#include "dsp/Oscillator.h"
 
 #include "denormals.h"
 #include "diag.h"
@@ -170,6 +180,40 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
 
   std::string userDir;
 
+  // the OSC page's waveform (see the top of this file)
+  static constexpr int kWaveCols = P_WF_128 - P_WF_1 + 1;
+  static constexpr int kWavePeriod = 512;      // samples per cycle at Surge's oversampled rate
+  static constexpr int kWaveWarm = 2 * kWavePeriod;   // rendered first, so band-limited oscillators settle
+  static constexpr int kWaveSlice = 3;         // display oscillator blocks per host block: a cycle in ~8 host blocks
+  int waveLevels = 2;                          // levels per column (the wf_/wb_ parameters' range)
+  unsigned char waveTop[kWaveCols], waveBot[kWaveCols];       // the last finished cycle: each column's max and min
+  unsigned char shownTop[kWaveCols], shownBot[kWaveCols];     // what MPC was told
+  int waveCursor = 0;                          // the beam: the column it passes next
+  bool waveBotDue = false;                     // the beam's column still has its bottom to report
+  float waveBudget = 0;                        // columns the beam may pass before the next block
+  float waveSweep = 2;                         // display.conf "sweep": columns per 128 frames; 0: all at once
+  bool waveOff = false;                        // display.conf "sweep = off", or tapped off: nothing drawn or reported
+  int waveIntervalMs = 50;                     // display.conf "interval_ms": how often a changed oscillator is redrawn
+  uint64_t waveHash = 0;                       // what the last finished (or the running) cycle shows
+  uint64_t waveStruct = 0;                     // the running cycle's oscillator, type and table (waveKey's first part)
+  uint64_t waveAt = 0;                         // frames when the last cycle started
+  unsigned char *oscBuf = nullptr;             // the display oscillator is built here (16-byte aligned)
+  Oscillator *dispOsc = nullptr;               // the display oscillator while a cycle is being rendered
+  float dispNote = 60;
+  int dispSample = 0;                          // samples of the cycle rendered so far (warm-up included)
+  float colMax[kWaveCols], colMin[kWaveCols], colLast[kWaveCols];
+  int waveUs = 0;                              // the slowest slice so far (the offline test reads it)
+  // the plugin's own timing, shown under the waveform from the last tap on it: song_pos() opens every host block,
+  // before the wrapper's reports to MPC and the rendering, so a block's work is from there to the end of its last render
+  using Clock = std::chrono::steady_clock;
+  Clock::time_point blockStart, renderEnd;
+  bool haveBlock = false;
+  int blockFrames = 128;
+  int peakPct = 0;                             // the most of a block's time the plugin took in the last 1.5-3 s (5 % steps)
+  int peakNow = 0, peakPrev = 0;               // ... in this 1.5 s window and in the one before it
+  Clock::time_point peakWindow;
+  int lateBlocks = 0;                          // blocks that began more than two block times after the one before
+
   void surgeParameterUpdated(const SurgeSynthesizer::ID &, float) override {}
   void surgeMacroUpdated(long, float) override {}
 
@@ -230,8 +274,218 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     makeOrders();
     lim.Init();
     for (int i = 0; i < P_COUNT; ++i) trigLast[i] = 0, trigAt[i] = 0;
+    waveInit();
     sxxl::Diag::get().log("ready: %d patches, %d wavetables", numPatches(), (int)wtOrder.size());
     return true;
+  }
+
+  // ---- the OSC page's waveform ----
+  void waveInit() {
+    waveLevels = (int)kKeys[P_WF_1].hi + 1;
+    int mid = (waveLevels - 1) / 2;
+    memset(waveTop, mid, sizeof waveTop), memset(waveBot, mid, sizeof waveBot);
+    memset(shownTop, mid, sizeof shownTop), memset(shownBot, mid, sizeof shownBot);
+    if (posix_memalign((void **)&oscBuf, 16, oscillator_buffer_size)) oscBuf = nullptr;
+    // display.conf: the sweep's pace, made the first time with the defaults (to tune on the device)
+    std::string conf = userDir + "/display.conf";
+    if (FILE *f = fopen(conf.c_str(), "r")) {
+      char line[128];
+      while (fgets(line, sizeof line, f)) {
+        float v;
+        if (strstr(line, "sweep") && strstr(line, "off")) waveOff = true;
+        else if (sscanf(line, " sweep = %f", &v) == 1) waveSweep = clampf(v, 0.f, (float)kWaveCols);
+        else if (sscanf(line, " interval_ms = %f", &v) == 1) waveIntervalMs = clampi((int)v, 0, 5000);
+      }
+      fclose(f);
+    } else {
+      waveSaveConf();
+    }
+    sxxl::Diag::get().log("display: %d columns, %d levels, sweep %g, interval %d ms", kWaveCols, waveLevels, waveSweep,
+                          waveIntervalMs);
+  }
+
+  void waveSaveConf() {
+    std::string conf = userDir + "/display.conf";
+    if (FILE *f = fopen(conf.c_str(), "w")) {
+      fprintf(f, "# SurgeXXL: the OSC page's waveform display. Read when an instance starts; a tap on the display\n"
+                 "# steps the speed and writes it here.\n"
+                 "# sweep: columns the display's beam passes per 128 audio frames (2.9 ms), left to right, redrawing\n"
+                 "# those that changed; 0 = all at once; off = no drawing at all\n");
+      if (waveOff) fprintf(f, "sweep = off\n");
+      else fprintf(f, "sweep = %g\n", waveSweep);
+      fprintf(f, "# interval_ms: at most one new cycle drawn per this many ms while a control turns\n"
+                 "interval_ms = %d\n", waveIntervalMs);
+      fclose(f);
+    }
+  }
+
+  // a tap on the display: the next speed (off, then 1, 2, 4, 8 columns a block, then off again), the timing counted anew
+  void waveTap() {
+    static const float kSpeeds[] = {1, 2, 4, 8};
+    if (waveOff) {
+      waveOff = false, waveSweep = kSpeeds[0];
+    } else {
+      float next = 0;
+      for (float v : kSpeeds)
+        if (v > waveSweep + 0.01f) { next = v; break; }
+      if (next > 0) waveSweep = next;
+      else waveOff = true, waveAbort();
+    }
+    peakPct = peakNow = peakPrev = 0, lateBlocks = 0;
+    waveSaveConf();
+    sxxl::Diag::get().log("display: %s", waveInfo().c_str());
+  }
+  std::string waveInfo() {
+    char t[96];
+    if (waveOff) snprintf(t, sizeof t, "WAVE OFF  (tap to draw)    peak %d %%   late %d", peakPct, lateBlocks);
+    else if (waveSweep <= 0) snprintf(t, sizeof t, "SWEEP ALL    peak %d %%   late %d", peakPct, lateBlocks);
+    else snprintf(t, sizeof t, "SWEEP %g    peak %d %%   late %d", waveSweep, peakPct, lateBlocks);
+    return t;
+  }
+
+  // the plugin's timing: called as each host block opens (song_pos) and as each render ends
+  void blockOpens(int nframes) {
+    auto now = Clock::now();
+    if (haveBlock) {
+      double period = blockFrames / (double)kSampleRate;
+      double work = std::chrono::duration<double>(renderEnd - blockStart).count();
+      double gap = std::chrono::duration<double>(now - blockStart).count();
+      if (renderEnd > blockStart) {
+        int pct = (int)ceil(work / period * 20.0) * 5;
+        if (pct > peakNow) peakNow = pct;
+      }
+      // a rolling peak: a spike (a wavetable loading, a burst of notes) is gone 3 s later; late blocks are counted on
+      if (std::chrono::duration<double>(now - peakWindow).count() >= 1.5) peakPrev = peakNow, peakNow = 0, peakWindow = now;
+      peakPct = std::max(peakNow, peakPrev);
+      if (gap > 2 * period + 0.001 && gap < 0.25) ++lateBlocks;   // a longer pause is the host idling, not a dropout
+    }
+    blockStart = now, blockFrames = nframes > 0 ? nframes : 128, haveBlock = true;
+  }
+
+  // what the display shows: the selected oscillator, its type and its table (a change of these ends a cycle being
+  // rendered: the display oscillator was built for them), then its parameters as set, without modulation (a change
+  // of these lets the cycle finish; the next one has the new values)
+  uint64_t waveStructKey() {
+    OscillatorStorage &o = oscData();
+    uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+    mix((uint32_t)scene()), mix((uint32_t)osc), mix((uint32_t)o.type.val.i);
+    for (int i = 0; i < n_osc_params; ++i) mix(o.p[i].ctrltype);
+    mix((uintptr_t)o.wt.TableF32Data), mix(o.wt.n_tables), mix(o.wt.size), mix((uint32_t)o.wt.current_id);
+    return h;
+  }
+  uint64_t waveKey(uint64_t structKey) {
+    OscillatorStorage &o = oscData();
+    uint64_t h = structKey;
+    auto mix = [&h](uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+    for (int i = 0; i < n_osc_params; ++i)
+      mix((uint32_t)o.p[i].val.i), mix(o.p[i].deform_type), mix(o.p[i].extend_range);
+    return h;
+  }
+
+  void waveAbort() {
+    if (dispOsc) dispOsc->~Oscillator(), dispOsc = nullptr;
+  }
+
+  // a new cycle of the selected oscillator, rendered as Surge's own display renders it (one voice, no drift, the
+  // parameters without modulation); the display oscillator reads its parameters from dispParams
+  pdata dispParams alignas(16)[n_scene_params];
+  void waveStart(uint64_t key, uint64_t structKey) {
+    waveAbort();
+    auto &st = synth->storage;
+    OscillatorStorage &o = oscData();
+    memcpy(dispParams, patch().scenedata[scene()], sizeof dispParams);
+    dispParams[o.pitch.param_id_in_scene].f = 0;
+    for (int i = 0; i < n_osc_params; ++i) dispParams[o.p[i].param_id_in_scene].i = o.p[i].val.i;
+    dispOsc = spawn_osc(o.type.val.i, &st, &o, dispParams, oscBuf);
+    waveHash = key, waveStruct = structKey, waveAt = frames, dispSample = 0;
+    for (int c = 0; c < kWaveCols; ++c) colMax[c] = -1e9f, colMin[c] = 1e9f, colLast[c] = 0.f;
+    if (!dispOsc) return;
+    if (!dispOsc->allow_display()) {           // Audio In: a flat line
+      waveAbort();
+      for (int c = 0; c < kWaveCols; ++c) colMax[c] = colMin[c] = colLast[c] = 0.f;
+      wavePublish();
+      return;
+    }
+    dispNote = 69.f + 12.f * log2f((float)(st.dsamplerate_os / kWavePeriod / 440.0));
+    dispOsc->init(dispNote, true, false);
+  }
+
+  // the next slice of the running cycle; the finished cycle goes to the beam
+  void waveSliceRender() {
+    auto t0 = std::chrono::steady_clock::now();
+    for (int b = 0; b < kWaveSlice && dispOsc; ++b) {
+      dispOsc->process_block(dispNote);
+      for (int i = 0; i < BLOCK_SIZE_OS; ++i, ++dispSample) {
+        if (dispSample < kWaveWarm) continue;
+        float x = dispOsc->output[i];
+        if (!std::isfinite(x)) x = 0.f;
+        int c = (dispSample - kWaveWarm) * kWaveCols / kWavePeriod;
+        if (c >= kWaveCols) break;
+        colMax[c] = std::max(colMax[c], x), colMin[c] = std::min(colMin[c], x), colLast[c] = x;
+      }
+      if (dispSample >= kWaveWarm + kWavePeriod) waveAbort(), wavePublish();
+    }
+    int us = (int)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
+    waveUs = std::max(waveUs, us);
+  }
+  int waveLevel(float v) {
+    float mid = (waveLevels - 1) * 0.5f;
+    return clampi((int)lroundf(mid + clampf(v / 1.05f, -1.f, 1.f) * mid), 0, waveLevels - 1);
+  }
+  // each column spans from the previous column's last sample too, so the curve connects like a line plot (a saw's
+  // jump between two columns is drawn); the cycle repeats, so the first column connects to the last
+  void wavePublish() {
+    for (int c = 0; c < kWaveCols; ++c)
+      if (colMax[c] < colMin[c]) colMax[c] = colMin[c] = colLast[c] = 0.f;
+    for (int c = 0; c < kWaveCols; ++c) {
+      float prev = colLast[(c + kWaveCols - 1) % kWaveCols];
+      waveTop[c] = (unsigned char)waveLevel(std::max(colMax[c], prev));
+      waveBot[c] = (unsigned char)waveLevel(std::min(colMin[c], prev));
+    }
+  }
+
+  // after each rendered block (the audio thread, under the wrapper's lock like every engine call): the producer renders
+  // a slice of the cycle, starting a new one when the oscillator changed; the beam moves on
+  void waveTick(int n) {
+    if (waveOff || !oscBuf) return;
+    waveBudget = std::min(waveBudget + (waveSweep > 0 ? waveSweep * n / 128.f : (float)kWaveCols), (float)kWaveCols);
+    uint64_t sk = waveStructKey();
+    if (dispOsc && sk != waveStruct) waveAbort(), waveHash = 0;   // another oscillator, type or table: start over
+    if (!dispOsc) {
+      uint64_t key = waveKey(sk);
+      if (key != waveHash && frames - waveAt >= (uint64_t)waveIntervalMs * 44) waveStart(key, sk);
+    }
+    if (dispOsc) waveSliceRender();
+  }
+
+  // mpc_engine_changed: the beam goes round the columns at the sweep's pace; each column it passes that differs from
+  // what MPC shows is reported, its top and its bottom one after the other
+  int waveChanged(char *key, int len) {
+    if (loading) return 0;
+    if (waveBotDue) {
+      waveBotDue = false;
+      int c = (waveCursor + kWaveCols - 1) % kWaveCols;
+      shownBot[c] = waveBot[c];
+      return snprintf(key, len, "wb_%d", c + 1) > 0;
+    }
+    if (waveOff) return 0;
+    while (waveBudget >= 1.f) {
+      int c = waveCursor;
+      waveCursor = (waveCursor + 1) % kWaveCols;
+      waveBudget -= 1.f;
+      bool top = shownTop[c] != waveTop[c], bot = shownBot[c] != waveBot[c];
+      if (top) {
+        shownTop[c] = waveTop[c];
+        waveBotDue = bot;
+        return snprintf(key, len, "wf_%d", c + 1) > 0;
+      }
+      if (bot) {
+        shownBot[c] = waveBot[c];
+        return snprintf(key, len, "wb_%d", c + 1) > 0;
+      }
+    }
+    return 0;
   }
 
   void mapPictures() {
@@ -251,10 +505,12 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   }
 
   ~Inst() {
+    waveAbort();
     if (synth) {
       joinLoader();                             // a load in flight finishes first
       delete synth;
     }
+    free(oscBuf);
   }
 
   void bump() { ++rev; revAgain = 3; }
@@ -291,6 +547,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     loadedPath = synth->storage.patch_list[id].path.generic_string();
     loadedName = synth->storage.patch_list[id].name;
     joinLoader();
+    waveAbort();                               // the display oscillator belongs to the patch being replaced
     loading = true;
     loadDone = false;
     loadId = id;
@@ -508,7 +765,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     switch (i) {
       case P_WT_PREV: case P_WT_NEXT: case P_WT_CAT_PREV: case P_WT_CAT_NEXT: case P_WT_RESCAN:
       case P_PATCH_PREV: case P_PATCH_NEXT: case P_CAT_PREV: case P_CAT_NEXT: case P_PATCH_LOAD: case P_PATCH_SAVE:
-      case P_PANIC: case P_MOD_LEARN: case P_MOD_CLEAR:
+      case P_PANIC: case P_MOD_LEARN: case P_MOD_CLEAR: case P_WAVE_TAP:
         return true;
       default:
         return false;
@@ -536,6 +793,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       case P_PATCH_LOAD: loadBrowsed(); break;
       case P_PATCH_SAVE: savePatch(); break;
       case P_PANIC: synth->allNotesOff(); break;
+      case P_WAVE_TAP: waveTap(); break;
       case P_MOD_LEARN: learn = !learn; modMsg = learn ? "Touch a control to modulate" : ""; bump(); break;
       case P_MOD_CLEAR: {
         ModSlot m;
@@ -665,6 +923,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (!strcmp(key, "test_user_dir")) return put(buf, len, userDir);
     if (!strcmp(key, "test_num_patches")) return snprintf(buf, len, "%d", numPatches());
     if (!strcmp(key, "test_num_wt")) return snprintf(buf, len, "%d", (int)wtOrder.size());
+    if (!strcmp(key, "test_wave_us")) return snprintf(buf, len, "%d", waveUs);
     std::string k(key);
     bool disp = false;
     if (k.size() > 8 && k.compare(k.size() - 8, 8, "_display") == 0) {
@@ -705,8 +964,12 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       case P_WT:
         if (disp) return put(buf, len, oscData().wavetable_display_name);
         return snprintf(buf, len, "%d", wtPos());
-      case P_WT_NAME: return put(buf, len, oscData().wavetable_display_name);
-      case P_WT_FOLDER: return put(buf, len, wtFolder() + (oscUsesWt() ? "" : "   (osc type: no wavetable)"));
+      // as Surge's own display: a table's name and folder only for a type that plays one (Wavetable, Window); otherwise
+      // the type's name (the oscillator still keeps a table, which < > and TABLE still pick)
+      case P_WT_NAME:
+        if (!oscUsesWt()) return put(buf, len, osc_type_names[clampi(oscData().type.val.i, 0, n_osc_types - 1)]);
+        return put(buf, len, oscData().wavetable_display_name);
+      case P_WT_FOLDER: return put(buf, len, oscUsesWt() ? wtFolder() : std::string("No wavetable"));
       case P_WT_PIC: {
         int id = wtCurrent();
         int pic = id >= 0 && id < (int)wtPicOf.size() ? wtPicOf[id] : 0;
@@ -747,6 +1010,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         return put(buf, len, currentMod(m) ? paramName(m.ptag) : std::string("(none: LEARN a target)"));
       }
       case P_MOD_INFO: return put(buf, len, modMsg);
+      case P_WAVE_INFO: return put(buf, len, waveInfo());
       case P_PATCH: {
         if (disp) {
           int id = patchAt(browse);
@@ -774,6 +1038,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
           if (disp) return snprintf(buf, len, "%d %%", (int)lroundf(m * 100.f));
           return snprintf(buf, len, "%.6f", m);
         }
+        if (i >= P_WF_1 && i <= P_WF_128) return snprintf(buf, len, "%d", shownTop[i - P_WF_1]);
+        if (i >= P_WB_1 && i <= P_WB_128) return snprintf(buf, len, "%d", shownBot[i - P_WB_1]);
         if (i >= P_MACRO_1_NAME && i <= P_MACRO_8_NAME) {
           const char *n = patch().CustomControllerLabel[i - P_MACRO_1_NAME];
           if (!n[0] || !strcmp(n, "-")) {
@@ -820,6 +1086,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     size_t sp = body.find(" STEPS");
     if (sp != std::string::npos) steps = body.substr(sp + 6), body.resize(sp);
     if (!b64dec(body.c_str(), raw) || raw.empty()) return;
+    waveAbort();                               // the display oscillator belongs to the patch being replaced
     synth->loadRaw(raw.data(), (int)raw.size(), false);
     osc = clampi(o, 0, n_oscs - 1);
     lfo = clampi(l, 0, 5);
@@ -879,7 +1146,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
 
   // ---- audio ----
   void songPos(double p, double b, int play, int nframes) {
-    (void)nframes;
+    blockOpens(nframes);
     if (loading) return;
     if (b > 0) bpm = b;
     playing = play;
@@ -921,6 +1188,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       out[2 * i + 1] = (int16_t)lroundf(clampf(bufR[i], -1.f, 1.f) * 32767.f);
     }
     frames += n;
+    waveTick(n);
+    renderEnd = Clock::now();
   }
 };
 
@@ -976,3 +1245,9 @@ const mpc_engine_t kEngine = {e_create, e_destroy, e_midi, e_set, e_get, e_rende
 }  // namespace
 
 extern "C" const mpc_engine_t *mpc_engine(void) { return &kEngine; }
+
+// the waveform columns the sweep has just passed (wrapper/engine.h), one key per call, 0 when none is left this block
+extern "C" int mpc_engine_changed(void *p, char *key, int len) {
+  try { return p ? ((Inst *)p)->waveChanged(key, len) : 0; }
+  GUARD("engine_changed", return 0)
+}

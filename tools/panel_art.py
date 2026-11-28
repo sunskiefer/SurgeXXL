@@ -37,7 +37,11 @@ import panel  # noqa: E402
 ROOT = panel.ROOT
 SS = 2                      # draw this many times larger, then scale down
 MAX_STRIP = 12288
-FONT = os.path.join(ROOT, "art", "fonts", "TitilliumWeb-SemiBold.ttf")
+# The lettering drawn into the pictures: Barlow Condensed SemiBold, as tall as Titillium's letters at the same size in
+# ~23 % less width, so it can be drawn bigger where space is tight (tools/text_audit.py measured the candidates,
+# 2026-11-28). MPC draws the live text (values, readouts) itself, in Titillium Web: the only narrow choice it has.
+FONT = os.path.join(ROOT, "art", "fonts", "BarlowCondensed-SemiBold.ttf")
+LIVE_FONT = os.path.join(ROOT, "art", "fonts", "TitilliumWeb-SemiBold.ttf")
 BG = panel.BG
 ORANGE = (0xf2, 0x9a, 0x2e)
 SEG_OFF = (0x1c, 0x1c, 0x1c)
@@ -96,8 +100,24 @@ def paste(img, layer, x, y):
         img.alpha_composite(layer.crop((sx0, sy0, sx1, sy1)), (xi + sx0, yi + sy0))
 
 
-def text_at(d, x, y, w, s, size, colour, align="center"):
+# Every piece of lettering drawn, for tools/text_audit.py (build/skin_texts.json): page, string, font px, where it is
+# anchored (ax: its left, centre or right x; cy: its centre y) and the box it has to fit in, if any.
+TEXTS = []
+PAGE = [None]
+
+
+HEADER_PX = 24      # section headers (OSC, TYPE, FM ROUTING ...): ALL CAPS, ~2 mm on a Force
+SQUEEZE = 0.85      # lettering too wide for its place is narrowed to no less than this, then cut
+
+
+def log_text(kind, s, px, align, ax, cy, box=None, page=None, squeeze=1.0):
+    TEXTS.append({"page": PAGE[0] if page is None else page, "kind": kind, "text": s, "px": px, "align": align,
+                  "ax": ax, "cy": cy, "box": box, "squeeze": round(squeeze, 3)})
+
+
+def text_at(d, x, y, w, s, size, colour, align="center", kind="text"):
     """lettering in page px (x, y top-left of its line box, w wide), drawn at SS"""
+    log_text(kind, s, size, align, {"center": x + w / 2, "right": x + w}.get(align, x), y + size * 0.65)
     f = font(size * SS)
     if align == "center":
         d.text(((x + w / 2) * SS, (y + size * 0.65) * SS), s, font=f, fill=colour, anchor="mm")
@@ -118,9 +138,10 @@ def draw_art(d, item):
         tx = x + (w - tw) / 2 - 22
         d.rectangle((tx * SS, (y - 18) * SS, (tx + tw + 44) * SS, (y + 18) * SS), fill=INK)
         d.text(((x + w / 2) * SS, y * SS), title, font=f, fill=(0x11, 0x11, 0x11), anchor="mm")
+        log_text("frame title", title, 24, "center", x + w / 2, y, [tx, y - 18, tw + 44, 36])
     elif kind == "header":
         _, x, y, w, s = item
-        text_at(d, x, y, w, s, 17, INK, "left")
+        text_at(d, x, y, w, s, HEADER_PX, INK, "left", kind="header")
         d.rectangle((x * SS, (y + 26) * SS, (x + w) * SS, (y + 27) * SS - 1), fill=INK)
     elif kind == "text":
         _, x, y, w, s, size, colour, align = item
@@ -361,15 +382,64 @@ def short(name, max_px, size):
     return name
 
 
-def label_strip(page_img, rect, items, size):
-    """an opaque strip of the page (rect) with each (cx, text) lettered on it"""
+def wrap(name, maxw, size, lines=1):
+    """a name in at most `lines` lines of at most maxw px: abbreviated (ABBREV), then broken between words, then cut"""
+    f = font(size)
+    for a, b in ABBREV:
+        if f.getlength(name) > maxw * (lines if lines > 1 else 1):
+            name = name.replace(a, b)
+    if lines <= 1 or f.getlength(name) <= maxw:
+        return [name if f.getlength(name) <= maxw / SQUEEZE else short(name, maxw / SQUEEZE, size)]
+    words, out = name.split(), [""]
+    for wd in words:
+        trial = (out[-1] + " " + wd).strip()
+        if f.getlength(trial) <= maxw or not out[-1]:
+            out[-1] = trial
+        elif len(out) < lines:
+            out.append(wd)
+        else:
+            out[-1] = trial
+    for a, b in ABBREV:                         # a word still too wide on its own line
+        out = [ln.replace(a.strip(), b.strip()) if f.getlength(ln) > maxw else ln for ln in out]
+    return [ln if f.getlength(ln) <= maxw / SQUEEZE else short(ln, maxw / SQUEEZE, size) for ln in out]
+
+
+def strip_h(c):
+    """the height of a control's per-type name strip: llines lines of lfs px"""
+    lines, lfs = c.get("llines", 1), c.get("lfs", 16)
+    return 22 if (lines, lfs) == (1, 16) else int(round(lines * lfs * 1.04 + 6))
+
+
+def label_strip(page_img, rect, items, size, lines=1):
+    """an opaque strip of the page (rect) with each (cx, text) lettered on it, in up to `lines` lines"""
     x, y, w, h = rect
     cell = crop(page_img, rect)
     d = ImageDraw.Draw(cell)
+    lh = size * 1.04
     for cx, s, maxw in items:
-        s = short(s, maxw, size)
-        d.text(((cx - x) * SS, h / 2 * SS), s, font=font(size * SS), fill=INK, anchor="mm")
+        lns = [ln for ln in wrap(s, maxw, size, lines) if ln]
+        for j, ln in enumerate(lns):
+            ly = h / 2 + (j - (len(lns) - 1) / 2) * lh
+            log_text("type label", ln, size, "center", cx, y + ly, [cx - maxw / 2, y, maxw, h],
+                     squeeze=min(1.0, maxw / max(1.0, font(size).getlength(ln))))
+            squeezed_text(cell, (cx - x) * SS, ly * SS, ln, font(size * SS), INK, maxw * SS)
     return down(cell, w, h)
+
+
+def squeezed_text(img, cx, cy, s, f, colour, maxw):
+    """s centred at (cx, cy) on img, narrowed (to no less than SQUEEZE of its width) when wider than maxw"""
+    tw = f.getlength(s)
+    if tw <= maxw:
+        ImageDraw.Draw(img).text((cx, cy), s, font=f, fill=colour, anchor="mm")
+        return
+    asc, desc = f.getmetrics()
+    layer = Image.new("RGBA", (int(tw) + 4, asc + desc + 4), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text((2, 2), s, font=f, fill=colour)
+    nw = max(1, int(round(layer.size[0] * max(SQUEEZE, maxw / tw))))
+    layer = layer.resize((nw, layer.size[1]), Image.LANCZOS)
+    # the text's middle line where anchor "mm" puts it: half the cap height above the baseline
+    b = f.getbbox("H")
+    img.alpha_composite(layer, (int(cx - nw / 2), int(cy - (2 + asc - (b[3] - b[1]) / 2))))
 
 
 # ------------------------------------------------------------------------------------------------ TUI.json
@@ -454,6 +524,7 @@ def find_sub(defn, ctype, name=None):
 
 # ------------------------------------------------------------------------------------------------ main
 def build_page(sk, t):
+    PAGE[0] = t
     cs = panel.controls(t)
     page = Image.new("RGBA", (panel.W * SS, panel.H * SS), BG + (255,))
     d = ImageDraw.Draw(page)
@@ -479,9 +550,9 @@ def build_page(sk, t):
     for c in cs:
         if c["kind"] == "slider" and c.get("label"):
             bw, bh, _, _, _ = slider_geom(c)
-            text_at(d, c["x"] - 30, c["y"] + bh + 6, bw + 60, c["label"], c["fs"], INK)
+            text_at(d, c["x"] - 30, c["y"] + bh + 6, bw + 60, c["label"], c["fs"], INK, kind="control name")
         elif c["kind"] == "knob" and c.get("label"):
-            text_at(d, c["cx"] - 80, c["cy"] + c["s"] / 2 + 4, 160, c["label"], c["fs"], INK)
+            text_at(d, c["cx"] - 80, c["cy"] + c["s"] / 2 + 4, 160, c["label"], c["fs"], INK, kind="control name")
     # placements: key -> (defn key, outer bounds)
     placed = {}
     pics = []          # Image components added to every sub-page: (image, x, y, w, h, handles)
@@ -510,14 +581,18 @@ def build_page(sk, t):
         if not c.get("value", True):
             return None
         x, y, w, h = box
+        vh = max(22, int(round(c.get("value_size", 17) * 0.8)))     # an MPC font height: its box a little less
+        name_h = strip_h(c) if c.get("labels_by") else (c["fs"] if c.get("label") else 0)
         if c["kind"] == "slider":
             vw = min(c.get("vw", w + 50), room(c))
-            ly = y + h + (6 + c["fs"] + 4 if c.get("label") or c.get("labels_by") else 6)
-            return (x + w / 2 - vw / 2, ly + c.get("value_dy", 0), vw, 22)
+            ly = y + h + (6 + name_h + 4 if name_h else 6)
+            return (x + w / 2 - vw / 2, ly + c.get("value_dy", 0), vw, vh)
+        if c["kind"] == "knob" and c.get("value_side") == "right":    # beside the knob, left-aligned
+            return (x + w + 6, y + h / 2 - vh / 2 + c.get("value_dy", 0), c.get("vw", 120), vh)
         if c["kind"] == "knob":
             vw = min(c.get("vw", w + 30), room(c))
-            ly = y + h + (4 + c["fs"] + 4 if c.get("label") or c.get("labels_by") else 2)
-            return (x + w / 2 - vw / 2, ly + c.get("value_dy", 0), vw, 22)
+            ly = y + h + (4 + name_h + 4 if name_h else 2)
+            return (x + w / 2 - vw / 2, ly + c.get("value_dy", 0), vw, vh)
         return None
 
     def place_film(c, box, frames, numframes, value):
@@ -543,7 +618,9 @@ def build_page(sk, t):
         comps.append(film)
         if vr:
             colour = c.get("value_colour", VALUE_COLOUR)
-            comps.append(label_comp("Value", vr[0] - ox0, vr[1] - oy0, vr[2], vr[3], colour, c.get("value_size", 17)))
+            just = "centredLeft" if c.get("value_side") == "right" else "horizontallyCentred verticallyCentred"
+            comps.append(label_comp("Value", vr[0] - ox0, vr[1] - oy0, vr[2], vr[3], colour, c.get("value_size", 17),
+                                    just))
         key = "sx_%d_%s" % (t, c["key"])
         sk.add_def(key, comps, tmpl)
         placed[c["key"]] = (key, (ox0, oy0, ox1 - ox0, oy1 - oy0))
@@ -588,7 +665,7 @@ def build_page(sk, t):
             vr = None
             if c.get("lcd"):
                 vr = c["lcd"]
-                c["value_colour"], c["value_size"] = "fffb9013", 19
+                c["value_colour"], c["value_size"] = "fffb9013", c.get("lcd_size", 19)
             place_film(c, box, frames, len(frames), vr)
         elif k in ("ckss", "lit"):
             box, (off, on) = ckss_images(page, c) if k == "ckss" else lit_images(page, c)
@@ -597,6 +674,7 @@ def build_page(sk, t):
         elif k == "seg":
             imgs = []
             for r, s in zip(c["rects"], c["texts"]):
+                log_text("option button", s, c["fs"], "center", r[0] + r[2] / 2, r[1] + r[3] / 2, list(r))
                 imgs.append((button_image(r[2], r[3], s, c["fs"], SEG_OFF, INK_DIM),
                              button_image(r[2], r[3], s, c["fs"], ORANGE, (17, 17, 17))))
             place_buttons(c, c["rects"], imgs)
@@ -605,6 +683,8 @@ def build_page(sk, t):
             placed[c["key"]] = ("trig", (sk.save(off, "sx_%d_%s_off.png" % (t, c["key"])),
                                          sk.save(on, "sx_%d_%s_on.png" % (t, c["key"]))), (c["x"], c["y"], c["w"], c["h"]))
         elif k == "button":
+            log_text("button", c["text"], c["fs"], "center", c["x"] + c["w"] / 2, c["y"] + c["h"] / 2,
+                     [c["x"], c["y"], c["w"], c["h"]])
             fill, ink, fill_on, ink_on = STYLES[c["style"]]
             off = button_image(c["w"], c["h"], c["text"], c["fs"], fill, ink)
             on = button_image(c["w"], c["h"], c["text"], c["fs"], fill_on, ink_on)
@@ -661,18 +741,19 @@ def build_page(sk, t):
         for i, c in enumerate(group):
             if c["kind"] == "slider":
                 bw, bh, _, _, _ = slider_geom(c)
-                cx, ly, maxw = c["x"] + bw / 2, c["y"] + bh + 6, 86
+                cx, ly, maxw = c["x"] + bw / 2, c["y"] + bh + 6, c.get("lmaxw", 86)
             else:
-                cx, ly, maxw = c["cx"], c["cy"] + c["s"] / 2 + 4, 120
+                cx, ly, maxw = c["cx"], c["cy"] + c["s"] / 2 + 4, c.get("lmaxw", 120)
             rows.setdefault(ly, []).append((i, cx, maxw))
+            lfs, lines, sh = c.get("lfs", 16), c.get("llines", 1), strip_h(c)
         n = len(names)
         pidx = sk.index[by]
         for o in range(n):
             for ly, items in rows.items():
                 xs = [cx for _, cx, _ in items]
-                rect = (min(xs) - 64, ly, max(xs) - min(xs) + 128, 22)
+                rect = (min(xs) - 64, ly, max(xs) - min(xs) + 128, sh)
                 img = label_strip(page, rect, [(cx, names[o][i] if i < len(names[o]) else "", maxw)
-                                               for i, cx, maxw in items], 16)
+                                               for i, cx, maxw in items], lfs, lines)
                 name = sk.save(img, "sx_%d_%s_lbl_%d_%d.png" % (t, by, o, int(ly)))
                 pics.append((name, rect[0], rect[1], rect[2], rect[3],
                              ["IndexedEnabling/%d/%d/Parameter %d" % (o, n, pidx)]))
@@ -753,6 +834,38 @@ def build_page(sk, t):
     return len(cs)
 
 
+_popup_px = {}
+
+
+def popup_px(sk, list_key, tab, pkey, w, h):
+    """one lettering size for a whole popup list: the largest (up to 28 px) at which its widest option fits its button"""
+    if list_key not in _popup_px:
+        f = lambda px: font(px)
+        widest = max(panel.P[pkey]["options"], key=lambda o: f(20).getlength(o))
+        px = 28
+        while px > 12 and (f(px).getlength(widest) > w - 12 or px * 0.75 > h - 8):
+            px -= 1
+        _popup_px[list_key] = px
+    return _popup_px[list_key]
+
+
+def field_height(def_key, lw, lh, cap=46):
+    """the MPC font height of a popup field's text (the selected option, in MPC's Titillium): the largest, up to cap,
+    at which every option of every popup using this field fits its label whole (MPC height ~1.52 x font px)"""
+    w, h = [int(v) for v in def_key[len("shPopField_"):].split("x")]
+    opts = [o for t in range(len(panel.TABS)) for c in panel.controls(t)
+            if c["kind"] == "popup" and (c["w"], c["h"]) == (w, h) for o in panel.P[c["key"]]["options"]]
+    if not opts:
+        return 22
+    H = cap
+    while H > 16:
+        f = ImageFont.truetype(LIVE_FONT, int(round(H / 1.52)))
+        if max(f.getlength(o) for o in opts) <= lw - 6 and H * 0.8 <= lh:
+            break
+        H -= 1
+    return H
+
+
 def restyle_popups(sk):
     """the popups' lists: Titillium lettering on the dark buttons, the selected option orange; the open list's panel
     dark with an orange rim; the field's value text orange"""
@@ -768,9 +881,11 @@ def restyle_popups(sk):
             btn = find_sub(d, "Button")
             w, h = [int(v) for v in btn["bounds"]["bounds"].split()[2:]]
             data = btn["componentData"]["data"]
-            data["offImage"] = sk.save(button_image(w, h, label, 15, SEG_OFF, INK_DIM),
+            fs = popup_px(sk, key[len("shPopOpt_"):].rsplit("_", 1)[0], tab, pkey, w, h)
+            log_text("popup list", label, fs, "center", w / 2, h / 2, [0, 0, w, h], page="popup " + pkey)
+            data["offImage"] = sk.save(button_image(w, h, label, fs, SEG_OFF, INK_DIM),
                                        "sx_po_%s_%s_%s_off.png" % (tab, pkey, i))
-            data["onImage"] = sk.save(button_image(w, h, label, 15, ORANGE, (17, 17, 17)),
+            data["onImage"] = sk.save(button_image(w, h, label, fs, ORANGE, (17, 17, 17)),
                                       "sx_po_%s_%s_%s_on.png" % (tab, pkey, i))
             n += 1
         elif key.startswith("shPopPanel_"):
@@ -783,7 +898,8 @@ def restyle_popups(sk):
             lab = find_sub(d, "Label")
             if lab:
                 ts = lab["componentData"]["data"]["textStyle"]
-                ts["colour"], ts["font"]["height"] = "fffb9013", 22.0
+                lw, lh = [int(v) for v in lab["bounds"]["bounds"].split()[2:]]
+                ts["colour"], ts["font"]["height"] = "fffb9013", float(field_height(key, lw, lh))
     return n
 
 
@@ -815,6 +931,8 @@ def main():
     restyle_popups(sk)
     removed = prune(sk)
     json.dump(sk.tui, open(os.path.join(skin, "TUI.json"), "w"), indent=1)
+    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
+    json.dump(TEXTS, open(os.path.join(ROOT, "build", "skin_texts.json"), "w"), indent=0)
     print("panel_art: %d controls on %d pages drawn, %d images written, %d unused removed" %
           (n, len(panel.TABS), len(sk.written), removed))
 

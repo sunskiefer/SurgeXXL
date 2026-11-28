@@ -142,7 +142,8 @@ Releases: mpc-vst-plugins' `tools/release.py` (docs/RELEASING.md there), license
   by their authors, distributed with Surge under its licence.
 - **Artwork**: Valley Audio's sliders and Rogan knobs (ValleyRackFree, GPL-3.0-or-later; the Rogan knobs are Valley's
   recolouring of VCV's Component Library, CC BY-NC 4.0), VCV's CKSS switch (CC BY-NC 4.0), as in InterzoneXXL;
-  LXRXXL BAZZLINE's fader box, cap and lit key by Suns Kiefer; Titillium Web (SIL OFL 1.1).
+  LXRXXL BAZZLINE's fader box, cap and lit key by Suns Kiefer; Titillium Web and Barlow Condensed (The Barlow
+  Project Authors), both SIL OFL 1.1 (`art/fonts`).
   Because of the CC BY-NC 4.0 graphics, SurgeXXL is free and must not be sold.
 - **mpc-vst-plugins** (the VST2 wrapper, the skin builder): sd88me and contributors.
 

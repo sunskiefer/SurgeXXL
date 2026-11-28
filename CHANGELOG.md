@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- **Bigger lettering, sized for the Force's ~215 ppi screen** (measured with the new `tools/text_audit.py`: every
+  piece of text's letter height in mm on the screen, and the room it has). The lettering drawn into the skin is now
+  Barlow Condensed SemiBold (as tall as Titillium's letters in ~23 % less width; MPC's own live text stays Titillium).
+  Headers are 24 px on every page, popup lists 28 px (fitted to their buttons), and each popup field's selected
+  option as big as that popup's longest option allows (MPC height 37-46; was 22; "Polyphonic Aftertouch" and "Channel
+  Aftertouch" show as "Poly Aftertouch" and "Ch. Aftertouch"). Value texts are shorter, so they can
+  be drawn bigger: no trailing zeros, at most 4 significant digits, kHz from 1000 Hz, "st" / "ct" for semitones /
+  cents. Every page is laid out anew, with about twice the letter height (values 1.3-1.5 mm, names and option buttons
+  1.5-1.9 mm, the wavetable and patch names 2.2 mm): the OSC sliders 100 px apart with two-line names; the mixer's
+  keys, labels and route buttons bigger; the two envelopes one above the other; the FX parameter names in two lines.
 - **The OSC page draws the selected oscillator's waveform live**, for every type (Classic, FM, String...), not only a
   still of the wavetable: one cycle as its parameters and table are set, the morph position included, rendered as
   Surge's own display renders it, a slice per audio block. MPC can only switch pictures drawn in advance, so the display

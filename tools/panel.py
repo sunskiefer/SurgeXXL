@@ -119,50 +119,55 @@ def line(tab, x, y, w, h, colour=(0x3e, 0x3e, 0x3e)):
 
 # ---------------------------------------------------------------------------------------------------------- 0 OSC
 T = 0
+# Sized for the Force's ~215 ppi screen (tools/text_audit.py): drawn lettering in Barlow Condensed, 22-30 px; live text
+# (MPC font heights, ~1.52 x a font px): values 38-40, the wavetable name 56. The sliders are 100 px apart so their
+# values and two-line names fit; the Pitch / Octave column gave up the room.
 frame(T, 12, 26, 1256, 590, "OSCILLATORS")
 line(T, 268, 52, 2, 540)
-line(T, 946, 52, 2, 540)
-header(T, 36, 50, 210, "OSC")
-seg(T, "osc_sel", grid(36, 86, 66, 50, 3, 3), fs=26)
-header(T, 36, 150, 210, "TYPE")
-seg(T, "osc_type", grid(36, 186, 102, 36, 2, 12), fs=15)
-add(T, "ckss", "osc_keytrack", x=62, y=466, k=3)
-add(T, "ckss", "osc_retrig", x=168, y=466, k=3)
-text(T, 26, 442, 120, "On", 14, (0xcf, 0xcf, 0xcf))
-text(T, 132, 442, 120, "On", 14, (0xcf, 0xcf, 0xcf))
-text(T, 26, 534, 120, "Keytrack", 18)
-text(T, 132, 534, 120, "Retrigger", 18)
-# the wavetable: name and folder, its picture, browsing
-lcd(T, 292, 52, 636, 140)
-# Live text sizes are MPC font heights, about 1.52 x the CSS/PNG font size (mpc-vst-plugins docs/COMMUNITY_SKINS.md),
-# on a ~215 ppi screen: the name 48 (a ~32 px font), the folder 32, the waveform's info line 22.
-readout(T, "wt_name", 302, 54, 350, 54, size=48)
-readout(T, "wt_folder", 302, 108, 350, 36, size=32, colour="c97a1c")
+line(T, 980, 52, 2, 540)
+header(T, 36, 50, 222, "OSC")
+seg(T, "osc_sel", grid(36, 86, 70, 50, 3, 3), fs=30)
+header(T, 36, 150, 222, "TYPE")
+seg(T, "osc_type", grid(32, 186, 110, 36, 2, 12), fs=26)
+add(T, "ckss", "osc_keytrack", x=66, y=474, k=3)
+add(T, "ckss", "osc_retrig", x=182, y=474, k=3)
+text(T, 32, 446, 110, "ON", 22, (0xcf, 0xcf, 0xcf))
+text(T, 148, 446, 110, "ON", 22, (0xcf, 0xcf, 0xcf))
+text(T, 32, 544, 110, "Keytrack", 26)
+text(T, 148, 544, 110, "Retrigger", 26)
+# the wavetable: name and folder, the live waveform, browsing
+lcd(T, 292, 52, 668, 140)
+readout(T, "wt_name", 302, 54, 380, 64, size=56)
+readout(T, "wt_folder", 302, 118, 380, 40, size=40, colour="c97a1c")
 # the selected oscillator's waveform, live: WAVE_COLS columns of col_w px, each a filmstrip of its levels (panel_art)
-add(T, "wave", "wf_1", x=660, y=58, col_w=2, cols=gen_params.WAVE_COLS, h=gen_params.WAVE_LEVELS)
+add(T, "wave", "wf_1", x=692, y=58, col_w=2, cols=gen_params.WAVE_COLS, h=gen_params.WAVE_LEVELS)
 # a tap on it steps its speed (a clear button over it); the line under it: the speed and the plugin's timing
-button(T, "wave_tap", 660, 58, 2 * gen_params.WAVE_COLS, gen_params.WAVE_LEVELS, "", style="clear")
-readout(T, "wave_info", 660, 167, 2 * gen_params.WAVE_COLS, 24, size=22, colour="8a6a3a")
-button(T, "wt_prev", 292, 202, 58, 40, "<")
-button(T, "wt_next", 356, 202, 58, 40, ">")
-button(T, "wt_cat_prev", 420, 202, 120, 40, "< FOLDER", fs=15)
-button(T, "wt_cat_next", 546, 202, 120, 40, "FOLDER >", fs=15)
-button(T, "wt_rescan", 672, 202, 110, 40, "RESCAN", fs=15)
-knob(T, "wt", 868, 222, 44, "", value=False)
-text(T, 800, 248, 136, "TABLE", 13, (0xcf, 0xcf, 0xcf))
-# the type's seven parameters (their names per type: LABEL_STRIPS)
+button(T, "wave_tap", 692, 58, 2 * gen_params.WAVE_COLS, gen_params.WAVE_LEVELS, "", style="clear")
+readout(T, "wave_info", 692, 166, 2 * gen_params.WAVE_COLS, 25, size=28, colour="8a6a3a")
+button(T, "wt_prev", 292, 202, 60, 44, "<", fs=30)
+button(T, "wt_next", 358, 202, 60, 44, ">", fs=30)
+button(T, "wt_cat_prev", 424, 202, 132, 44, "< FOLDER", fs=24)
+button(T, "wt_cat_next", 562, 202, 132, 44, "FOLDER >", fs=24)
+button(T, "wt_rescan", 700, 202, 120, 44, "RESCAN", fs=24)
+knob(T, "wt", 932, 224, 44, "", value=False)
+text(T, 830, 213, 72, "TABLE", 22, (0xcf, 0xcf, 0xcf), align="right")
+# the type's seven parameters (their names per type, two lines: panel_art's per-type strips)
 for i in range(7):
-    slider(T, "osc_p%d" % (i + 1), 300 + i * 90, 262, 2.85, labels_by="osc_type")
-knob(T, "osc_pitch", 1106, 140, 130, "Pitch", fs=22)
-knob(T, "osc_octave", 1106, 372, 96, "", detents=True, value=False)
+    slider(T, "osc_p%d" % (i + 1), 290 + i * 100, 262, 2.7, labels_by="osc_type", lfs=26, llines=2, lmaxw=96,
+           value_size=38)
+knob(T, "osc_pitch", 1124, 140, 130, "Pitch", fs=30, value_size=40)
+knob(T, "osc_octave", 1124, 404, 96, "", detents=True, value=False)
 for i, t in enumerate(options("osc_octave")):
     import math
     a = math.radians(-149.4 + i * 49.8)
-    text(T, int(1106 + 70 * math.sin(a) - 22), int(372 - 70 * math.cos(a) - 11), 44, t, 16)
-text(T, 1046, 448, 120, "Octave", 22)
+    text(T, int(1124 + 80 * math.sin(a) - 26), int(404 - 80 * math.cos(a) - 14), 52, t, 26)
+text(T, 1064, 512, 120, "Octave", 30)
 
 # ---------------------------------------------------------------------------------------------------------- 1 MIXER
+# All pages are sized as the OSC page (tools/text_audit.py): lettering 22 px ALL CAPS or 24-26 px, values at MPC height
+# 34-38, headers 24.
 T = 1
+DIM = (0xcf, 0xcf, 0xcf)
 frame(T, 12, 26, 896, 590, "MIXER")
 frame(T, 924, 26, 344, 590, "SCENE")
 CH = [("o1", "OSC 1"), ("o2", "OSC 2"), ("o3", "OSC 3"), ("r12", "RING 1x2"), ("r23", "RING 2x3"), ("noise", "NOISE"),
@@ -171,165 +176,170 @@ for i, (k, name) in enumerate(CH):
     x0 = 30 + i * 124
     if i:
         line(T, x0 - 7, 52, 2, 546, (0x3a, 0x3a, 0x3a))
-    text(T, x0, 50, 112, name, 16)
-    add(T, "fader", "mix_%s" % k, x=x0 + 26, y=80, s=1.5, lcd=(x0 + 12, 362, 88, 32))
+    text(T, x0, 48, 112, name, 22)
+    add(T, "fader", "mix_%s" % k, x=x0 + 26, y=84, s=1.5, lcd=(x0 + 4, 364, 104, 38), lcd_size=38)
     if k == "pfg":
-        text(T, x0, 412, 112, "GAIN", 15, (0xcf, 0xcf, 0xcf))
+        text(T, x0, 416, 112, "GAIN", 22, DIM)
         continue
-    add(T, "lit", "mute_%s" % k, x=x0 + 20, y=406, size=30)
-    add(T, "lit", "solo_%s" % k, x=x0 + 62, y=406, size=30)
-    text(T, x0 + 5, 440, 60, "MUTE", 13, (0xcf, 0xcf, 0xcf))
-    text(T, x0 + 47, 440, 60, "SOLO", 13, (0xcf, 0xcf, 0xcf))
-    text(T, x0, 474, 112, "ROUTE", 13, (0xcf, 0xcf, 0xcf))
-    seg(T, "route_%s" % k, [(x0 + 2, 496, 32, 34), (x0 + 36, 496, 44, 34), (x0 + 82, 496, 32, 34)], fs=12)
+    add(T, "lit", "mute_%s" % k, x=x0 + 10, y=414, size=40)
+    add(T, "lit", "solo_%s" % k, x=x0 + 62, y=414, size=40)
+    text(T, x0 - 4, 460, 68, "MUTE", 22, DIM)
+    text(T, x0 + 48, 460, 68, "SOLO", 22, DIM)
+    text(T, x0, 496, 112, "ROUTE", 22, DIM)
+    seg(T, "route_%s" % k, [(x0 - 4, 524, 32, 44), (x0 + 30, 524, 52, 44), (x0 + 84, 524, 32, 44)], fs=22)
 header(T, 944, 50, 304, "FM ROUTING")
-seg(T, "fm_routing", grid(944, 88, 150, 36, 2, 4), fs=15)
-knob(T, "fm_depth", 990, 222, 70, "FM Depth", fs=15)
-knob(T, "noise_color", 1096, 222, 70, "Noise Color", fs=15)
-knob(T, "osc_drift", 1202, 222, 70, "Osc Drift", fs=15)
-header(T, 944, 304, 304, "OUTPUT")
-add(T, "fader", "sc_volume", x=962, y=334, s=1.32, lcd=None)
-text(T, 930, 576, 120, "VOLUME", 15)
-knob(T, "sc_pan", 1150, 384, 70, "Pan", fs=15)
-knob(T, "sc_width", 1150, 500, 70, "Width", fs=15)
+seg(T, "fm_routing", grid(944, 88, 150, 40, 2, 4), fs=26)
+knob(T, "fm_depth", 990, 238, 64, "FM Depth", fs=24, value_size=36)
+knob(T, "noise_color", 1096, 238, 64, "Noise Color", fs=24, value_size=36)
+knob(T, "osc_drift", 1202, 238, 64, "Osc Drift", fs=24, value_size=36)
+header(T, 944, 344, 304, "OUTPUT")
+text(T, 930, 380, 112, "VOLUME", 22)
+add(T, "fader", "sc_volume", x=966, y=410, s=1.0, lcd=None)
+knob(T, "sc_pan", 1112, 444, 64, "Pan", fs=24, value_size=36)
+knob(T, "sc_width", 1210, 444, 64, "Width", fs=24, value_size=36)
 
 # ---------------------------------------------------------------------------------------------------------- 2 FILTER
 T = 2
-frame(T, 12, 26, 860, 116, "CONFIG")
-frame(T, 888, 26, 380, 116, "WAVESHAPER")
-frame(T, 12, 176, 470, 440, "FILTER 1")
-frame(T, 498, 176, 284, 440, "BLOCK")
-frame(T, 798, 176, 470, 440, "FILTER 2")
-seg(T, "fb_config", grid(30, 62, 98, 56, 8, 8), fs=16)
-popup(T, "ws_type", 906, 62, 214, 52)
-knob(T, "ws_drive", 1196, 86, 58, "", value=False)
-text(T, 1150, 118, 92, "DRIVE", 13, (0xcf, 0xcf, 0xcf))
+frame(T, 12, 26, 860, 128, "CONFIG")
+frame(T, 888, 26, 380, 128, "WAVESHAPER")
+frame(T, 12, 190, 470, 426, "FILTER 1")
+frame(T, 498, 190, 284, 426, "BLOCK")
+frame(T, 798, 190, 470, 426, "FILTER 2")
+seg(T, "fb_config", grid(30, 60, 98, 56, 8, 8), fs=26)
+popup(T, "ws_type", 906, 60, 260, 56)
+knob(T, "ws_drive", 1210, 84, 52, "", value=False)
+text(T, 1160, 116, 100, "DRIVE", 22, DIM)
 for n, x0 in ((1, 12), (2, 798)):
-    popup(T, "f%d_type" % n, x0 + 18, 202, 230, 46)
-    knob(T, "f%d_subtype" % n, x0 + 410, 216, 40, "", value=True, vw=90)
-    text(T, x0 + 348, 210, 60, "SUB", 13, (0xcf, 0xcf, 0xcf), align="right")
+    popup(T, "f%d_type" % n, x0 + 18, 214, 250, 50)
+    knob(T, "f%d_subtype" % n, x0 + 406, 236, 40, "", value=True, vw=90, value_size=30)
+    text(T, x0 + 270, 228, 90, "SUB", 22, DIM, align="right")
     for i, (k, lab) in enumerate((("cutoff", "Cutoff"), ("res", "Resonance"), ("env", "FEG Amt"), ("ktrk", "Keytrack"))):
-        slider(T, "f%d_%s" % (n, k), x0 + 32 + i * 110, 272, 2.75, lab)
-add(T, "lit", "f2_linkres", x=818, y=572, size=30)
-text(T, 852, 576, 150, "LINK RESONANCE", 13, align="left")
-add(T, "lit", "f2_offset", x=1010, y=572, size=30)
-text(T, 1044, 576, 220, "FILTER 2 OFFSET MODE", 13, align="left")
+        slider(T, "f%d_%s" % (n, k), x0 + 32 + i * 110, 296, 2.3, lab, fs=26, value_size=36)
+add(T, "lit", "f2_linkres", x=818, y=572, size=34)
+text(T, 858, 578, 150, "LINK RESONANCE", 22, align="left")
+add(T, "lit", "f2_offset", x=1016, y=572, size=34)
+text(T, 1056, 578, 210, "FILTER 2 OFFSET MODE", 22, align="left")
 for i, (k, lab) in enumerate((("feedback", "Feedback"), ("f_balance", "Balance"), ("highpass", "Highpass"))):
-    slider(T, k, 514 + i * 88, 272, 2.75, lab, colour="yellow", fs=16)
+    slider(T, k, 518 + i * 90, 296, 2.3, lab, colour="yellow", fs=24, value_size=32)
 
 # ---------------------------------------------------------------------------------------------------------- 3 ENV / LFO
 T = 3
 frame(T, 12, 26, 616, 590, "ENVELOPES")
 frame(T, 644, 26, 624, 590, "LFO")
+# the two envelopes one above the other (side by side their eight sliders were too close for readable values)
 for gi, (pre, title, col) in enumerate((("aeg", "AMP EG", "red"), ("feg", "FILTER EG", "yellow"))):
-    x0 = 30 + gi * 298
-    header(T, x0, 50, 284, title)
+    y0 = 50 + gi * 286
+    header(T, 30, y0, 580, title)
     for i, k in enumerate("adsr"):
-        slider(T, "%s_%s" % (pre, k), x0 + 4 + i * 72, 98, 2.6, k.upper(), colour=col, fs=22)
-    seg(T, "%s_mode" % pre, [(x0 + 6, 404, 134, 40), (x0 + 144, 404, 134, 40)], ["DIGITAL", "ANALOG"], fs=15)
-    for i, (k, lab) in enumerate((("ash", "ATK SHAPE"), ("dsh", "DEC SHAPE"), ("rsh", "REL SHAPE"))):
-        text(T, x0 + i * 96, 458, 92, lab, 12, (0xcf, 0xcf, 0xcf))
-        knob(T, "%s_%s" % (pre, k), x0 + 46 + i * 96, 504, 50, "", detents=True, value=True)
-seg(T, "lfo_sel", grid(660, 52, 94, 44, 6, 6, gx=5), fs=15)
-seg(T, "lfo_shape", grid(660, 112, 113, 36, 5, 10), fs=14)
+        slider(T, "%s_%s" % (pre, k), 46 + i * 96, y0 + 38, 1.5, k.upper(), colour=col, fs=30, value_size=34)
+    seg(T, "%s_mode" % pre, [(424, y0 + 40, 186, 40), (424, y0 + 86, 186, 40)], ["DIGITAL", "ANALOG"], fs=22)
+    for i, (k, lab) in enumerate((("ash", "ATK"), ("dsh", "DEC"), ("rsh", "REL"))):
+        text(T, 420, y0 + 138 + i * 48, 50, lab, 22, DIM, align="left")
+        knob(T, "%s_%s" % (pre, k), 490, y0 + 150 + i * 48, 40, "", detents=True, value=True, value_side="right",
+             vw=106, value_size=30)
+seg(T, "lfo_sel", grid(660, 52, 94, 44, 6, 6, gx=5), fs=24)
+seg(T, "lfo_shape", grid(660, 104, 113, 40, 5, 10), fs=24)
 for i, (k, lab) in enumerate((("lfo_rate", "Rate"), ("lfo_phase", "Phase"), ("lfo_amp", "Amplitude"),
                               ("lfo_deform", "Deform"))):
-    knob(T, k, 712 + i * 144, 244, 76, lab, fs=16)
-text(T, 660, 342, 90, "TRIGGER", 14, (0xcf, 0xcf, 0xcf), align="left")
-seg(T, "lfo_trig", [(746, 334, 110, 36), (860, 334, 124, 36), (988, 334, 104, 36)], fs=14)
-add(T, "lit", "lfo_uni", x=1108, y=337, size=30)
-text(T, 1142, 342, 120, "UNIPOLAR", 14, align="left")
-header(T, 660, 388, 590, "LFO EG")
+    knob(T, k, 728 + i * 144, 252, 68, lab, fs=26, value_size=36)
+text(T, 660, 368, 100, "TRIGGER", 22, DIM, align="left")
+seg(T, "lfo_trig", [(760, 360, 98, 40), (864, 360, 122, 40), (992, 360, 96, 40)], fs=24)
+add(T, "lit", "lfo_uni", x=1100, y=362, size=36)
+text(T, 1144, 368, 108, "UNIPOLAR", 22, align="left")
+header(T, 660, 414, 590, "LFO EG")
 for i, k in enumerate(("delay", "attack", "hold", "decay", "sustain", "release")):
-    slider(T, "lfo_%s" % k, 672 + i * 98, 424, 1.65, k.capitalize(), fs=14)
+    slider(T, "lfo_%s" % k, 676 + i * 98, 450, 1.1, k.capitalize(), fs=24, value_size=32)
 
 # ---------------------------------------------------------------------------------------------------------- 4 STEP SEQ
 T = 4
 frame(T, 12, 26, 1256, 590, "STEP SEQUENCER")
-text(T, 30, 54, 560, "The selected LFO plays these steps when its shape is Step Seq.", 15, (0xcf, 0xcf, 0xcf),
-     align="left")
-seg(T, "lfo_sel", grid(650, 50, 94, 40, 6, 6, gx=5), fs=14)
+text(T, 30, 52, 600, "The selected LFO plays these steps", 22, DIM, align="left")
+text(T, 30, 78, 600, "when its shape is Step Seq.", 22, DIM, align="left")
+seg(T, "lfo_sel", grid(650, 50, 94, 44, 6, 6, gx=5), fs=24)
 for i in range(16):
-    slider(T, "seq_%d" % (i + 1), 34 + i * 74, 112, 2.6, str(i + 1), colour="orange", fs=18, bipolar=True)
-knob(T, "seq_start", 480, 560, 50, "", value=True)
-knob(T, "seq_end", 800, 560, 50, "", value=True)
-text(T, 300, 552, 140, "LOOP START", 15, align="right")
-text(T, 836, 552, 140, "LOOP END", 15, align="left")
+    slider(T, "seq_%d" % (i + 1), 34 + i * 74, 116, 2.5, str(i + 1), colour="orange", fs=26, bipolar=True,
+           value_size=38)
+knob(T, "seq_start", 480, 524, 50, "", value=True, value_size=32)
+knob(T, "seq_end", 800, 524, 50, "", value=True, value_size=32)
+text(T, 280, 512, 160, "LOOP START", 24, align="right")
+text(T, 840, 512, 160, "LOOP END", 24, align="left")
 
 # ---------------------------------------------------------------------------------------------------------- 5 MOD
 T = 5
 frame(T, 12, 26, 1256, 590, "MODULATION")
 header(T, 30, 50, 240, "SCENE")
-seg(T, "scene", [(30, 86, 110, 44), (146, 86, 110, 44)], fs=22)
-header(T, 300, 50, 340, "ROUTING")
-knob(T, "mod_slot", 360, 120, 64, "", value=True)
-text(T, 400, 92, 220, "Turn for the next routing; past the last: NEW", 13, (0xcf, 0xcf, 0xcf), align="left")
-header(T, 30, 170, 1220, "SOURCE")
-popup(T, "mod_src", 30, 206, 240, 50)
+seg(T, "scene", [(30, 86, 110, 44), (146, 86, 110, 44)], fs=26)
+header(T, 300, 50, 950, "ROUTING")
+knob(T, "mod_slot", 360, 118, 60, "", value=True, value_size=30, vw=180)
+text(T, 430, 96, 800, "Turn for the next routing; past the last: NEW", 24, DIM, align="left")
+header(T, 30, 176, 1220, "SOURCE")
+popup(T, "mod_src", 30, 212, 246, 52)
 header(T, 30, 290, 1220, "TARGET")
 lcd(T, 30, 326, 900, 70)
-readout(T, "mod_target", 44, 334, 870, 54, size=28)
-button(T, "mod_learn", 950, 326, 150, 70, "LEARN", style="orange", fs=24)
-button(T, "mod_clear", 1110, 326, 140, 70, "CLEAR", style="red", fs=22)
-readout(T, "mod_info", 30, 404, 900, 30, size=16, colour="cfcfcf")
+readout(T, "mod_target", 44, 330, 870, 62, size=44)
+button(T, "mod_learn", 950, 326, 150, 70, "LEARN", style="orange", fs=28)
+button(T, "mod_clear", 1110, 326, 140, 70, "CLEAR", style="red", fs=28)
+readout(T, "mod_info", 30, 402, 900, 36, size=30, colour="cfcfcf")
 header(T, 30, 446, 1220, "DEPTH")
-knob(T, "mod_depth", 120, 530, 90, "", value=True)
-text(T, 200, 500, 1000, "LEARN, then touch or turn a control on any page: it becomes the target of the routing "
-     "shown (or of a NEW one from the source above).", 15, (0xcf, 0xcf, 0xcf), align="left")
+knob(T, "mod_depth", 120, 530, 90, "", value=True, value_size=36)
+text(T, 220, 498, 1030, "LEARN, then touch or turn a control on any page: it becomes the target", 24, DIM,
+     align="left")
+text(T, 220, 530, 1030, "of the routing shown (or of a NEW one from the source above).", 24, DIM, align="left")
 
 # ---------------------------------------------------------------------------------------------------------- 6 FX
 T = 6
 frame(T, 12, 26, 452, 590, "FX SLOTS")
 frame(T, 480, 26, 788, 590, "EFFECT")
 for r, name in enumerate(("A INSERT", "B INSERT", "SEND", "GLOBAL")):
-    text(T, 26, 72 + r * 86, 92, name, 15, (0xcf, 0xcf, 0xcf), align="left")
-seg(T, "fx_sel", grid(120, 52, 78, 64, 4, 16, gx=6, gy=22), fs=22)
-header(T, 28, 400, 420, "SENDS (SCENE)")
+    text(T, 26, 72 + r * 86, 92, name, 22, DIM, align="left")
+seg(T, "fx_sel", grid(120, 52, 78, 64, 4, 16, gx=6, gy=22), fs=26)
+header(T, 28, 384, 420, "SENDS (SCENE)")
 for i in range(4):
-    knob(T, "send_%d" % (i + 1), 80 + i * 104, 462, 48, "Send %d" % (i + 1), fs=13, value=False)
-header(T, 28, 508, 420, "RETURNS")
+    knob(T, "send_%d" % (i + 1), 80 + i * 104, 440, 44, "Send %d" % (i + 1), fs=22, value=False)
+header(T, 28, 496, 420, "RETURNS")
 for i in range(4):
-    knob(T, "ret_%d" % (i + 1), 80 + i * 104, 566, 48, "Return %d" % (i + 1), fs=13, value=False)
-popup(T, "fx_type", 500, 54, 260, 58)
-add(T, "lit", "fx_on", x=944, y=68, size=30)
-text(T, 980, 72, 50, "ON", 16, align="left")
+    knob(T, "ret_%d" % (i + 1), 80 + i * 104, 552, 44, "Return %d" % (i + 1), fs=22, value=False)
+popup(T, "fx_type", 500, 54, 300, 58)
+add(T, "lit", "fx_on", x=944, y=64, size=38)
+text(T, 990, 70, 60, "ON", 24, align="left")
 for i in range(12):
-    knob(T, "fx_p%d" % (i + 1), 560 + (i % 6) * 128, 196 + (i // 6) * 190, 80, "", labels_by="fx_type", value=True)
-text(T, 500, 538, 200, "FX CHAIN", 14, (0xcf, 0xcf, 0xcf), align="left")
-seg(T, "fx_bypass", grid(500, 562, 180, 40, 4, 4, gx=6), fs=14)
+    knob(T, "fx_p%d" % (i + 1), 560 + (i % 6) * 128, 192 + (i // 6) * 188, 76, "", labels_by="fx_type", value=True,
+         lfs=24, llines=2, lmaxw=124, value_size=38, vw=124)
+text(T, 500, 538, 200, "FX CHAIN", 22, DIM, align="left")
+seg(T, "fx_bypass", grid(500, 564, 180, 42, 4, 4, gx=6), fs=24)
 
 # ---------------------------------------------------------------------------------------------------------- 7 PATCH
 T = 7
 frame(T, 12, 26, 760, 590, "PATCH")
 frame(T, 788, 26, 480, 590, "VOICE")
-lcd(T, 30, 54, 724, 100)
-readout(T, "patch_browse", 44, 60, 696, 56, size=40)
-readout(T, "patch_cat", 44, 116, 696, 30, size=16, colour="c97a1c")
-button(T, "patch_prev", 30, 166, 64, 46, "<", fs=20)
-button(T, "patch_next", 100, 166, 64, 46, ">", fs=20)
-button(T, "cat_prev", 176, 166, 110, 46, "< CAT", fs=15)
-button(T, "cat_next", 292, 166, 110, 46, "CAT >", fs=15)
-button(T, "patch_load", 470, 166, 130, 46, "LOAD", style="orange", fs=20)
-button(T, "patch_save", 610, 166, 130, 46, "SAVE", fs=20)
-knob(T, "patch", 434, 190, 34, "", value=False)
-text(T, 30, 226, 120, "LOADED", 13, (0xcf, 0xcf, 0xcf), align="left")
-readout(T, "patch_name", 100, 220, 650, 30, size=20, colour="ffffff")
-header(T, 30, 262, 724, "MACROS")
+lcd(T, 30, 54, 724, 104)
+readout(T, "patch_browse", 44, 56, 696, 64, size=56)
+readout(T, "patch_cat", 44, 118, 696, 38, size=38, colour="c97a1c")
+button(T, "patch_prev", 30, 168, 64, 48, "<", fs=30)
+button(T, "patch_next", 100, 168, 64, 48, ">", fs=30)
+button(T, "cat_prev", 176, 168, 110, 48, "< CAT", fs=24)
+button(T, "cat_next", 292, 168, 110, 48, "CAT >", fs=24)
+button(T, "patch_load", 470, 168, 130, 48, "LOAD", style="orange", fs=26)
+button(T, "patch_save", 610, 168, 130, 48, "SAVE", fs=26)
+knob(T, "patch", 434, 192, 34, "", value=False)
+text(T, 30, 230, 120, "LOADED", 22, DIM, align="left")
+readout(T, "patch_name", 124, 222, 630, 40, size=38, colour="ffffff")
+header(T, 30, 268, 724, "MACROS")
 for i in range(8):
     cx = 74 + i * 90
-    knob(T, "macro_%d" % (i + 1), cx, 340, 66, "", value=True, value_dy=24)
-    readout(T, "macro_%d_name" % (i + 1), cx - 44, 375, 88, 22, size=14, colour="ffffff", align="center")
+    knob(T, "macro_%d" % (i + 1), cx, 346, 66, "", value=True, value_dy=34, value_size=34)
+    readout(T, "macro_%d_name" % (i + 1), cx - 44, 381, 88, 30, size=26, colour="ffffff", align="center")
 header(T, 806, 50, 120, "SCENE")
-seg(T, "scene", [(806, 86, 60, 44), (872, 86, 60, 44)], fs=22)
+seg(T, "scene", [(806, 86, 60, 44), (872, 86, 60, 44)], fs=26)
 header(T, 960, 50, 290, "SCENE MODE")
-seg(T, "scene_mode", grid(960, 86, 142, 36, 2, 4), ["Single", "Key Split", "Dual", "Ch. Split"], fs=14)
-header(T, 806, 168, 444, "PLAY MODE")
-seg(T, "play_mode", grid(806, 204, 143, 36, 3, 6), fs=14)
+seg(T, "scene_mode", grid(960, 86, 142, 38, 2, 4), ["Single", "Key Split", "Dual", "Ch. Split"], fs=26)
+header(T, 806, 172, 444, "PLAY MODE")
+seg(T, "play_mode", grid(806, 208, 143, 38, 3, 6), fs=26)
 for i, (k, lab) in enumerate((("poly_limit", "Poly Limit"), ("portamento", "Portamento"), ("bend_up", "Bend Up"))):
-    knob(T, k, 872 + i * 156, 346, 74, lab, fs=15)
+    knob(T, k, 872 + i * 156, 336, 70, lab, fs=26, value_size=38)
 for i, (k, lab) in enumerate((("volume", "Volume"), ("bend_dn", "Bend Down"), ("split_key", "Split Point"))):
-    knob(T, k, 872 + i * 156, 470, 74, lab, fs=15)
-button(T, "panic", 1010, 572, 220, 36, "PANIC", style="red", fs=20)
+    knob(T, k, 872 + i * 156, 472, 70, lab, fs=26, value_size=38)
+button(T, "panic", 1010, 578, 220, 32, "PANIC", style="red", fs=24)
 
 # ---------------------------------------------------------------------------------------------------------- Q-Links
 # The first order of each page's knobs (8 per Q-Link page); qlinks.json (the Q-Link Map) replaces it. "-": empty knob.

@@ -30,6 +30,7 @@
 // Output: Surge's stereo out, through RMXXXL's brickwall limiter (-0.3 dBFS), to MPC's int16.
 // State: the whole Surge patch (Surge's own saveRaw: parameters, modulation, wavetables, step sequences, MSEGs) as
 // base64 text in the plugin chunk, with the page selections in front.
+#include <ctype.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -96,6 +97,55 @@ std::unordered_map<std::string, int> &keyIndex() {
 
 int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+// ---- value text, compact ----------------------------------------------------------------------------------------
+// Surge's value text for the values under the controls, shortened so it can be drawn bigger in a control's width
+// (a Force's screen is ~215 ppi): no trailing zeros after a decimal point ("12.50" -> "12.5", "0.00" -> "0"), short
+// units ("semitones" -> "st", "cents" -> "ct"), "(Left)" / "(Right)" / "(Center)" -> "L" / "R" / "C".
+std::string compactValue(const std::string &in) {
+  std::string out;
+  out.reserve(in.size());
+  for (size_t i = 0; i < in.size();) {
+    if (isdigit((unsigned char)in[i])) {                      // a number: no trailing zeros, 4 significant digits
+      size_t j = i;
+      while (j < in.size() && isdigit((unsigned char)in[j])) ++j;
+      std::string num = in.substr(i, j - i);
+      if (j + 1 < in.size() && in[j] == '.' && isdigit((unsigned char)in[j + 1])) {
+        size_t k = j + 1;
+        while (k < in.size() && isdigit((unsigned char)in[k])) ++k;
+        std::string frac = in.substr(j + 1, k - j - 1);
+        // at most 4 significant digits ("297.94" -> "297.9"), Hz from 1000 up in kHz ("3838.59 Hz" -> "3.84 kHz")
+        double v = atof(in.substr(i, k - i).c_str());
+        bool khz = in.compare(k, 3, " Hz") == 0 && v >= 1000.0;
+        if (khz) v /= 1000.0;
+        int ints = 1;
+        for (double t = v; t >= 10.0; t /= 10.0) ++ints;
+        int dec = std::max(0, std::min((int)frac.size(), 4 - ints));
+        char t[64];
+        snprintf(t, sizeof t, "%.*f", dec, v);
+        num = t;
+        if (num.find('.') != std::string::npos) {
+          while (num.back() == '0') num.pop_back();
+          if (num.back() == '.') num.pop_back();
+        }
+        if (khz) num += " k", k += 1;                          // " Hz" -> " kHz"
+        j = k;
+      }
+      out += num;
+      i = j;
+      continue;
+    }
+    out += in[i++];
+  }
+  if (out == "-0" || out.compare(0, 3, "-0 ") == 0) out.erase(0, 1);
+  static const char *const kShort[][2] = {{" semitones", " st"}, {" semitone", " st"}, {" cents", " ct"},
+                                          {" (Left)", " L"}, {" (Right)", " R"}, {" (Center)", " C"}};
+  for (auto &r : kShort) {
+    size_t at = out.find(r[0]);
+    if (at != std::string::npos) out.replace(at, strlen(r[0]), r[1]);
+  }
+  return out;
+}
 
 // ---- base64 (the state chunk is text) ---------------------------------------------------------------------------
 const char kB64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -941,7 +991,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         if (p->ctrltype == ct_none) return put(buf, len, " ");
         char t[256];
         synth->getParameterDisplay(synth->idForParameter(p), t);
-        return put(buf, len, t);
+        return put(buf, len, compactValue(t));
       }
       switch (kd.bind) {
         case B_CONT: return snprintf(buf, len, "%.6f", p->get_value_f01());

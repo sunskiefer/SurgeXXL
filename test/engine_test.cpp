@@ -547,6 +547,22 @@ int main(int argc, char **argv) {
   void *s = E->create(data.c_str());
   CHECK(s, "create");
   if (!s) return 1;
+  if (argc > 2 && !strcmp(argv[2], "--values")) {   // every continuous control's value text at 0, 1/4 .. 1 (text sizes)
+    for (int t = 0; t < 12; ++t) {
+      seti(s, "osc_type", t);
+      render(s, 256);
+      for (const KeyDef &k : kKeys) {
+        if (k.bind != B_CONT && !(k.bind == B_ENGINE && k.hi > k.lo && strncmp(k.key, "w", 1))) continue;
+        if (t > 0 && strncmp(k.key, "osc_p", 5)) continue;   // the rest don't change with the osc type
+        for (int v = 0; v <= 4; ++v) {
+          setf(s, k.key, k.lo + (k.hi - k.lo) * v / 4.0);
+          render(s, 128);
+          printf("%s\t%s\n", k.key, get(s, (std::string(k.key) + "_display").c_str()).c_str());
+        }
+      }
+    }
+    return 0;
+  }
   if (argc > 2 && !strcmp(argv[2], "--crash")) {   // the crash log's own test: run_tests.sh reads the log after
     render(s, 128);
     set(s, "test_crash", "1");

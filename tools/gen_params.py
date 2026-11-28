@@ -33,6 +33,9 @@ MIX_CHANNELS = [("o1", "Osc 1"), ("o2", "Osc 2"), ("o3", "Osc 3"), ("r12", "Ring
 MIX_SURGE = {"o1": "o1", "o2": "o2", "o3": "o3", "r12": "ring12", "r23": "ring23", "noise": "noise"}
 PLAY_MODES = ["Poly", "Mono", "Mono ST", "Mono FP", "Mono ST+FP", "Latch"]   # Surge's 6, short for the buttons
 MOD_SOURCES = FACTS["mod_sources"][1:]          # Surge's modsources after "Off" (index = Surge's number - 1)
+# the two longest, shortened so the MOD page's SOURCE field can show every name whole at a readable size
+MOD_SOURCES = [{"Polyphonic Aftertouch": "Poly Aftertouch", "Channel Aftertouch": "Ch. Aftertouch"}.get(n, n)
+               for n in MOD_SOURCES]
 
 
 def factory_patches():

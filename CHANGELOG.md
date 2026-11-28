@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **The README's pictures are rendered from the plugin** (`tools/screenshots.py`): the eight pages with a factory patch
+  loaded, an animation of the live waveform, and the OSC page in a Force's frame. `test/shot_host.c` drives the whole
+  plugin as MPC does and reports what MPC would show; `tools/skin_preview.py` draws it as MPC does (pictures at their
+  own size, values rounded half up, left/right-justified text 5 px in), 99 % of pixels identical to a capture from a
+  Force. `tools/gen_params.py` no longer rewrites unchanged sources, so a build doesn't recompile the engine each time.
 - **Bigger lettering, sized for the Force's ~215 ppi screen** (measured with the new `tools/text_audit.py`: every
   piece of text's letter height in mm on the screen, and the room it has). The lettering drawn into the skin is now
   Barlow Condensed SemiBold (as tall as Titillium's letters in ~23 % less width; MPC's own live text stays Titillium).

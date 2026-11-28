@@ -1,6 +1,6 @@
 # SurgeXXL v0.2.0
 
-![SurgeXXL, its eight pages](docs/img/pages.png)
+![SurgeXXL's OSC page on a Force](docs/img/CAPTURE_20261128_162437.png)
 
 **Surge XT, the Surge Synth Team's open-source hybrid synthesizer, as a native instrument for the Akai Force (MPC OS
 3.x, VST2 through [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins)).**
@@ -39,6 +39,11 @@ MPC project.
 
 ## The pages
 
+![SurgeXXL, its eight pages](docs/img/pages.png)
+
+*The eight pages with the factory patch Harmonic Sweep loaded, rendered from the plugin by `tools/screenshots.py`
+(see [Screenshots](#screenshots)).*
+
 MPC shows eight tabs. Most pages show **the edited scene** (A or B: the SCENE buttons on MOD and PATCH, Surge's own
 "Active Scene") and, where there are several, **the selected** oscillator, LFO or FX slot: pick one and every control
 shows that one.
@@ -59,6 +64,11 @@ because the Force's own automation covers the rest. MSEG and Formula LFOs play a
 not edited here).
 
 ## The waveform display
+
+![The OSC page's waveform redrawing as its controls turn](docs/img/waveform.gif)
+
+*Rendered by `tools/screenshots.py`, not filmed: the plugin drawn block by block as MPC would show it. On a Force the
+sweep may arrive in fewer, larger steps, as MPC repaints.*
 
 The OSC page's waveform is 128 columns. A VST's screen can only switch pictures drawn in advance (it can't draw), so
 each column is two stacked filmstrips (as the JV-880 port draws its envelopes): one follows the highest level the cycle
@@ -129,7 +139,23 @@ Releases: mpc-vst-plugins' `tools/release.py` (docs/RELEASING.md there), license
   LEARN. On x86 and as the Force build under `qemu-arm`.
 - mpc-vst-plugins' `tools/host_test.c` on the whole plugin (wrapper and engine): names, set/get, option stepping by
   wheel and Q-Link, the long lists' stepping, popups, note to audio, MPC's STOP quirk, the chunk, CC Q-Links, two threads.
-- The skin: `./build.sh --skin-only`, then mpc-vst-plugins' `tools/studio.py preview` (the pages above are its output).
+- The skin: `./build.sh --skin-only`, then `tools/skin_preview.py` (sample values) or mpc-vst-plugins'
+  `tools/studio.py preview`.
+
+## Screenshots
+
+`python3 tools/screenshots.py [all|osc|pages|anim|check]` (after `./build.sh --skin-only`) renders the pictures above
+from the plugin itself, so they follow every change to the pages without a Force. `test/shot_host.c` (built with the
+offline tests for this machine) drives the whole plugin as MPC does, from a script (load a patch, turn controls, play a
+note) and reports what MPC would show: every parameter's value and display text, each waveform column as the beam
+passed it. `tools/skin_preview.py` draws that with the skin's own pictures and fonts. It writes `docs/img/pages.png`,
+`docs/img/waveform.gif`, `docs/img/osc.png` (the catalog's 1280x628) and `docs/img/osc-force.png`: the OSC page pasted
+into a real capture of a Force (MPC's track bar and tabs around it), a mockup of the capture at the top of this page.
+
+`check` renders the capture's state and compares it with the capture: 99 % of the plugin's pixels are identical (the
+rest: MPC antialiases text slightly differently, and the TABLE knob follows the device's own wavetable list). Two things
+a rendering can't know are the device's timing line under the waveform (the capture's figures are shown) and how often
+MPC repaints. When the pages change, the top image can be `docs/img/osc-force.png` until a new capture is taken.
 
 ## Credits and licences
 

@@ -8,6 +8,9 @@ For each page's first Q-Link sub-page: the background, the per-option pictures f
 knob or a switch at its first option), option buttons lit for the selected option, and MPC's live text (values,
 readouts) with sample strings, in Titillium at MPC's scale (a font height / 1.52, mpc-vst-plugins
 docs/COMMUNITY_SKINS.md). Popup lists stay closed. Writes DIR/page_N.png (default build/preview).
+
+page_image() can instead draw a State: what the plugin itself reports (test/shot_host.c: every parameter's value and
+display text), so the controls stand where they would and the texts are the plugin's own (tools/screenshots.py).
 """
 import json
 import os
@@ -28,6 +31,30 @@ SAMPLE = {"wt_name": "Sine Octaves HQ", "wt_folder": "FACTORY  Generated", "wave
           "f2_type": "HP 12 dB", "ws_type": "Soft", "fx_type": "Delay"}
 VALUE = "-12.5 dB"
 _fonts = {}
+_pics = {}
+FONT_DIV = 1.52             # MPC draws a font height h at h / 1.52 px (mpc-vst-plugins docs/COMMUNITY_SKINS.md)
+INSET = 5                   # MPC (a JUCE Label's border) keeps left/right-justified text 5 px in from the box's edge
+
+
+class State:
+    """What MPC would show, by VST parameter index: the normalized values and the display texts (shot_host's snap)"""
+
+    def __init__(self, snap):
+        self.name = snap.get("name", "")
+        self.values = snap["values"]
+        self.display = snap["display"]
+
+    def step(self, p, n):
+        """the option (or filmstrip frame) of n that parameter p is at, as MPC rounds it"""
+        v = min(1.0, max(0.0, self.values[p]))
+        return int(v * (n - 1) + 0.5) if n > 1 else 0    # half up (MPC: the Pitch knob's 0.5 of 94 frames is 47)
+
+
+def pic(path):
+    """a skin picture, decoded once (an animation draws the same pictures many times)"""
+    if path not in _pics:
+        _pics[path] = Image.open(os.path.join(SKIN, path)).convert("RGBA")
+    return _pics[path]
 
 
 def font(px):
@@ -46,12 +73,14 @@ def bounds(comp):
     return [float(v) for v in comp["bounds"]["bounds"].split()]
 
 
-def page_image(tui, tab_key, order, defs):
+def page_image(tui, tab_key, order, defs, state=None):
     comps = defs[tab_key]["value"]["componentsData"]
     img = None
     value = {}
 
-    def opt_of(p):
+    def opt_of(p, n=2):
+        if state is not None:
+            return state.step(p, n)
         key = order[p] if p < len(order) else ""
         if key.endswith("__open"):
             return 0
@@ -61,7 +90,7 @@ def page_image(tui, tab_key, order, defs):
         for h in comp["bounds"].get("additionalInvalidatingHandles", []):
             if h.startswith("IndexedEnabling/"):
                 _, i, n, prm = h.split("/")
-                if int(i) != opt_of(int(prm.split()[1])):
+                if int(i) != opt_of(int(prm.split()[1]), int(n)):
                     return False
         return True
 
@@ -70,12 +99,12 @@ def page_image(tui, tab_key, order, defs):
         if cd["type"] == "Image":
             if not visible(child):
                 continue
-            pic = Image.open(os.path.join(SKIN, cd["data"]["image"])).convert("RGBA")
+            im = pic(cd["data"]["image"])
             x, y, w, h = bounds(child)
             if img is None:
-                img = pic.copy()
+                img = im.copy()
             else:
-                img.alpha_composite(pic.resize((int(w), int(h))), (int(x), int(y)))
+                img.alpha_composite(fit(im, w, h), (int(x), int(y)))
             continue
         d = defs.get(cd["type"])
         if d is None or not visible(child):
@@ -102,44 +131,59 @@ def page_image(tui, tab_key, order, defs):
             x, y, w, h = bounds(comp)
             x, y = cx + x, cy + y
             if t == "Knob" and data.get("filmStrip"):
-                strip = Image.open(os.path.join(SKIN, data["filmStrip"])).convert("RGBA")
+                strip = pic(data["filmStrip"])
                 n = int(data["numFrames"])
                 fh = strip.size[1] / (n + 1 if n == strip.size[1] / strip.size[0] - 1 else n)
                 frames = int(round(strip.size[1] / fh))
                 p = panel.P.get(key, {})
-                if key.startswith(("wf_", "wb_")):
+                if state is not None and param is not None:
+                    i = state.step(param, frames)
+                elif key.startswith(("wf_", "wb_")):
                     i = frames // 2
                 elif p.get("options"):
                     i = 0
                 else:
                     i = frames // 2
-                img.alpha_composite(strip.crop((0, int(i * fh), strip.size[0], int((i + 1) * fh))).resize((int(w), int(h))),
+                img.alpha_composite(fit(strip.crop((0, int(i * fh), strip.size[0], int((i + 1) * fh))), w, h),
                                     (int(x), int(y)))
             elif t == "Button":
-                on = data.get("numButtonsInGroup", 1) > 1 and data.get("buttonId") == OPTION.get(key, 0)
-                pic = Image.open(os.path.join(SKIN, data["onImage" if on else "offImage"])).convert("RGBA")
-                img.alpha_composite(pic.resize((int(w), int(h))), (int(x), int(y)))
+                group = data.get("numButtonsInGroup", 1)
+                if state is not None and param is not None and not key.endswith("__open"):
+                    on = (state.step(param, group) == data.get("buttonId") if group > 1
+                          else state.values[param] > 0.5)
+                else:
+                    on = group > 1 and data.get("buttonId") == OPTION.get(key, 0)
+                img.alpha_composite(fit(pic(data["onImage" if on else "offImage"]), w, h), (int(x), int(y)))
             elif t == "Image" and data.get("image"):
-                pic = Image.open(os.path.join(SKIN, data["image"])).convert("RGBA")
-                img.alpha_composite(pic.resize((int(w), int(h))), (int(x), int(y)))
+                img.alpha_composite(fit(pic(data["image"]), w, h), (int(x), int(y)))
             elif t == "Label":
                 ts = data["textStyle"]
-                if field:
+                if state is not None:
+                    s = state.display[text_param if text_param is not None else param] if (
+                        text_param is not None or param is not None) else ""
+                elif field:
                     s = text_audit.sample_value(field)
                 elif data.get("type") == "Name":
                     s = panel.P.get(key, {}).get("name", key)
                 else:
                     s = SAMPLE.get(key) or text_audit.sample_value(key)
-                f = font(ts["font"]["height"] / 1.52)
+                f = font(ts["font"]["height"] / FONT_DIV)
                 just = ts.get("justification", "")
                 dr = ImageDraw.Draw(img)
                 if "Left" in just:
-                    dr.text((x, y + h / 2), s, font=f, fill=rgb(ts["colour"]), anchor="lm")
+                    dr.text((x + INSET, y + h / 2), s, font=f, fill=rgb(ts["colour"]), anchor="lm")
                 elif "Right" in just:
-                    dr.text((x + w, y + h / 2), s, font=f, fill=rgb(ts["colour"]), anchor="rm")
+                    dr.text((x + w - INSET, y + h / 2), s, font=f, fill=rgb(ts["colour"]), anchor="rm")
                 else:
                     dr.text((x + w / 2, y + h / 2), s, font=f, fill=rgb(ts["colour"]), anchor="mm")
     return img
+
+
+def fit(im, w, h):
+    """MPC draws a picture (a filmstrip's frame too) at its own size from the box's corner, never stretched, and only
+    inside the box (tools/screenshots.py check: a slider's 61 px frame in its 62 px box matches the capture exactly)"""
+    w, h = int(w), int(h)
+    return im if im.size[0] <= w and im.size[1] <= h else im.crop((0, 0, min(w, im.size[0]), min(h, im.size[1])))
 
 
 def param_order():

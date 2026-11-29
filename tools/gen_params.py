@@ -275,12 +275,14 @@ P += [eng_num("wb_%d" % (i + 1), "Wave Bottom %d" % (i + 1), 0, WAVE_LEVELS - 1,
 # a tap on the waveform steps its speed (OFF and the sweep's paces); the line under it shows the speed and the plugin's
 # own timing (its peak share of an audio block, late blocks), counted from the tap
 P += [trigger("wave_tap", "Wave Speed"), readout("wave_info", "Wave Info")]
-# The OSC sliders' value pop-over: a value text MPC would cut ("Inharmo...") is shown whole for a second, over the value
-# row, after the slider is set. Which slider's pop-over is up (0: none): the engine sets and reports it itself
-# (mpc_engine_changed); the skin shows pop-over n while it is at n (IndexedEnabling). Display only: a host write is
-# ignored.
-OSC_POP_KEYS = ["osc_p%d" % (i + 1) for i in range(7)]
-P += [eng_opts("osc_pop", "Value Pop-over", ["Off"] + ["Param %d" % (i + 1) for i in range(len(OSC_POP_KEYS))])]
+# Value pop-overs: MPC cuts a value text too wide for its box ("Inharmo..."), so after the host sets one of these to a
+# value MPC would cut, the whole text pops up over the value row for a second (src/engine.cpp, Value pop-overs). Which
+# one is up (0: none, n: POP_KEYS[n - 1]): the engine sets and reports it itself (mpc_engine_changed); the skin shows
+# pop-over n while it is at n (IndexedEnabling). Display only: a host write is ignored. POP_KEYS: every control whose
+# value text is Surge's own words (the survey of all pages, 2026-11-29: OSC, FILTER and FX; the others' numbers fit).
+POP_KEYS = (["osc_p%d" % (i + 1) for i in range(7)] + ["f1_subtype", "f2_subtype"] +
+            ["fx_p%d" % (i + 1) for i in range(12)])
+P += [eng_opts("value_pop", "Value Pop-over", ["Off"] + POP_KEYS)]
 
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]

@@ -370,8 +370,8 @@ void testSave(void *s) {
   printf("ok   SAVE writes SurgeXXL 001 to the user folder and browses to it\n");
 }
 
-// The OSC sliders' value pop-overs (osc_pop): blocks as the wrapper runs them, each followed by mpc_engine_changed()
-// until none is left (what the wrapper reports to MPC)
+// Value pop-overs (value_pop): blocks as the wrapper runs them, each followed by mpc_engine_changed() until none is
+// left (what the wrapper reports to MPC)
 void popRun(void *s, int frames) {
   char key[64];
   for (; frames > 0; frames -= 128) {
@@ -380,38 +380,51 @@ void popRun(void *s, int frames) {
   }
 }
 void testPop(void *s) {
-  std::string type = get(s, "osc_type");
-  seti(s, "osc_type", 10);                    // Twist: its models' names are the longest values
+  std::string type = get(s, "osc_type"), ftype = get(s, "f1_type");
+  seti(s, "osc_type", 10);                    // Twist: most of its engines' names are cut, so the list pops up whole
   popRun(s, 512);
   setf(s, "osc_p1", 0.25);
   popRun(s, 128);
-  CHECK(get(s, "osc_p1_display") == "Harmonic" && get(s, "osc_pop") == "0", "a value that fits (%s) popped up: %s",
-        get(s, "osc_p1_display").c_str(), get(s, "osc_pop").c_str());
+  CHECK(get(s, "osc_p1_display") == "Harmonic" && get(s, "value_pop") == "1",
+        "a list that pops up whole didn't for %s: %s", get(s, "osc_p1_display").c_str(), get(s, "value_pop").c_str());
   setf(s, "osc_p1", 0.75);
   popRun(s, 128);
-  CHECK(get(s, "osc_p1_display") == "Inharmonic String" && get(s, "osc_pop") == "1",
-        "a value MPC cuts (%s) didn't pop up: %s", get(s, "osc_p1_display").c_str(), get(s, "osc_pop").c_str());
+  CHECK(get(s, "osc_p1_display") == "Inharmonic String" && get(s, "value_pop") == "1",
+        "a value MPC cuts (%s) didn't pop up: %s", get(s, "osc_p1_display").c_str(), get(s, "value_pop").c_str());
   popRun(s, 22050);
   set(s, "osc_p1", get(s, "osc_p1").c_str());  // MPC's echo of the value the wrapper reported: not a turn
   popRun(s, 18000);
-  CHECK(get(s, "osc_pop") == "1", "the pop-over went before its second");
+  CHECK(get(s, "value_pop") == "1", "the pop-over went before its second");
   popRun(s, 4500);
-  CHECK(get(s, "osc_pop") == "0", "the pop-over stayed past its second (an echo restarted it?)");
+  CHECK(get(s, "value_pop") == "0", "the pop-over stayed past its second (an echo restarted it?)");
   setf(s, "osc_p1", 0.875);
   popRun(s, 128);
-  CHECK(get(s, "osc_pop") == "1", "%s didn't pop up", get(s, "osc_p1_display").c_str());
-  setf(s, "osc_p3", atof(get(s, "osc_p3").c_str()) < 0.5 ? 0.9 : 0.1);
+  seti(s, "osc_type", 9);                     // String: its balance is a number, with words at three values
   popRun(s, 128);
-  CHECK(get(s, "osc_pop") == "0", "another slider's value that fits left slider 1's pop-over up");
-  setf(s, "osc_p1", 0.75);
+  CHECK(get(s, "value_pop") == "0", "a type change left the pop-over up");
+  setf(s, "osc_p6", 0.6);
   popRun(s, 128);
-  seti(s, "osc_type", 0);
+  CHECK(get(s, "value_pop") == "0", "a number that fits (%s) popped up: %s", get(s, "osc_p6_display").c_str(),
+        get(s, "value_pop").c_str());
+  setf(s, "osc_p6", 0.5);
   popRun(s, 128);
-  CHECK(get(s, "osc_pop") == "0", "a type change left the pop-over up");
-  set(s, "osc_type", type.c_str());
+  CHECK(get(s, "value_pop") == "6", "a number MPC cuts (%s) didn't pop up: %s", get(s, "osc_p6_display").c_str(),
+        get(s, "value_pop").c_str());
+  setf(s, "osc_p6", 0.6);
+  popRun(s, 128);
+  CHECK(get(s, "value_pop") == "0", "a number that fits (%s) left the pop-over up: %s",
+        get(s, "osc_p6_display").c_str(), get(s, "value_pop").c_str());
+  seti(s, "f1_type", 13);                     // LP K35: every subtype is cut
   popRun(s, 512);
-  printf("ok   value pop-over: up for a second on a value MPC cuts, not on one that fits or an echo; down on another "
-         "slider or type\n");
+  seti(s, "f1_subtype", 2);
+  popRun(s, 128);
+  CHECK(get(s, "value_pop") == "8", "filter 1's subtype (%s) didn't pop up: %s", get(s, "f1_subtype_display").c_str(),
+        get(s, "value_pop").c_str());
+  set(s, "osc_type", type.c_str());
+  set(s, "f1_type", ftype.c_str());
+  popRun(s, 512);
+  printf("ok   value pop-overs: up for a second on a value MPC cuts or a list that is mostly cut, not on a number that "
+         "fits or an echo; down on another control or type\n");
 }
 
 int waveRun(void *s, int blocks, int *maxPerBlock = nullptr, bool *order = nullptr);

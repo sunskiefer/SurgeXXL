@@ -4430,17 +4430,31 @@
    "type": "readout"
   },
   {
-   "key": "osc_pop",
+   "key": "value_pop",
    "name": "Value Pop-over",
    "options": [
     "Off",
-    "Param 1",
-    "Param 2",
-    "Param 3",
-    "Param 4",
-    "Param 5",
-    "Param 6",
-    "Param 7"
+    "osc_p1",
+    "osc_p2",
+    "osc_p3",
+    "osc_p4",
+    "osc_p5",
+    "osc_p6",
+    "osc_p7",
+    "f1_subtype",
+    "f2_subtype",
+    "fx_p1",
+    "fx_p2",
+    "fx_p3",
+    "fx_p4",
+    "fx_p5",
+    "fx_p6",
+    "fx_p7",
+    "fx_p8",
+    "fx_p9",
+    "fx_p10",
+    "fx_p11",
+    "fx_p12"
    ],
    "default": 0
   }

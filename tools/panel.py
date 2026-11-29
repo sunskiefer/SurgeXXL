@@ -53,8 +53,9 @@ def options(key):
 #   popup   a field that opens the option list (mpc-vst-plugins popup): x, y, w, h
 #   readout live text: x, y, w, h, size, colour, align
 #   wave    the live waveform: x, y, cols columns of col_w px, h tall (wf_1..wf_<cols>, one level per px)
-#   pop     value pop-overs (key: the option parameter that says which is up, 0 none): one per keys[i], w x h centred on
-#           that control at cy, kept inside x0..x1, its value text at value_size
+#   pop     value pop-overs (key: the option parameter that says which is up, 0 none, n gen_params.POP_KEYS[n - 1]): one
+#           per keys[i], w wide, over that control's value text (its row, 12 px taller, at its size) and centred on it,
+#           kept inside x0..x1 (default: the frame it is in)
 C = []
 
 
@@ -173,9 +174,8 @@ text(T, 830, 213, 72, "TABLE", 22, (0xcf, 0xcf, 0xcf), align="right")
 for i in range(7):
     slider(T, "osc_p%d" % (i + 1), 290 + i * 100, 262, 2.7, labels_by="osc_type", lfs=26, llines=2, lmaxw=96,
            value_size=38)
-# a value MPC would cut ("Inharmo...") shown whole for a second after its slider is set: one pop-over per slider, w x h,
-# centred on the slider and over its value text, kept between the column lines (src/engine.cpp, osc_pop)
-add(T, "pop", "osc_pop", keys=gen_params.OSC_POP_KEYS, w=240, h=42, cy=583, x0=274, x1=976, value_size=38)
+# a value MPC would cut ("Inharmo...") shown whole for a second after its slider is set, kept between the column lines
+add(T, "pop", "value_pop", keys=["osc_p%d" % (i + 1) for i in range(7)], w=240, x0=274, x1=976)
 knob(T, "osc_pitch", 1124, 140, 130, "Pitch", fs=30, value_size=40)
 # Octave: its seven detents 45 degrees apart (not Rogan's +-149.4 sweep), so -2 / +2 sit level with the knob's centre
 # and -3 / +3 on the diagonals; each option's number centred (by its ink) on the line its pointer points along
@@ -235,6 +235,7 @@ for n, x0 in ((1, 12), (2, 798)):
     text(T, x0 + 270, 228, 90, "SUB", 22, DIM, align="right")
     for i, (k, lab) in enumerate((("cutoff", "Cutoff"), ("res", "Resonance"), ("env", "FEG Amt"), ("ktrk", "Keytrack"))):
         slider(T, "f%d_%s" % (n, k), x0 + 32 + i * 110, 296, 2.3, lab, fs=26, value_size=36)
+add(T, "pop", "value_pop", keys=["f1_subtype", "f2_subtype"], w=270)    # "High -> High -> High, Second"
 add(T, "lit", "f2_linkres", x=818, y=572, size=34)
 text(T, 858, 578, 150, "LINK RESONANCE", 22, align="left")
 add(T, "lit", "f2_offset", x=1016, y=572, size=34)
@@ -325,6 +326,7 @@ text(T, 990, 70, 60, "ON", 24, align="left")
 for i in range(12):
     knob(T, "fx_p%d" % (i + 1), 560 + (i % 6) * 128, 192 + (i // 6) * 188, 76, "", labels_by="fx_type", value=True,
          lfs=24, llines=2, lmaxw=124, value_size=38, vw=124)
+add(T, "pop", "value_pop", keys=["fx_p%d" % (i + 1) for i in range(12)], w=250)    # "Crunchy Groove Wear"
 text(T, 500, 538, 200, "FX CHAIN", 22, DIM, align="left")
 seg(T, "fx_bypass", grid(500, 564, 180, 42, 4, 4, gx=6), fs=24)
 

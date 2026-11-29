@@ -1,10 +1,13 @@
 # Changelog
 
 ## Unreleased
-- **Value pop-overs on the OSC page.** MPC cuts a value text too wide for its box ("Inharmo...", "Constant..."), so
-  when an OSC slider is set to a value MPC would cut, the whole text pops up over the value row for a second, at the
-  same size. It shows on every MPC, with or without Q-Link displays (Twist's models, String's exciters and balance,
-  Sine's waveshapes, ...). The engine knows what MPC cuts from Titillium's character widths and the boxes' room
+- **Value pop-overs.** MPC cuts a value text too wide for its box ("Inharmo...", "Constant..."), so when a control is
+  set to a value MPC would cut, the whole text pops up over it for a second, at the same size. It works on every MPC,
+  with or without Q-Link OLED displays. It covers the OSC sliders (Twist's engines, String's exciters and balance, Sine's
+  shapes), the filters' subtypes ("Moderate Saturation", "4 Stages Soft Clip") and the FX parameters ("BBD 1024
+  Stages", "Arp Combs Only"); the other pages' values all fit. A list of which at least half the values are cut
+  (Twist's engines, most filter subtypes) pops up for every value, so turning through it doesn't flicker between a
+  pop-over and none. The engine knows what MPC cuts from Titillium's character widths and the boxes' room
   (`src/value_fit.inc`, written by `tools/panel_art.py`). `tools/skin_preview.py` now draws live text as MPC does:
   narrowed to 70 % if need be, then cut with "...", so the pictures show what a Force shows.
 - **The README's pictures are rendered from the plugin** (`tools/screenshots.py`): the eight pages with a factory patch

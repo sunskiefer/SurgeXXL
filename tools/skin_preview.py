@@ -13,6 +13,7 @@ page_image() can instead draw a State: what the plugin itself reports (test/shot
 display text), so the controls stand where they would and the texts are the plugin's own (tools/screenshots.py).
 """
 import json
+import math
 import os
 import sys
 
@@ -167,16 +168,64 @@ def page_image(tui, tab_key, order, defs, state=None):
                     s = panel.P.get(key, {}).get("name", key)
                 else:
                     s = SAMPLE.get(key) or text_audit.sample_value(key)
-                f = font(ts["font"]["height"] / FONT_DIV)
-                just = ts.get("justification", "")
-                dr = ImageDraw.Draw(img)
-                if "Left" in just:
-                    dr.text((x + INSET, y + h / 2), s, font=f, fill=rgb(ts["colour"]), anchor="lm")
-                elif "Right" in just:
-                    dr.text((x + w - INSET, y + h / 2), s, font=f, fill=rgb(ts["colour"]), anchor="rm")
-                else:
-                    dr.text((x + w / 2, y + h / 2), s, font=f, fill=rgb(ts["colour"]), anchor="mm")
+                draw_label(img, x, y, w, h, s, font(ts["font"]["height"] / FONT_DIV), rgb(ts["colour"]),
+                           ts.get("justification", ""))
     return img
+
+
+MIN_HSCALE = 0.7    # JUCE's Font::getDefaultMinimumHorizontalScaleFactor(): how far a Label narrows text before cutting
+
+
+def mpc_fit(s, f, avail):
+    """what MPC draws of s in avail px (a JUCE Label, one line: GlyphArrangement::addFittedText): (prefix, x scale,
+    ellipsis). Text that fits is drawn as is; text that fits when narrowed to no less than MIN_HSCALE is narrowed just
+    enough; anything longer is narrowed to MIN_HSCALE and cut (fitLineIntoSpace / insertEllipsis): glyphs come off the
+    end until the rest plus three full-width dots fit, the dots starting where the last glyph removed started (so a
+    space before it stays: "Same as ...")"""
+    w = f.getlength(s)
+    if w <= avail:
+        return s, 1.0, False
+    if w * MIN_HSCALE < avail:
+        return s, avail / w, False
+    dots = 3 * f.getlength(".")
+    k = len(s) - 1
+    while k > 0 and MIN_HSCALE * f.getlength(s[:k]) + dots > avail:
+        k -= 1
+    return s[:k], MIN_HSCALE, True
+
+
+def draw_label(img, x, y, w, h, s, f, colour, just):
+    """a live text as MPC draws it: in the box less the Label's 5 px border, narrowed or cut to fit (mpc_fit)"""
+    avail = w - 2 * INSET
+    prefix, scale, cut = mpc_fit(s, f, avail)
+    if scale == 1.0:
+        dr = ImageDraw.Draw(img)
+        if "Left" in just:
+            dr.text((x + INSET, y + h / 2), s, font=f, fill=colour, anchor="lm")
+        elif "Right" in just:
+            dr.text((x + w - INSET, y + h / 2), s, font=f, fill=colour, anchor="rm")
+        else:
+            dr.text((x + w / 2, y + h / 2), s, font=f, fill=colour, anchor="mm")
+        return
+    pw = f.getlength(prefix)
+    dots = 3 * f.getlength(".") if cut else 0
+    tw = pw * scale + dots
+    left = x + INSET if "Left" in just else (x + w - INSET - tw if "Right" in just else x + w / 2 - tw / 2)
+    # JUCE narrows the glyph outlines: drawn 4x over and brought down to the narrowed width, rather than squeezing
+    # pixels already antialiased; the layer's left edge at the text's sub-pixel start
+    asc, desc = f.getmetrics()
+    lh = asc + desc
+    top = int(round(y + h / 2 - lh / 2))
+    x0 = int(math.floor(left))
+    k = 4
+    big = font(f.size * k)
+    ox = (left - x0) / scale * k
+    layer = Image.new("RGBA", (int((pw + 4) * k + ox), lh * k), colour + (0,))
+    ImageDraw.Draw(layer).text((ox, lh * k / 2), prefix, font=big, fill=colour, anchor="lm")
+    layer = layer.resize((max(1, int(round(layer.size[0] * scale / k))), lh), Image.BOX)
+    img.alpha_composite(layer, (x0, top))
+    if cut:
+        ImageDraw.Draw(img).text((left + pw * scale, top + lh / 2), "...", font=f, fill=colour, anchor="lm")
 
 
 def fit(im, w, h):

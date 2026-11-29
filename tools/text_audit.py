@@ -173,9 +173,10 @@ def live_texts(tui):
             continue
         seen.add(name)
         t = panel.TABS.index(name)
+        pops = {"sx_%d_%s" % (t, c["key"]) for c in panel.controls(t) if c["kind"] == "pop"}
         for child in defs[tab["componentName"]]["value"]["componentsData"]:
             d = defs.get(child["componentData"]["type"])
-            if not d:
+            if not d or child["componentData"]["type"] in pops:     # a value pop-over: up alone, for a second
                 continue
             key = None
             for m in child.get("handle remapping", {}).get("map", []):

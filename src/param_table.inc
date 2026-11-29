@@ -447,3 +447,4 @@
 {"wb_128", B_ENGINE, "", 0, {}, 0.0f, 108.0f},
 {"wave_tap", B_ENGINE, "", 0, {}, 0.0f, 1.0f},
 {"wave_info", B_ENGINE, "", 0, {}, 0.0f, 1.0f},
+{"osc_pop", B_ENGINE, "", 0, {}, 0.0f, 7.0f},

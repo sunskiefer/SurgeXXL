@@ -4428,6 +4428,21 @@
    "default": 0.0,
    "display": "string",
    "type": "readout"
+  },
+  {
+   "key": "osc_pop",
+   "name": "Value Pop-over",
+   "options": [
+    "Off",
+    "Param 1",
+    "Param 2",
+    "Param 3",
+    "Param 4",
+    "Param 5",
+    "Param 6",
+    "Param 7"
+   ],
+   "default": 0
   }
  ]
 }

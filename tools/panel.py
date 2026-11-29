@@ -53,6 +53,8 @@ def options(key):
 #   popup   a field that opens the option list (mpc-vst-plugins popup): x, y, w, h
 #   readout live text: x, y, w, h, size, colour, align
 #   wave    the live waveform: x, y, cols columns of col_w px, h tall (wf_1..wf_<cols>, one level per px)
+#   pop     value pop-overs (key: the option parameter that says which is up, 0 none): one per keys[i], w x h centred on
+#           that control at cy, kept inside x0..x1, its value text at value_size
 C = []
 
 
@@ -171,6 +173,9 @@ text(T, 830, 213, 72, "TABLE", 22, (0xcf, 0xcf, 0xcf), align="right")
 for i in range(7):
     slider(T, "osc_p%d" % (i + 1), 290 + i * 100, 262, 2.7, labels_by="osc_type", lfs=26, llines=2, lmaxw=96,
            value_size=38)
+# a value MPC would cut ("Inharmo...") shown whole for a second after its slider is set: one pop-over per slider, w x h,
+# centred on the slider and over its value text, kept between the column lines (src/engine.cpp, osc_pop)
+add(T, "pop", "osc_pop", keys=gen_params.OSC_POP_KEYS, w=240, h=42, cy=583, x0=274, x1=976, value_size=38)
 knob(T, "osc_pitch", 1124, 140, 130, "Pitch", fs=30, value_size=40)
 # Octave: its seven detents 45 degrees apart (not Rogan's +-149.4 sweep), so -2 / +2 sit level with the knob's centre
 # and -3 / +3 on the diagonals; each option's number centred (by its ink) on the line its pointer points along
@@ -409,7 +414,7 @@ def controls(tab):
 
 def qlink_order(tab):
     """the page's knob order (keys, "-" for an empty knob): qlinks.json, else the default"""
-    allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button", "wave"))
+    allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button", "wave", "pop"))
     if os.path.exists(QLINK_FILE):
         data = json.load(open(QLINK_FILE))
         pg = data.get("pages", {}).get(PAGE_IDS[tab])
@@ -479,7 +484,7 @@ def layout_lines():
         L.append("[tab %s]" % name)
         for c in controls(t):
             k = c["kind"]
-            if k in ("picture", "wave"):
+            if k in ("picture", "wave", "pop"):
                 continue
             if k == "seg":
                 xs = [r[0] for r in c["rects"]]

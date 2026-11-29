@@ -447,4 +447,5 @@
 #define P_WB_128 444
 #define P_WAVE_TAP 445
 #define P_WAVE_INFO 446
-#define P_COUNT 447
+#define P_OSC_POP 447
+#define P_COUNT 448

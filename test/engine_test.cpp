@@ -370,6 +370,50 @@ void testSave(void *s) {
   printf("ok   SAVE writes SurgeXXL 001 to the user folder and browses to it\n");
 }
 
+// The OSC sliders' value pop-overs (osc_pop): blocks as the wrapper runs them, each followed by mpc_engine_changed()
+// until none is left (what the wrapper reports to MPC)
+void popRun(void *s, int frames) {
+  char key[64];
+  for (; frames > 0; frames -= 128) {
+    render(s, 128);
+    while (mpc_engine_changed(s, key, sizeof key) > 0) {}
+  }
+}
+void testPop(void *s) {
+  std::string type = get(s, "osc_type");
+  seti(s, "osc_type", 10);                    // Twist: its models' names are the longest values
+  popRun(s, 512);
+  setf(s, "osc_p1", 0.25);
+  popRun(s, 128);
+  CHECK(get(s, "osc_p1_display") == "Harmonic" && get(s, "osc_pop") == "0", "a value that fits (%s) popped up: %s",
+        get(s, "osc_p1_display").c_str(), get(s, "osc_pop").c_str());
+  setf(s, "osc_p1", 0.75);
+  popRun(s, 128);
+  CHECK(get(s, "osc_p1_display") == "Inharmonic String" && get(s, "osc_pop") == "1",
+        "a value MPC cuts (%s) didn't pop up: %s", get(s, "osc_p1_display").c_str(), get(s, "osc_pop").c_str());
+  popRun(s, 22050);
+  set(s, "osc_p1", get(s, "osc_p1").c_str());  // MPC's echo of the value the wrapper reported: not a turn
+  popRun(s, 18000);
+  CHECK(get(s, "osc_pop") == "1", "the pop-over went before its second");
+  popRun(s, 4500);
+  CHECK(get(s, "osc_pop") == "0", "the pop-over stayed past its second (an echo restarted it?)");
+  setf(s, "osc_p1", 0.875);
+  popRun(s, 128);
+  CHECK(get(s, "osc_pop") == "1", "%s didn't pop up", get(s, "osc_p1_display").c_str());
+  setf(s, "osc_p3", atof(get(s, "osc_p3").c_str()) < 0.5 ? 0.9 : 0.1);
+  popRun(s, 128);
+  CHECK(get(s, "osc_pop") == "0", "another slider's value that fits left slider 1's pop-over up");
+  setf(s, "osc_p1", 0.75);
+  popRun(s, 128);
+  seti(s, "osc_type", 0);
+  popRun(s, 128);
+  CHECK(get(s, "osc_pop") == "0", "a type change left the pop-over up");
+  set(s, "osc_type", type.c_str());
+  popRun(s, 512);
+  printf("ok   value pop-over: up for a second on a value MPC cuts, not on one that fits or an echo; down on another "
+         "slider or type\n");
+}
+
 int waveRun(void *s, int blocks, int *maxPerBlock = nullptr, bool *order = nullptr);
 void testState(void *s, const char *dataDir) {
   std::string st = get(s, "state");
@@ -579,6 +623,7 @@ int main(int argc, char **argv) {
   if (fx) testFx(s);
   testWavetables(s, stage);
   testWave(s);
+  testPop(s);
   testSave(s);
   testMod(s);
   testState(s, data.c_str());

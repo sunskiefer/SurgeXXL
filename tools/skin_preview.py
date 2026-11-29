@@ -33,8 +33,8 @@ SAMPLE = {"wt_name": "Sine Octaves HQ", "wt_folder": "FACTORY  Generated", "wave
 VALUE = "-12.5 dB"
 _fonts = {}
 _pics = {}
-FONT_DIV = 1.52             # MPC draws a font height h at h / 1.52 px (mpc-vst-plugins docs/COMMUNITY_SKINS.md)
-INSET = 5                   # MPC (a JUCE Label's border) keeps left/right-justified text 5 px in from the box's edge
+FONT_DIV = panel_art.FONT_DIV    # MPC draws a font height h at h / 1.52 px
+INSET = panel_art.LABEL_BORDER   # MPC (a JUCE Label's border) keeps text 5 px in from the box's edges
 
 
 class State:
@@ -173,25 +173,7 @@ def page_image(tui, tab_key, order, defs, state=None):
     return img
 
 
-MIN_HSCALE = 0.7    # JUCE's Font::getDefaultMinimumHorizontalScaleFactor(): how far a Label narrows text before cutting
-
-
-def mpc_fit(s, f, avail):
-    """what MPC draws of s in avail px (a JUCE Label, one line: GlyphArrangement::addFittedText): (prefix, x scale,
-    ellipsis). Text that fits is drawn as is; text that fits when narrowed to no less than MIN_HSCALE is narrowed just
-    enough; anything longer is narrowed to MIN_HSCALE and cut (fitLineIntoSpace / insertEllipsis): glyphs come off the
-    end until the rest plus three full-width dots fit, the dots starting where the last glyph removed started (so a
-    space before it stays: "Same as ...")"""
-    w = f.getlength(s)
-    if w <= avail:
-        return s, 1.0, False
-    if w * MIN_HSCALE < avail:
-        return s, avail / w, False
-    dots = 3 * f.getlength(".")
-    k = len(s) - 1
-    while k > 0 and MIN_HSCALE * f.getlength(s[:k]) + dots > avail:
-        k -= 1
-    return s[:k], MIN_HSCALE, True
+mpc_fit = panel_art.mpc_fit      # what MPC draws of a text too wide for its Label
 
 
 def draw_label(img, x, y, w, h, s, f, colour, just):

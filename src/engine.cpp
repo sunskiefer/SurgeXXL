@@ -25,6 +25,9 @@
 // column is two stacked filmstrips of levels. The consumer is a beam going round the columns a few per block, like a
 // CRT's, reporting (mpc_engine_changed) each it passes that differs from what MPC shows; a cycle finished mid-sweep
 // shows from where the beam is. display.conf in the user folder sets the pace.
+// The OSC sliders' value pop-overs (osc_pop): MPC cuts a value text too wide for its box ("Inharmo..."), so when the
+// host sets a slider to a value it would cut, the engine puts that slider's pop-over up (the whole text, over the value
+// row) for a second and reports it like a waveform column; value_fit.inc (tools/panel_art.py) says what MPC cuts.
 //
 // FX: Spring Reverb is not built (tools/gen_params.py REMOVED_FX); a patch that uses it loads with that slot off.
 // Output: Surge's stereo out, through RMXXXL's brickwall limiter (-0.3 dBFS), to MPC's int16.
@@ -80,6 +83,21 @@ const char *kWtPictures[] = {
 #include "wt_pictures.inc"
 };
 const int kNumWtPictures = sizeof(kWtPictures) / sizeof(kWtPictures[0]);
+
+#include "value_fit.inc"
+static_assert(sizeof(kFitRoom) / sizeof(kFitRoom[0]) == P_OSC_P7 - P_OSC_P1 + 1, "value_fit.inc: one room per slider");
+
+// whether MPC cuts this value text in slider n's box (value_fit.inc): wider than its room even narrowed to kFitMinScale.
+// The sum of advances leaves out kerning and JUCE's sub-pixel layout, so a text within 1 px of the room counts as cut
+// (OSC's value texts, all types: the closest cut one needs 86.2 px of 86, the closest that fits 81)
+bool valueCut(const char *s, int n) {
+  long w = 0;
+  for (const unsigned char *c = (const unsigned char *)s; *c; ++c) {
+    if (*c >= 32 && *c < 127) w += kFitAdv[*c - 32];
+    else if ((*c & 0xc0) != 0x80) w += kFitOther;     // a UTF-8 sequence's first byte
+  }
+  return w * kFitMinScale >= kFitRoom[n] - 64;
+}
 
 const float kSampleRate = 44100.0f;
 const char *const kVersion = "0.2.0";
@@ -253,6 +271,11 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   int dispSample = 0;                          // samples of the cycle rendered so far (warm-up included)
   float colMax[kWaveCols], colMin[kWaveCols], colLast[kWaveCols];
   int waveUs = 0;                              // the slowest slice so far (the offline test reads it)
+  // the OSC sliders' value pop-overs (osc_pop): a value MPC cuts is shown whole for kPopFrames after its slider is set
+  static constexpr uint64_t kPopFrames = 44100;
+  int popWant = 0;                             // the pop-over that should be up: slider 1..7, 0 none
+  int popShown = 0;                            // what MPC was told
+  uint64_t popUntil = 0;                       // frames when it goes
   // the plugin's own timing, shown under the waveform from the last tap on it: song_pos() opens every host block,
   // before the wrapper's reports to MPC and the rendering, so a block's work is from there to the end of its last render
   using Clock = std::chrono::steady_clock;
@@ -507,6 +530,29 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       if (key != waveHash && frames - waveAt >= (uint64_t)waveIntervalMs * 44) waveStart(key, sk);
     }
     if (dispOsc) waveSliceRender();
+  }
+
+  // a host set of slider n (0-based) that moved it: its pop-over up for a second when MPC cuts its new value text, any
+  // pop-over down when not
+  void popAfterSet(int n) {
+    char key[32], t[256];
+    snprintf(key, sizeof key, "%s_display", kKeys[P_OSC_P1 + n].key);
+    if (getNow(key, t, sizeof t) > 0 && valueCut(t, n)) {
+      popWant = n + 1;
+      popUntil = frames + kPopFrames;
+    } else {
+      popWant = 0;
+    }
+  }
+
+  // mpc_engine_changed: the pop-over first, then the waveform's columns
+  int changed(char *key, int len) {
+    if (popWant && frames >= popUntil) popWant = 0;
+    if (popShown != popWant) {
+      popShown = popWant;
+      return snprintf(key, len, "%s", kKeys[P_OSC_POP].key) > 0;
+    }
+    return waveChanged(key, len);
   }
 
   // mpc_engine_changed: the beam goes round the columns at the sweep's pace; each column it passes that differs from
@@ -882,6 +928,9 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       if (learn && i != P_SCENE) {
         learnTarget(p);
       }
+      // MPC echoes what the wrapper reports (a type change moves every slider) as a set of the same value: only a set
+      // that moves a slider is someone turning it
+      bool moved = k.bind == B_CONT && fabsf(clampf(v, 0.f, 1.f) - p->get_value_f01()) > 1e-3f;
       switch (k.bind) {
         case B_CONT: synth->setParameter01(synth->idForParameter(p), clampf(v, 0.f, 1.f), false, false); break;
         case B_INT: {
@@ -894,10 +943,15 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         default: break;
       }
       if (k.bind != B_CONT) bump();     // types, modes and the scene change what the pages show
+      if (i >= P_OSC_P1 && i <= P_OSC_P7) {
+        if (moved) popAfterSet(i - P_OSC_P1);
+      } else if (i == P_OSC_TYPE || i == P_SCENE) {
+        popWant = 0;                    // the sliders are another oscillator's now
+      }
       return;
     }
     switch (i) {
-      case P_OSC_SEL: osc = clampi((int)lroundf(v), 0, n_oscs - 1); bump(); break;
+      case P_OSC_SEL: osc = clampi((int)lroundf(v), 0, n_oscs - 1); popWant = 0; bump(); break;
       case P_LFO_SEL: lfo = clampi((int)lroundf(v), 0, 5); bump(); break;
       case P_FX_SEL: fxPos = clampi((int)lroundf(v), 0, n_fx_slots - 1); bump(); break;
       case P_WT: wtSelectPos((int)lroundf(v)); break;
@@ -1009,6 +1063,9 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     auto &st = synth->storage;
     switch (i) {
       case P_OSC_SEL: return snprintf(buf, len, "%d", osc);
+      case P_OSC_POP:
+        if (disp) return put(buf, len, popShown ? "Param " + std::to_string(popShown) : std::string("Off"));
+        return snprintf(buf, len, "%d", popShown);
       case P_LFO_SEL: return snprintf(buf, len, "%d", lfo);
       case P_FX_SEL: return snprintf(buf, len, "%d", fxPos);
       case P_WT:
@@ -1296,8 +1353,8 @@ const mpc_engine_t kEngine = {e_create, e_destroy, e_midi, e_set, e_get, e_rende
 
 extern "C" const mpc_engine_t *mpc_engine(void) { return &kEngine; }
 
-// the waveform columns the sweep has just passed (wrapper/engine.h), one key per call, 0 when none is left this block
+// the value pop-over and the waveform columns the sweep has just passed (wrapper/engine.h), one key per call, 0 when none is left this block
 extern "C" int mpc_engine_changed(void *p, char *key, int len) {
-  try { return p ? ((Inst *)p)->waveChanged(key, len) : 0; }
+  try { return p ? ((Inst *)p)->changed(key, len) : 0; }
   GUARD("engine_changed", return 0)
 }

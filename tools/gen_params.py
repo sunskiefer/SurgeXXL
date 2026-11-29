@@ -275,6 +275,12 @@ P += [eng_num("wb_%d" % (i + 1), "Wave Bottom %d" % (i + 1), 0, WAVE_LEVELS - 1,
 # a tap on the waveform steps its speed (OFF and the sweep's paces); the line under it shows the speed and the plugin's
 # own timing (its peak share of an audio block, late blocks), counted from the tap
 P += [trigger("wave_tap", "Wave Speed"), readout("wave_info", "Wave Info")]
+# The OSC sliders' value pop-over: a value text MPC would cut ("Inharmo...") is shown whole for a second, over the value
+# row, after the slider is set. Which slider's pop-over is up (0: none): the engine sets and reports it itself
+# (mpc_engine_changed); the skin shows pop-over n while it is at n (IndexedEnabling). Display only: a host write is
+# ignored.
+OSC_POP_KEYS = ["osc_p%d" % (i + 1) for i in range(7)]
+P += [eng_opts("osc_pop", "Value Pop-over", ["Off"] + ["Param %d" % (i + 1) for i in range(len(OSC_POP_KEYS))])]
 
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]

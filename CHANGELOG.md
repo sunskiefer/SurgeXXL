@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Value pop-overs on the OSC page.** MPC cuts a value text too wide for its box ("Inharmo...", "Constant..."), so
+  when an OSC slider is set to a value MPC would cut, the whole text pops up over the value row for a second, at the
+  same size. It shows on every MPC, with or without Q-Link displays (Twist's models, String's exciters and balance,
+  Sine's waveshapes, ...). The engine knows what MPC cuts from Titillium's character widths and the boxes' room
+  (`src/value_fit.inc`, written by `tools/panel_art.py`). `tools/skin_preview.py` now draws live text as MPC does:
+  narrowed to 70 % if need be, then cut with "...", so the pictures show what a Force shows.
 - **The README's pictures are rendered from the plugin** (`tools/screenshots.py`): the eight pages with a factory patch
   loaded, an animation of the live waveform, and the OSC page in a Force's frame. `test/shot_host.c` drives the whole
   plugin as MPC does and reports what MPC would show; `tools/skin_preview.py` draws it as MPC does (pictures at their

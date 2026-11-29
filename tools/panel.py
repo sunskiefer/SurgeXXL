@@ -15,6 +15,7 @@ Q-Links come from qlinks.json, the file the SurgeXXL Q-Link Map saves (format "q
 knob n = Q-Link page (n-1)//8 + 1, knob (n-1)%8 + 1. A page missing from it gets the default order (DEFAULT_QLINKS).
 """
 import json
+import math
 import os
 import sys
 
@@ -109,6 +110,21 @@ def text(tab, x, y, w, s, size=16, colour=(255, 255, 255), align="center"):
     ART[tab].append(("text", x, y, w, s, size, colour, align))
 
 
+def text_ink(tab, cx, cy, s, size=16, colour=(255, 255, 255)):
+    """lettering whose ink (not its font line box) is centred on (cx, cy)"""
+    ART[tab].append(("ink", cx, cy, s, size, colour))
+
+
+def dial_labels(tab, p, cx, cy, r, sweep, texts, size=26, colour=(255, 255, 255)):
+    """an option knob's option names around it, each at r px out along the angle its frame's pointer points (the
+    knob's frames: -sweep .. +sweep degrees from straight up, options evenly spaced, as panel_art.knob_frames)"""
+    n = len(p["options"])
+    assert len(texts) == n
+    for i, s in enumerate(texts):
+        a = math.radians(-sweep + 2 * sweep * i / (n - 1))
+        text_ink(tab, cx + r * math.sin(a), cy - r * math.cos(a), s, size, colour)
+
+
 def lcd(tab, x, y, w, h):
     ART[tab].append(("lcd", x, y, w, h))
 
@@ -156,11 +172,10 @@ for i in range(7):
     slider(T, "osc_p%d" % (i + 1), 290 + i * 100, 262, 2.7, labels_by="osc_type", lfs=26, llines=2, lmaxw=96,
            value_size=38)
 knob(T, "osc_pitch", 1124, 140, 130, "Pitch", fs=30, value_size=40)
-knob(T, "osc_octave", 1124, 404, 96, "", detents=True, value=False)
-for i, t in enumerate(options("osc_octave")):
-    import math
-    a = math.radians(-149.4 + i * 49.8)
-    text(T, int(1124 + 80 * math.sin(a) - 26), int(404 - 80 * math.cos(a) - 14), 52, t, 26)
+# Octave: its seven detents 45 degrees apart (not Rogan's +-149.4 sweep), so -2 / +2 sit level with the knob's centre
+# and -3 / +3 on the diagonals; each option's number centred (by its ink) on the line its pointer points along
+knob(T, "osc_octave", 1124, 404, 96, "", detents=True, value=False, sweep=135)
+dial_labels(T, P["osc_octave"], 1124, 404, 80, 135, options("osc_octave"), 26)
 text(T, 1064, 512, 120, "Octave", 30)
 
 # ---------------------------------------------------------------------------------------------------------- 1 MIXER

@@ -146,6 +146,12 @@ def draw_art(d, item):
     elif kind == "text":
         _, x, y, w, s, size, colour, align = item
         text_at(d, x, y, w, s, size, colour, align)
+    elif kind == "ink":
+        _, cx, cy, s, size, colour = item
+        f = font(size * SS)
+        l, t, r, b = d.textbbox((0, 0), s, font=f, anchor="ls")
+        log_text("text", s, size, "center", cx, cy)
+        d.text((cx * SS - (l + r) / 2, cy * SS - (t + b) / 2), s, font=f, fill=colour, anchor="ls")
     elif kind == "lcd":
         _, x, y, w, h = item
         d.rounded_rectangle((x * SS, y * SS, (x + w) * SS, (y + h) * SS), radius=4 * SS, fill=LCD_FILL,
@@ -237,10 +243,11 @@ def knob_frames(page_img, c, nopts):
     else:
         n = max(16, min(128, MAX_STRIP // int(s)))
         values = [i / float(n - 1) for i in range(n)]
+    sweep = math.radians(c["sweep"]) if "sweep" in c else ROGAN_SWEEP    # panel.dial_labels: the same angles
     frames = []
     for v in values:
         cell = base.copy()
-        angle = -ROGAN_SWEEP + 2 * ROGAN_SWEEP * v
+        angle = -sweep + 2 * sweep * v
         paste(cell, layers[0], 0, 0)
         paste(cell, layers[1].rotate(-math.degrees(angle), resample=Image.BICUBIC), 0, 0)
         paste(cell, layers[2], 0, 0)
@@ -544,7 +551,7 @@ def build_page(sk, t):
             d.polygon([((mx - 7) * SS, (my - 4) * SS), ((mx + 7) * SS, (my - 4) * SS), (mx * SS, (my + 5) * SS)],
                       fill=ORANGE)
     for item in panel.ART[t]:
-        if item[0] in ("header", "text"):
+        if item[0] in ("header", "text", "ink"):
             draw_art(d, item)
     # static names under sliders and knobs
     for c in cs:

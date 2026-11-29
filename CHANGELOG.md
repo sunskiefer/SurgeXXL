@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- **Audio input, with the new SurgeXXL Audio Send.** MPC gives an instrument plugin no audio input, so the package now
+  has a second plugin, an insert effect: put it on a track and SurgeXXL hears that track, for the Audio In oscillator,
+  the Vocoder, the Ring Modulator and the Audio Input effect (all in Surge, silent until now). Its page has the send
+  level, whether the track's own audio goes on (INPUT) or is muted (SILENT), the link's state and the input level.
+  The two plugins share a ring of audio in RAM (`src/audio_link.h`, after OsTirusMPC's Audio Send): every SurgeXXL
+  instance can listen, one Send sends at a time, and the reader keeps a small lag that grows by a block on an underrun,
+  since MPC runs plugins in no fixed order (one block, 2.9 ms, normally; at most four). `test/link_test.c` checks the
+  link; engine_test plays a tone sent through it.
+- **The waveform display shows the audio input**, live, while a Send is sending and the selected oscillator plays it
+  (Audio In; String with the Audio In exciter; Alias with the audio buffer wave): the display oscillator runs on the input
+  SurgeXXL got (kept for ~190 ms), redrawn every `interval_ms` from a rising zero crossing, so a steady tone stands
+  still. Audio In shows 23 ms of the input through its gain and filters; Surge's own display has a flat line there.
 - **Value pop-overs.** MPC cuts a value text too wide for its box ("Inharmo...", "Constant..."), so when a control is
   set to a value MPC would cut, the whole text pops up over it for a second, at the same size. It works on every MPC,
   with or without Q-Link OLED displays. It covers the OSC sliders (Twist's engines, String's exciters and balance, Sine's

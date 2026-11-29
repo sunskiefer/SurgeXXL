@@ -32,6 +32,8 @@ MPC project.
 - **A live waveform**: the OSC page draws one cycle of the selected oscillator (any type, as its parameters and table
   are set, the morph position too) and redraws it, left to right, when you change them. Its pace is in
   `/sdcard/SurgeXXL/display.conf` (see [The waveform display](#the-waveform-display)).
+- **Audio input** through the **SurgeXXL Audio Send**, a small insert effect in the package: put it on a track and
+  SurgeXXL hears that track (see [Audio input](#audio-input)).
 - **Every page on Q-Links**, 8 knobs per Q-Link page, in an order you can change with the SurgeXXL Q-Link Map.
 - **Left out**: Spring Reverb (Surge's own build flags it as not working on 32-bit Linux). The 16 patches that use it
   load with that slot off. Airwindows (Surge's effect with 56 Airwindows algorithms inside) is in: 538 patches use it.
@@ -78,6 +80,12 @@ one new cycle of it (as Surge's own display does: one voice, without modulation)
 takes about 8 blocks (23 ms). A beam goes round the columns, a few at a time from left to right, and tells MPC about each
 column it passes that no longer matches, so a new waveform sweeps across the display. At rest nothing is redrawn.
 
+**The audio input is drawn live** while a [SurgeXXL Audio Send](#audio-input) is sending and the selected oscillator
+plays it: Audio In shows the input itself (23 ms of it, through the oscillator's gain and filters), String with its
+Audio In exciter and Alias with its audio buffer wave show the oscillator driven by the input. These are redrawn every
+`interval_ms`, from a rising zero crossing like a scope, so a steady tone stands still. (Surge's own display shows a flat
+line for Audio In.) Redrawing all the time costs some CPU; OFF stops it.
+
 **Tap the display** to step its speed: 1, 2, 4, 8 columns per block, then OFF (nothing drawn or sent to MPC at all), and
 round again. The line under it shows the speed and, counted from the last tap, the plugin's own timing: `peak` is the
 most of an audio block's time the plugin has taken (its sound, the waveform and its reports to MPC), `late` how many
@@ -88,7 +96,27 @@ is kept in `/sdcard/SurgeXXL/display.conf` (made the first time the plugin runs,
 | Setting | Default | What it does |
 |---|---|---|
 | `sweep` | 2 | columns the beam passes per 128 audio frames (2.9 ms): 2 takes about 190 ms across. `0`: all at once, `off`: no display |
-| `interval_ms` | 50 | at most one new cycle drawn per this many ms while a control turns |
+| `interval_ms` | 50 | at most one new cycle drawn per this many ms while a control turns, or while the input is drawn |
+
+## Audio input
+
+MPC gives an instrument plugin no audio input, and its mixer can't route a track into one. So SurgeXXL comes with a
+second plugin, **SurgeXXL Audio Send** (an insert effect, in its own folder `L'Cronx - VST - SurgeXXL Audio Send`),
+as Akai's own Mother Ducker comes with a send for its sidechain:
+
+1. Put **SurgeXXL Audio Send** as an insert on the track SurgeXXL should hear: an audio track with its input
+   monitored, a drum track, another plugin's track.
+2. In SurgeXXL, use what Surge plays its audio input with: the **Audio In** oscillator (it sounds while a note is
+   held, through the filters and envelopes), or the **Vocoder** (the input is the modulator, the voices the carrier),
+   **Ring Modulator** or **Audio Input** effect.
+
+On the Send's page: **SEND LEVEL** (-24 to +12 dB) into SurgeXXL; **TRACK OUTPUT**: INPUT passes the track's audio on
+unchanged, SILENT mutes it so only what SurgeXXL makes of it is heard; **LINK** says whether it is sending and whether
+a SurgeXXL is loaded; **INPUT LEVEL** shows the track's peak level.
+
+Every SurgeXXL instance hears the one Send (one Send works at a time: a second shows BUSY, and takes over when the
+first is removed or stops). The input reaches SurgeXXL one host block (2.9 ms) or so later, at most four blocks if MPC
+runs the two plugins in a changing order. With no Send, or the Send removed, the input is silence.
 
 ## Folders
 
@@ -126,6 +154,7 @@ Change the order with the **SurgeXXL Q-Link Map** (number the controls on a pict
 git clone --recursive https://github.com/sunskiefer/SurgeXXL && cd SurgeXXL
 pip install ziglang Pillow cairosvg       # plus cmake, ninja and a host gcc
 ./build.sh                                # -> build/package/L'Cronx - VST - SurgeXXL/
+                                          #    and build/package/L'Cronx - VST - SurgeXXL Audio Send/
 ```
 No Docker.
 Releases: mpc-vst-plugins' `tools/release.py` (docs/RELEASING.md there), license `GPL-3.0-or-later`.
@@ -139,6 +168,9 @@ Releases: mpc-vst-plugins' `tools/release.py` (docs/RELEASING.md there), license
   LEARN. On x86 and as the Force build under `qemu-arm`.
 - mpc-vst-plugins' `tools/host_test.c` on the whole plugin (wrapper and engine): names, set/get, option stepping by
   wheel and Q-Link, the long lists' stepping, popups, note to audio, MPC's STOP quirk, the chunk, CC Q-Links, two threads.
+- `test/link_test.c`: the audio link (`src/audio_link.h`) between the Audio Send and SurgeXXL: every frame in order
+  whatever order MPC runs the two in, several readers, one sender at a time, takeover of a stopped sender, cleanup.
+  engine_test plays a tone sent over the link with the Audio In oscillator.
 - The skin: `./build.sh --skin-only`, then `tools/skin_preview.py` (sample values) or mpc-vst-plugins'
   `tools/studio.py preview`.
 

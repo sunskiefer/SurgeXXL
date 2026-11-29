@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 
+#include "audio_link.h"
 #include "param_ids.h"
 extern "C" {
 #include "engine.h"
@@ -497,6 +498,101 @@ std::vector<int> waveLevels(void *s, const char *which = "wf") {
     snprintf(k, sizeof k, "%s_%d", which, c), v.push_back(atoi(get(s, k).c_str()));
   return v;
 }
+// The audio input: a SurgeXXL Audio Send (here its link code, src/audio_link.h) writes a tone each host block; with
+// oscillator 1 on Audio In and the others muted, a held note plays it; with the link silent (or no sender) it does not.
+// The host blocks come as the wrapper gives them: song_pos() first, then render() (here split as MPC's sample-accurate
+// MIDI would split it).
+void testAudioIn(void *s) {
+  sxxl_link_t *L = sxxl_link_open(0);
+  CHECK(L, "audio in: the sender's link opens");
+  if (!L) return;
+  sxxl_tx_t tx;
+  sxxl_tx_init(&tx, L);
+  seti(s, "osc_sel", 0);
+  seti(s, "osc_type", 4);   // Audio In
+  set(s, "mute_o1", "0");
+  set(s, "mute_o2", "1");
+  set(s, "mute_o3", "1");
+  set(s, "mute_noise", "1");
+  set(s, "mute_r12", "1");
+  set(s, "mute_r23", "1");
+  render(s, 1024);
+  double ph = 0;
+  auto run = [&](int blocks, double amp, bool send) {
+    Audio a;
+    float lr[256];
+    int16_t out[256];
+    for (int b = 0; b < blocks; ++b) {
+      for (int i = 0; i < 128; ++i) lr[2 * i] = lr[2 * i + 1] = (float)(amp * sin(ph)), ph += 2 * M_PI * 220 / 44100.0;
+      if (send) sxxl_tx_write(&tx, lr, 128);
+      E->song_pos(s, -1, 120, 0, 128);
+      for (int off = 0, n; off < 128; off += n) {
+        n = off == 0 ? 37 : 128 - off;
+        E->render(s, out, n);
+        char key[64];
+        while (mpc_engine_changed(s, key, sizeof key) > 0) {}   // the waveform's columns, as the wrapper asks
+        for (int i = 0; i < 2 * n; ++i) {
+          double v = out[i] / 32768.0;
+          a.peak = std::max(a.peak, fabs(v));
+          a.sumsq += v * v;
+          ++a.n;
+        }
+      }
+    }
+    return a.n ? sqrt(a.sumsq / a.n) : 0.0;
+  };
+  note(s, 60, 110);
+  run(40, 0.5, true);                       // settle
+  double withTone = run(200, 0.5, true);
+  run(100, 0.0, true);                      // the tone's tail (the patch's effects) dies away
+  double silentLink = run(200, 0.0, true);
+  // the OSC page's waveform shows the input: a tone spans the levels, silence is a flat line
+  const int levels = (int)kKeys[P_WF_1].hi + 1, mid = (levels - 1) / 2;
+  auto span = [&]() {
+    auto v = waveLevels(s), vb = waveLevels(s, "wb");
+    return std::make_pair(*std::min_element(vb.begin(), vb.end()), *std::max_element(v.begin(), v.end()));
+  };
+  auto quiet = span();
+  CHECK(quiet.first == mid && quiet.second == mid, "audio in: the waveform of a silent input is flat (%d..%d)",
+        quiet.first, quiet.second);
+  double toneAgain = run(200, 0.5, true);
+  auto tone = span();
+  CHECK(tone.second - tone.first >= levels / 4, "audio in: the waveform shows the input tone (levels %d..%d)", tone.first,
+        tone.second);
+  // String with its Audio In exciter: drawn from the input too
+  seti(s, "osc_type", 9);
+  run(4, 0.0, true);                          // Surge applies a type change (and its defaults) in the next block
+  setf(s, "osc_p1", 1.0);                     // the exciter's last mode: Audio In
+  render(s, 512);
+  CHECK(get(s, "osc_p1_display").find("Audio") != std::string::npos, "audio in: String's exciter is %s",
+        get(s, "osc_p1_display").c_str());
+  run(200, 0.0, true);
+  auto strQuiet = span();
+  run(200, 0.5, true);
+  auto strTone = span();
+  CHECK(strQuiet.first == mid && strQuiet.second == mid, "audio in: String excited by silence is flat (%d..%d)",
+        strQuiet.first, strQuiet.second);
+  CHECK(strTone.second - strTone.first >= levels / 8, "audio in: String excited by the tone moves (levels %d..%d)",
+        strTone.first, strTone.second);
+  seti(s, "osc_type", 4);
+  sxxl_tx_release(&tx);
+  run(100, 0.5, false);                     // the sender gone: past the stall time, the input is off
+  double noSender = run(200, 0.5, false);
+  note(s, 60, 0);
+  tap(s, "panic");
+  render(s, 4410);
+  CHECK(withTone > 0.02, "audio in: a held note plays the sent tone (rms %.4f)", withTone);
+  CHECK(silentLink < 0.002, "audio in: silence when the sender sends silence (rms %.4f)", silentLink);
+  CHECK(toneAgain > 0.02, "audio in: the tone again (rms %.4f)", toneAgain);
+  CHECK(noSender < 0.002, "audio in: silence when the sender is gone (rms %.4f)", noSender);
+  sxxl_link_close(L, 0);
+  seti(s, "osc_type", 0);
+  set(s, "mute_o2", "0");
+  set(s, "mute_o3", "0");
+  printf("ok   audio in: tone rms %.3f, silent link %.4f, no sender %.4f; waveform levels %d..%d (Audio In), %d..%d "
+         "(String)\n", withTone, silentLink, noSender, tone.first, tone.second, strTone.first, strTone.second);
+}
+
 void testWave(void *s) {
   const int levels = (int)kKeys[P_WF_1].hi + 1, mid = (levels - 1) / 2;
   const char *types[] = {"Classic", "Sine", "Wavetable", "S&H Noise", "Audio In", "FM3", "FM2", "Window", "Modern",
@@ -640,6 +736,7 @@ int main(int argc, char **argv) {
   testSave(s);
   testMod(s);
   testState(s, data.c_str());
+  testAudioIn(s);
   E->destroy(s);
   printf(fails ? "FAILED: %d\n" : "PASSED\n", fails);
   return fails ? 1 : 0;

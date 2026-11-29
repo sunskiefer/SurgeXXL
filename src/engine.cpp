@@ -55,7 +55,10 @@
 #include "SurgeStorage.h"
 #include "dsp/Effect.h"
 #include "dsp/Oscillator.h"
+#include "dsp/oscillators/AliasOscillator.h"
+#include "dsp/oscillators/StringOscillator.h"
 
+#include "audio_link.h"
 #include "denormals.h"
 #include "diag.h"
 #include "limiter.h"
@@ -250,6 +253,11 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
 
   float outL[BLOCK_SIZE], outR[BLOCK_SIZE];
   int outPos = BLOCK_SIZE;
+  // the audio input: what a SurgeXXL Audio Send on some track hands over (src/audio_link.h), into Surge's input
+  // before each block (the Audio In oscillator, Vocoder, Ring Modulator and Audio Input effects read it)
+  sxxl_link_t *link = nullptr;
+  sxxl_rx_t rx;
+  bool rxLive = false;                  // a sender was there at this host block's start
   std::vector<float> bufL, bufR;
   sxxl::Limiter lim;
 
@@ -285,6 +293,20 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   float dispNote = 60;
   int dispSample = 0;                          // samples of the cycle rendered so far (warm-up included)
   float colMax[kWaveCols], colMin[kWaveCols], colLast[kWaveCols];
+  // the audio input on the display: an oscillator that plays the input (Audio In; String's Audio In exciter; Alias's
+  // audio buffer wave) is drawn from the input Surge actually got, kept here at the oversampled rate (capIn, after each
+  // block), and redrawn every interval while a Send is live, like a scope: the display oscillator reads that history in
+  // place of storage.audio_in, and the cycle starts at a rising zero crossing of its output
+  static constexpr int kCapLen = 16384;        // ~186 ms at 88.2 kHz; a power of two
+  static constexpr int kScopePeriod = 2048;    // Audio In's window: ~23 ms (other oscillators: one cycle, kWavePeriod)
+  float capL[kCapLen], capR[kCapLen];
+  uint32_t capW = 0;                           // samples captured so far
+  bool dispInput = false;                      // the running cycle is drawn from the input
+  uint32_t dispRead = 0;                       // the input sample the display oscillator reads next
+  int dispWarm = kWaveWarm, dispPeriod = kWavePeriod;
+  int dispWait = 0;                            // samples waited for the zero crossing (-1: started)
+  float dispPrev = 0.f;
+  bool inputDrawn = false;                     // the display shows live input (one more cycle when it stops: silence)
   int waveUs = 0;                              // the slowest slice so far (the offline test reads it)
   // the value pop-overs (value_pop, see the top of this file): up for kPopFrames after their control is set.
   // kPopListShare: a list pops up for every value when at least this share of them is cut (0: every list always; above
@@ -366,6 +388,9 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     lim.Init();
     for (int i = 0; i < P_COUNT; ++i) trigLast[i] = 0, trigAt[i] = 0;
     waveInit();
+    link = sxxl_link_open(1);
+    sxxl_rx_init(&rx, link);
+    if (!link) sxxl::Diag::get().log("audio link: cannot open (%s); no audio input", strerror(errno));
     sxxl::Diag::get().log("ready: %d patches, %d wavetables", numPatches(), (int)wtOrder.size());
     return true;
   }
@@ -492,31 +517,63 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     waveHash = key, waveStruct = structKey, waveAt = frames, dispSample = 0;
     for (int c = 0; c < kWaveCols; ++c) colMax[c] = -1e9f, colMin[c] = 1e9f, colLast[c] = 0.f;
     if (!dispOsc) return;
-    if (!dispOsc->allow_display()) {           // Audio In: a flat line
+    dispInput = usesInput();
+    bool scope = o.type.val.i == ot_audioinput;
+    if (!dispOsc->allow_display() && !scope) {   // (none of Surge's; Audio In is drawn from the input below)
       waveAbort();
       for (int c = 0; c < kWaveCols; ++c) colMax[c] = colMin[c] = colLast[c] = 0.f;
       wavePublish();
       return;
     }
+    dispWarm = scope ? 256 : kWaveWarm;        // Audio In: only its filters to settle
+    dispPeriod = scope ? kScopePeriod : kWavePeriod;
+    dispWait = dispInput ? 0 : -1;             // a cycle from the input waits for a zero crossing, up to one period
+    dispPrev = 0.f;
+    // the history it reads: far enough back that the whole cycle (warm-up, wait, period) is already captured
+    dispRead = capW - (uint32_t)(dispWarm + 2 * dispPeriod + BLOCK_SIZE_OS);
     dispNote = 69.f + 12.f * log2f((float)(st.dsamplerate_os / kWavePeriod / 440.0));
     dispOsc->init(dispNote, true, false);
+  }
+
+  // whether the selected oscillator plays the audio input
+  bool usesInput() {
+    OscillatorStorage &o = oscData();
+    switch (o.type.val.i) {
+      case ot_audioinput: return true;
+      case ot_string: return o.p[StringOscillator::str_exciter_mode].val.i == StringOscillator::constant_audioin;
+      case ot_alias: return o.p[AliasOscillator::ao_wave].val.i == AliasOscillator::aow_audiobuffer;
+      default: return false;
+    }
   }
 
   // the next slice of the running cycle; the finished cycle goes to the beam
   void waveSliceRender() {
     auto t0 = std::chrono::steady_clock::now();
+    auto &st = synth->storage;
+    float saved[2][BLOCK_SIZE_OS];
+    if (dispInput) memcpy(saved, st.audio_in, sizeof saved);
     for (int b = 0; b < kWaveSlice && dispOsc; ++b) {
+      if (dispInput)                           // the next stretch of the captured input, where Surge's is read
+        for (int i = 0; i < BLOCK_SIZE_OS; ++i, ++dispRead)
+          st.audio_in[0][i] = capL[dispRead & (kCapLen - 1)], st.audio_in[1][i] = capR[dispRead & (kCapLen - 1)];
       dispOsc->process_block(dispNote);
       for (int i = 0; i < BLOCK_SIZE_OS; ++i, ++dispSample) {
-        if (dispSample < kWaveWarm) continue;
+        if (dispSample < dispWarm) continue;
         float x = dispOsc->output[i];
         if (!std::isfinite(x)) x = 0.f;
-        int c = (dispSample - kWaveWarm) * kWaveCols / kWavePeriod;
+        if (dispWait >= 0) {                   // waiting for a rising zero crossing (or a period, for a flat input)
+          bool rise = dispPrev < 0.f && x >= 0.f;
+          dispPrev = x;
+          if (!rise && ++dispWait < dispPeriod) continue;
+          dispWait = -1, dispSample = dispWarm;
+        }
+        int c = (dispSample - dispWarm) * kWaveCols / dispPeriod;
         if (c >= kWaveCols) break;
         colMax[c] = std::max(colMax[c], x), colMin[c] = std::min(colMin[c], x), colLast[c] = x;
       }
-      if (dispSample >= kWaveWarm + kWavePeriod) waveAbort(), wavePublish();
+      if (dispWait < 0 && dispSample >= dispWarm + dispPeriod) waveAbort(), wavePublish();
     }
+    if (dispInput) memcpy(st.audio_in, saved, sizeof saved);
     int us = (int)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
     waveUs = std::max(waveUs, us);
   }
@@ -545,7 +602,13 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (dispOsc && sk != waveStruct) waveAbort(), waveHash = 0;   // another oscillator, type or table: start over
     if (!dispOsc) {
       uint64_t key = waveKey(sk);
-      if (key != waveHash && frames - waveAt >= (uint64_t)waveIntervalMs * 44) waveStart(key, sk);
+      // the input on the display: redrawn every interval while a Send is live, once more when it stops
+      bool live = rxLive && usesInput();
+      if (live || inputDrawn) {
+        if (frames - waveAt >= (uint64_t)waveIntervalMs * 44) waveStart(key, sk), inputDrawn = live;
+      } else if (key != waveHash && frames - waveAt >= (uint64_t)waveIntervalMs * 44) {
+        waveStart(key, sk);
+      }
     }
     if (dispOsc) waveSliceRender();
   }
@@ -654,6 +717,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       joinLoader();                             // a load in flight finishes first
       delete synth;
     }
+    sxxl_link_close(link, 1);
     free(oscBuf);
   }
 
@@ -1301,6 +1365,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   // ---- audio ----
   void songPos(double p, double b, int play, int nframes) {
     blockOpens(nframes);
+    rxLive = sxxl_rx_block(&rx, nframes) != 0;
     if (loading) return;
     if (b > 0) bpm = b;
     playing = play;
@@ -1310,7 +1375,11 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   }
 
   void surgeBlock() {
+    // Surge clears its input buffers itself when process_input is off: only a live link turns it on
+    synth->process_input = rxLive && sxxl_rx_pull(&rx, synth->input[0], synth->input[1], BLOCK_SIZE);
     synth->process();
+    for (int i = 0; i < BLOCK_SIZE_OS; ++i, ++capW)   // the input as Surge got it (zeros when there is none)
+      capL[capW & (kCapLen - 1)] = synth->storage.audio_in[0][i], capR[capW & (kCapLen - 1)] = synth->storage.audio_in[1][i];
     if (!playing || ppq < 0) synth->time_data.ppqPos += BLOCK_SIZE * bpm / 60.0 / kSampleRate;
     memcpy(outL, synth->output[0], sizeof outL);
     memcpy(outR, synth->output[1], sizeof outR);

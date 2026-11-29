@@ -38,6 +38,20 @@ if(CMAKE_CROSSCOMPILING)
   target_compile_options(surgexxl PRIVATE -ffunction-sections -fdata-sections)
 endif()
 
+# SurgeXXL Audio Send (send/): the insert effect that feeds SurgeXXL's audio input (src/audio_link.h). Its own plugin
+# folder; the framework's stock wrapper with the params.h gen_vst.py makes from send/vst.json (build.sh).
+set(SXXL_SEND_GEN "${CMAKE_SOURCE_DIR}/send/build" CACHE PATH "send/vst.json's params.h, from build.sh")
+add_library(surgexxl_send SHARED send/engine.c ${MPC_VST}/wrapper/vst2_wrap.c)
+target_include_directories(surgexxl_send PRIVATE ${SXXL_SEND_GEN} src ${MPC_VST}/wrapper)
+target_link_libraries(surgexxl_send PRIVATE pthread m)
+set_target_properties(surgexxl_send PROPERTIES PREFIX "" OUTPUT_NAME surgexxl_send C_VISIBILITY_PRESET hidden)
+target_compile_options(surgexxl_send PRIVATE -std=gnu11)
+if(CMAKE_CROSSCOMPILING)
+  target_link_options(surgexxl_send PRIVATE -Wl,--no-undefined -Wl,--version-script=${CMAKE_BINARY_DIR}/exports.map
+                      -Wl,--gc-sections)
+  add_custom_command(TARGET surgexxl_send POST_BUILD COMMAND ${CMAKE_SOURCE_DIR}/tools/zig/zstrip $<TARGET_FILE:surgexxl_send>)
+endif()
+
 if(SXXL_TESTS)
   # the engine on its own (no VST wrapper), for the offline tests
   add_library(surgexxl_engine STATIC src/engine.cpp)
@@ -55,6 +69,9 @@ if(SXXL_TESTS)
   set_source_files_properties(test/shot_host.c PROPERTIES COMPILE_OPTIONS "-std=gnu11")
   target_include_directories(shot_host PRIVATE ${SXXL_GEN} ${MPC_VST}/wrapper)
   target_link_libraries(shot_host PRIVATE surgexxl_engine)
+  # the audio link between the Audio Send and SurgeXXL (src/audio_link.h)
+  add_executable(link_test test/link_test.c)
+  target_include_directories(link_test PRIVATE src)
   add_executable(dump_facts test/dump_facts.cpp)
   target_link_libraries(dump_facts PRIVATE surge-common)
 endif()

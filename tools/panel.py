@@ -12,7 +12,8 @@ the descriptions here. Coordinates are page pixels (x 0..1280, y 0..628); layout
 (y + 86).
 
 Q-Links come from qlinks.json, the file the SurgeXXL Q-Link Map saves (format "qlink-map 1", as BAZZLINE's): per page,
-knob n = Q-Link page (n-1)//8 + 1, knob (n-1)%8 + 1. A page missing from it gets the default order (DEFAULT_QLINKS).
+number n = Q-Link page (n-1)//16 + 1, knob bank ((n-1)//8)%2 + 1 (the Force's KNOBS button), knob (n-1)%8 + 1. A page
+missing from it gets the default order (DEFAULT_QLINKS).
 """
 import json
 import math
@@ -27,6 +28,8 @@ Y0 = 86
 W, H = 1280, 628
 BG = (0x28, 0x28, 0x28)
 QLINK_FILE = os.path.join(ROOT, "qlinks.json")
+BANK = 8              # one knob bank: the Force's eight Q-Link knobs
+QLINK_PAGE = 2 * BANK  # one Q-Link (sub-)page: MPC's 16 Q-Links, two knob banks the KNOBS button switches between
 
 TABS = ["OSC", "MIXER", "FILTER", "ENV / LFO", "STEP SEQ", "MOD", "FX", "PATCH"]
 PAGE_IDS = ["osc", "mixer", "filter", "envlfo", "stepseq", "mod", "fx", "patch"]
@@ -364,7 +367,7 @@ for i, (k, lab) in enumerate((("volume", "Volume"), ("bend_dn", "Bend Down"), ("
 button(T, "panic", 1010, 578, 220, 32, "PANIC", style="red", fs=24)
 
 # ---------------------------------------------------------------------------------------------------------- Q-Links
-# The first order of each page's knobs (8 per Q-Link page); qlinks.json (the Q-Link Map) replaces it. "-": empty knob.
+# The first order of each page's knobs (16 per Q-Link page, two banks of 8); qlinks.json (the Q-Link Map) replaces it. "-": empty knob.
 DEFAULT_QLINKS = {
     "osc": ["osc_p1", "osc_p2", "osc_p3", "osc_p4", "osc_p5", "osc_p6", "osc_p7", "osc_pitch",
             "wt", "osc_octave", "osc_type", "osc_sel", "osc_keytrack", "osc_retrig"],
@@ -405,7 +408,8 @@ def qlink_map_json():
     for t, pid in enumerate(PAGE_IDS):
         order = qlink_order(t)
         out["pages"][pid] = {"name": TABS[t], "knobs": [
-            {"n": i + 1, "qlinkPage": i // 8 + 1, "knob": i % 8 + 1, "key": None if k == "-" else k,
+            {"n": i + 1, "qlinkPage": i // QLINK_PAGE + 1, "bank": i // BANK % 2 + 1, "knob": i % BANK + 1,
+             "key": None if k == "-" else k,
              "name": None if k == "-" else names[k]} for i, k in enumerate(order)]}
     return out
 
@@ -438,9 +442,10 @@ def qlink_order(tab):
 
 
 def qlink_pages(tab):
-    """the page's Q-Link pages: 8 knobs each (the Force's eight Q-Link knobs), as BAZZLINE; "-" keeps a knob empty"""
+    """the page's Q-Link pages: 16 Q-Links each, knobs 1-8 on bank 1 and 9-16 on bank 2 (the Force's KNOBS button, the
+    MPC One's Q-Link button, or a tap on a control switches banks); "-" keeps a knob empty"""
     order = qlink_order(tab)
-    pages = [order[i:i + 8] for i in range(0, len(order), 8)]
+    pages = [order[i:i + QLINK_PAGE] for i in range(0, len(order), QLINK_PAGE)]
     return [p for p in pages if any(k != "-" for k in p)] or [[]]
 
 

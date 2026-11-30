@@ -34,7 +34,7 @@ MPC project.
   `/sdcard/SurgeXXL/display.conf` (see [The waveform display](#the-waveform-display)).
 - **Audio input** through the **SurgeXXL Audio Send**, a small insert effect in the package: put it on a track and
   SurgeXXL hears that track (see [Audio input](#audio-input)).
-- **Every page on Q-Links**, 8 knobs per Q-Link page, in an order you can change with the SurgeXXL Q-Link Map.
+- **Every page on Q-Links**, 16 per Q-Link page (two knob banks, switched with the Force's KNOBS button), in an order you can change with the SurgeXXL Q-Link Map.
 - **Left out**: Spring Reverb (Surge's own build flags it as not working on 32-bit Linux). The 16 patches that use it
   load with that slot off. Airwindows (Surge's effect with 56 Airwindows algorithms inside) is in: 538 patches use it.
   MTS-ESP microtuning is off (it needs a host-wide library); Scala tunings in patches work.
@@ -144,7 +144,9 @@ voices costs more per note. The first device test measures it (mpc-vst-plugins `
 
 ## Q-Links
 
-Each page's controls are on its Q-Link pages, 8 knobs each (the Force's eight knobs), in the order of `qlinks.json`.
+Each page's controls are on its Q-Link pages, 16 each, in the order of `qlinks.json`: 1-8 on the Force's eight knobs,
+9-16 on the same knobs after the **KNOBS** button (the second knob bank; tapping a control also moves the knobs to its
+bank). A page with more than 16 has further Q-Link pages, picked in MPC's page strip under the plugin.
 Change the order with the **SurgeXXL Q-Link Map** (number the controls on a picture of each page, save
 `surgexxl-qlinks.json`), then build with it as `qlinks.json`. Triggers (LOAD, SAVE, PANIC, LEARN...) are touch only.
 

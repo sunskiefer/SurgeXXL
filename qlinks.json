@@ -1,7 +1,6 @@
 {
  "plugin": "SurgeXXL",
  "format": "qlink-map 1",
- "savedAt": "2026-10-13T18:21:12.950Z",
  "pages": {
   "osc": {
    "name": "OSC",
@@ -9,100 +8,114 @@
     {
      "n": 1,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 1,
      "key": "osc_p1",
-     "name": "OSC PARAM 1"
+     "name": "Osc Param 1"
     },
     {
      "n": 2,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 2,
      "key": "osc_p2",
-     "name": "OSC PARAM 2"
+     "name": "Osc Param 2"
     },
     {
      "n": 3,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 3,
      "key": "osc_p3",
-     "name": "OSC PARAM 3"
+     "name": "Osc Param 3"
     },
     {
      "n": 4,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 4,
      "key": "osc_p4",
-     "name": "OSC PARAM 4"
+     "name": "Osc Param 4"
     },
     {
      "n": 5,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 5,
      "key": "osc_p5",
-     "name": "OSC PARAM 5"
+     "name": "Osc Param 5"
     },
     {
      "n": 6,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 6,
      "key": "osc_p6",
-     "name": "OSC PARAM 6"
+     "name": "Osc Param 6"
     },
     {
      "n": 7,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 7,
      "key": "osc_p7",
-     "name": "OSC PARAM 7"
+     "name": "Osc Param 7"
     },
     {
      "n": 8,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 8,
      "key": "osc_pitch",
-     "name": "OSC PITCH"
+     "name": "Osc Pitch"
     },
     {
      "n": 9,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 1,
      "key": "wt",
-     "name": "WAVETABLE"
+     "name": "Wavetable"
     },
     {
      "n": 10,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 2,
      "key": "osc_octave",
-     "name": "OSC OCTAVE"
+     "name": "Osc Octave"
     },
     {
      "n": 11,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 3,
      "key": "osc_type",
-     "name": "OSC TYPE"
+     "name": "Osc Type"
     },
     {
      "n": 12,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 4,
      "key": "osc_sel",
-     "name": "OSCILLATOR"
+     "name": "Oscillator"
     },
     {
      "n": 13,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 5,
      "key": "osc_keytrack",
-     "name": "OSC KEYTRACK"
+     "name": "Osc Keytrack"
     },
     {
      "n": 14,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 6,
      "key": "osc_retrig",
-     "name": "OSC RETRIGGER"
+     "name": "Osc Retrigger"
     }
    ]
   },
@@ -112,254 +125,290 @@
     {
      "n": 1,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 1,
      "key": "mix_o1",
-     "name": "OSC 1 LEVEL"
+     "name": "Osc 1 Level"
     },
     {
      "n": 2,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 2,
      "key": "mix_o2",
-     "name": "OSC 2 LEVEL"
+     "name": "Osc 2 Level"
     },
     {
      "n": 3,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 3,
      "key": "mix_o3",
-     "name": "OSC 3 LEVEL"
+     "name": "Osc 3 Level"
     },
     {
      "n": 4,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 4,
      "key": "mix_noise",
-     "name": "NOISE LEVEL"
+     "name": "Noise Level"
     },
     {
      "n": 5,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 5,
      "key": "mix_r12",
-     "name": "RING 1X2 LEVEL"
+     "name": "Ring 1x2 Level"
     },
     {
      "n": 6,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 6,
      "key": "mix_r23",
-     "name": "RING 2X3 LEVEL"
+     "name": "Ring 2x3 Level"
     },
     {
      "n": 7,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 7,
      "key": "mix_pfg",
-     "name": "PRE-FILTER GAIN"
+     "name": "Pre-Filter Gain"
     },
     {
      "n": 8,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 8,
      "key": "sc_volume",
-     "name": "SCENE VOLUME"
+     "name": "Scene Volume"
     },
     {
      "n": 9,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 1,
      "key": null,
      "name": null
     },
     {
      "n": 10,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 2,
      "key": "mute_o1",
-     "name": "OSC 1 MUTE"
+     "name": "Osc 1 Mute"
     },
     {
      "n": 11,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 3,
      "key": "mute_o2",
-     "name": "OSC 2 MUTE"
+     "name": "Osc 2 Mute"
     },
     {
      "n": 12,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 4,
      "key": "mute_o3",
-     "name": "OSC 3 MUTE"
+     "name": "Osc 3 Mute"
     },
     {
      "n": 13,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 5,
      "key": "mute_r12",
-     "name": "RING 1X2 MUTE"
+     "name": "Ring 1x2 Mute"
     },
     {
      "n": 14,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 6,
      "key": "mute_r23",
-     "name": "RING 2X3 MUTE"
+     "name": "Ring 2x3 Mute"
     },
     {
      "n": 15,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 7,
      "key": "mute_noise",
-     "name": "NOISE MUTE"
+     "name": "Noise Mute"
     },
     {
      "n": 16,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 8,
      "key": null,
      "name": null
     },
     {
      "n": 17,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 1,
      "key": null,
      "name": null
     },
     {
      "n": 18,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 2,
      "key": "solo_o1",
-     "name": "OSC 1 SOLO"
+     "name": "Osc 1 Solo"
     },
     {
      "n": 19,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 3,
      "key": "solo_o2",
-     "name": "OSC 2 SOLO"
+     "name": "Osc 2 Solo"
     },
     {
      "n": 20,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 4,
      "key": "solo_o3",
-     "name": "OSC 3 SOLO"
+     "name": "Osc 3 Solo"
     },
     {
      "n": 21,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 5,
      "key": "solo_r12",
-     "name": "RING 1X2 SOLO"
+     "name": "Ring 1x2 Solo"
     },
     {
      "n": 22,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 6,
      "key": "solo_r23",
-     "name": "RING 2X3 SOLO"
+     "name": "Ring 2x3 Solo"
     },
     {
      "n": 23,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 7,
      "key": "solo_noise",
-     "name": "NOISE SOLO"
+     "name": "Noise Solo"
     },
     {
      "n": 24,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 8,
      "key": null,
      "name": null
     },
     {
      "n": 25,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 1,
      "key": "sc_pan",
-     "name": "SCENE PAN"
+     "name": "Scene Pan"
     },
     {
      "n": 26,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 2,
      "key": "sc_width",
-     "name": "SCENE WIDTH"
+     "name": "Scene Width"
     },
     {
      "n": 27,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 3,
      "key": "route_o1",
-     "name": "OSC 1 ROUTE"
+     "name": "Osc 1 Route"
     },
     {
      "n": 28,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 4,
      "key": "route_o2",
-     "name": "OSC 2 ROUTE"
+     "name": "Osc 2 Route"
     },
     {
      "n": 29,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 5,
      "key": "route_o3",
-     "name": "OSC 3 ROUTE"
+     "name": "Osc 3 Route"
     },
     {
      "n": 30,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 6,
      "key": "route_r12",
-     "name": "RING 1X2 ROUTE"
+     "name": "Ring 1x2 Route"
     },
     {
      "n": 31,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 7,
      "key": "route_r23",
-     "name": "RING 2X3 ROUTE"
+     "name": "Ring 2x3 Route"
     },
     {
      "n": 32,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 8,
      "key": "route_noise",
-     "name": "NOISE ROUTE"
+     "name": "Noise Route"
     },
     {
      "n": 33,
-     "qlinkPage": 5,
+     "qlinkPage": 3,
+     "bank": 1,
      "knob": 1,
      "key": "fm_routing",
-     "name": "FM ROUTING"
+     "name": "FM Routing"
     },
     {
      "n": 34,
-     "qlinkPage": 5,
+     "qlinkPage": 3,
+     "bank": 1,
      "knob": 2,
      "key": "fm_depth",
-     "name": "FM DEPTH"
+     "name": "FM Depth"
     },
     {
      "n": 35,
-     "qlinkPage": 5,
+     "qlinkPage": 3,
+     "bank": 1,
      "knob": 3,
      "key": "noise_color",
-     "name": "NOISE COLOR"
+     "name": "Noise Color"
     },
     {
      "n": 36,
-     "qlinkPage": 5,
+     "qlinkPage": 3,
+     "bank": 1,
      "knob": 4,
      "key": "osc_drift",
-     "name": "OSC DRIFT"
+     "name": "Osc Drift"
     }
    ]
   },
@@ -369,135 +418,154 @@
     {
      "n": 1,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 1,
      "key": "f1_cutoff",
-     "name": "FILTER 1 CUTOFF"
+     "name": "Filter 1 Cutoff"
     },
     {
      "n": 2,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 2,
      "key": "f1_res",
-     "name": "FILTER 1 RESONANCE"
+     "name": "Filter 1 Resonance"
     },
     {
      "n": 3,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 3,
      "key": "f1_env",
-     "name": "FILTER 1 FEG AMOUNT"
+     "name": "Filter 1 FEG Amount"
     },
     {
      "n": 4,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 4,
      "key": "f1_ktrk",
-     "name": "FILTER 1 KEYTRACK"
+     "name": "Filter 1 Keytrack"
     },
     {
      "n": 5,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 5,
      "key": "f2_cutoff",
-     "name": "FILTER 2 CUTOFF"
+     "name": "Filter 2 Cutoff"
     },
     {
      "n": 6,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 6,
      "key": "f2_res",
-     "name": "FILTER 2 RESONANCE"
+     "name": "Filter 2 Resonance"
     },
     {
      "n": 7,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 7,
      "key": "f2_env",
-     "name": "FILTER 2 FEG AMOUNT"
+     "name": "Filter 2 FEG Amount"
     },
     {
      "n": 8,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 8,
      "key": "f2_ktrk",
-     "name": "FILTER 2 KEYTRACK"
+     "name": "Filter 2 Keytrack"
     },
     {
      "n": 9,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 1,
      "key": "f1_type",
-     "name": "FILTER 1 TYPE"
+     "name": "Filter 1 Type"
     },
     {
      "n": 10,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 2,
      "key": "f1_subtype",
-     "name": "FILTER 1 SUBTYPE"
+     "name": "Filter 1 Subtype"
     },
     {
      "n": 11,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 3,
      "key": "feedback",
-     "name": "FEEDBACK"
+     "name": "Feedback"
     },
     {
      "n": 12,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 4,
      "key": "f_balance",
-     "name": "FILTER BALANCE"
+     "name": "Filter Balance"
     },
     {
      "n": 13,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 5,
      "key": "highpass",
-     "name": "HIGHPASS"
+     "name": "Highpass"
     },
     {
      "n": 14,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 6,
      "key": "f2_type",
-     "name": "FILTER 2 TYPE"
+     "name": "Filter 2 Type"
     },
     {
      "n": 15,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 7,
      "key": "f2_subtype",
-     "name": "FILTER 2 SUBTYPE"
+     "name": "Filter 2 Subtype"
     },
     {
      "n": 16,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 8,
      "key": null,
      "name": null
     },
     {
      "n": 17,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 1,
      "key": "fb_config",
-     "name": "FILTER CONFIG"
+     "name": "Filter Config"
     },
     {
      "n": 18,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 2,
      "key": "ws_type",
-     "name": "WAVESHAPER TYPE"
+     "name": "Waveshaper Type"
     },
     {
      "n": 19,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 3,
      "key": "ws_drive",
-     "name": "WAVESHAPER DRIVE"
+     "name": "Waveshaper Drive"
     }
    ]
   },
@@ -507,226 +575,242 @@
     {
      "n": 1,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 1,
      "key": "aeg_a",
-     "name": "AMP EG ATTACK"
+     "name": "Amp EG Attack"
     },
     {
      "n": 2,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 2,
      "key": "aeg_d",
-     "name": "AMP EG DECAY"
+     "name": "Amp EG Decay"
     },
     {
      "n": 3,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 3,
      "key": "aeg_s",
-     "name": "AMP EG SUSTAIN"
+     "name": "Amp EG Sustain"
     },
     {
      "n": 4,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 4,
      "key": "aeg_r",
-     "name": "AMP EG RELEASE"
+     "name": "Amp EG Release"
     },
     {
      "n": 5,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 5,
      "key": "feg_a",
-     "name": "FILTER EG ATTACK"
+     "name": "Filter EG Attack"
     },
     {
      "n": 6,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 6,
      "key": "feg_d",
-     "name": "FILTER EG DECAY"
+     "name": "Filter EG Decay"
     },
     {
      "n": 7,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 7,
      "key": "feg_s",
-     "name": "FILTER EG SUSTAIN"
+     "name": "Filter EG Sustain"
     },
     {
      "n": 8,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 8,
      "key": "feg_r",
-     "name": "FILTER EG RELEASE"
+     "name": "Filter EG Release"
     },
     {
      "n": 9,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 1,
      "key": "lfo_rate",
-     "name": "LFO RATE"
+     "name": "LFO Rate"
     },
     {
      "n": 10,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 2,
      "key": "lfo_phase",
-     "name": "LFO PHASE"
+     "name": "LFO Phase"
     },
     {
      "n": 11,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 3,
      "key": "lfo_amp",
-     "name": "LFO AMPLITUDE"
+     "name": "LFO Amplitude"
     },
     {
      "n": 12,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 4,
      "key": "lfo_deform",
-     "name": "LFO DEFORM"
+     "name": "LFO Deform"
     },
     {
      "n": 13,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 5,
      "key": "lfo_shape",
-     "name": "LFO SHAPE"
+     "name": "LFO Shape"
     },
     {
      "n": 14,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 6,
      "key": "lfo_sel",
      "name": "LFO"
     },
     {
      "n": 15,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 7,
      "key": "lfo_trig",
-     "name": "LFO TRIGGER"
+     "name": "LFO Trigger"
     },
     {
      "n": 16,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 8,
      "key": "lfo_uni",
-     "name": "LFO UNIPOLAR"
+     "name": "LFO Unipolar"
     },
     {
      "n": 17,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 1,
      "key": "lfo_delay",
-     "name": "LFO EG DELAY"
+     "name": "LFO EG Delay"
     },
     {
      "n": 18,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 2,
      "key": "lfo_attack",
-     "name": "LFO EG ATTACK"
+     "name": "LFO EG Attack"
     },
     {
      "n": 19,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 3,
      "key": "lfo_hold",
-     "name": "LFO EG HOLD"
+     "name": "LFO EG Hold"
     },
     {
      "n": 20,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 4,
      "key": "lfo_decay",
-     "name": "LFO EG DECAY"
+     "name": "LFO EG Decay"
     },
     {
      "n": 21,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 5,
      "key": "lfo_sustain",
-     "name": "LFO EG SUSTAIN"
+     "name": "LFO EG Sustain"
     },
     {
      "n": 22,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 6,
      "key": "lfo_release",
-     "name": "LFO EG RELEASE"
+     "name": "LFO EG Release"
     },
     {
      "n": 23,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 7,
      "key": "aeg_mode",
-     "name": "AMP EG MODE"
+     "name": "Amp EG Mode"
     },
     {
      "n": 24,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 8,
      "key": "feg_mode",
-     "name": "FILTER EG MODE"
+     "name": "Filter EG Mode"
     },
     {
      "n": 25,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 1,
      "key": "aeg_ash",
-     "name": "AMP EG ATTACK SHAPE"
+     "name": "Amp EG Attack Shape"
     },
     {
      "n": 26,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 2,
      "key": "aeg_dsh",
-     "name": "AMP EG DECAY SHAPE"
+     "name": "Amp EG Decay Shape"
     },
     {
      "n": 27,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 3,
      "key": "aeg_rsh",
-     "name": "AMP EG RELEASE SHAPE"
+     "name": "Amp EG Release Shape"
     },
     {
      "n": 28,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 4,
      "key": "feg_ash",
-     "name": "FILTER EG ATTACK SHAPE"
+     "name": "Filter EG Attack Shape"
     },
     {
      "n": 29,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 5,
      "key": "feg_dsh",
-     "name": "FILTER EG DECAY SHAPE"
+     "name": "Filter EG Decay Shape"
     },
     {
      "n": 30,
-     "qlinkPage": 4,
+     "qlinkPage": 2,
+     "bank": 2,
      "knob": 6,
      "key": "feg_rsh",
-     "name": "FILTER EG RELEASE SHAPE"
-    },
-    {
-     "n": 31,
-     "qlinkPage": 4,
-     "knob": 7,
-     "key": null,
-     "name": null
-    },
-    {
-     "n": 32,
-     "qlinkPage": 4,
-     "knob": 8,
-     "key": null,
-     "name": null
+     "name": "Filter EG Release Shape"
     }
    ]
   },
@@ -736,132 +820,151 @@
     {
      "n": 1,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 1,
      "key": "seq_1",
-     "name": "STEP 1"
+     "name": "Step 1"
     },
     {
      "n": 2,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 2,
      "key": "seq_2",
-     "name": "STEP 2"
+     "name": "Step 2"
     },
     {
      "n": 3,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 3,
      "key": "seq_3",
-     "name": "STEP 3"
+     "name": "Step 3"
     },
     {
      "n": 4,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 4,
      "key": "seq_4",
-     "name": "STEP 4"
+     "name": "Step 4"
     },
     {
      "n": 5,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 5,
      "key": "seq_5",
-     "name": "STEP 5"
+     "name": "Step 5"
     },
     {
      "n": 6,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 6,
      "key": "seq_6",
-     "name": "STEP 6"
+     "name": "Step 6"
     },
     {
      "n": 7,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 7,
      "key": "seq_7",
-     "name": "STEP 7"
+     "name": "Step 7"
     },
     {
      "n": 8,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 8,
      "key": "seq_8",
-     "name": "STEP 8"
+     "name": "Step 8"
     },
     {
      "n": 9,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 1,
      "key": "seq_9",
-     "name": "STEP 9"
+     "name": "Step 9"
     },
     {
      "n": 10,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 2,
      "key": "seq_10",
-     "name": "STEP 10"
+     "name": "Step 10"
     },
     {
      "n": 11,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 3,
      "key": "seq_11",
-     "name": "STEP 11"
+     "name": "Step 11"
     },
     {
      "n": 12,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 4,
      "key": "seq_12",
-     "name": "STEP 12"
+     "name": "Step 12"
     },
     {
      "n": 13,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 5,
      "key": "seq_13",
-     "name": "STEP 13"
+     "name": "Step 13"
     },
     {
      "n": 14,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 6,
      "key": "seq_14",
-     "name": "STEP 14"
+     "name": "Step 14"
     },
     {
      "n": 15,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 7,
      "key": "seq_15",
-     "name": "STEP 15"
+     "name": "Step 15"
     },
     {
      "n": 16,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 8,
      "key": "seq_16",
-     "name": "STEP 16"
+     "name": "Step 16"
     },
     {
      "n": 17,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 1,
      "key": "seq_start",
-     "name": "LOOP START"
+     "name": "Loop Start"
     },
     {
      "n": 18,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 2,
      "key": "seq_end",
-     "name": "LOOP END"
+     "name": "Loop End"
     },
     {
      "n": 19,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 3,
      "key": "lfo_sel",
      "name": "LFO"
@@ -874,30 +977,34 @@
     {
      "n": 1,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 1,
      "key": "mod_depth",
-     "name": "MOD DEPTH"
+     "name": "Mod Depth"
     },
     {
      "n": 2,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 2,
      "key": "mod_slot",
-     "name": "MOD SLOT"
+     "name": "Mod Slot"
     },
     {
      "n": 3,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 3,
      "key": "mod_src",
-     "name": "MOD SOURCE"
+     "name": "Mod Source"
     },
     {
      "n": 4,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 4,
      "key": "scene",
-     "name": "EDIT SCENE"
+     "name": "Edit Scene"
     }
    ]
   },
@@ -907,226 +1014,194 @@
     {
      "n": 1,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 1,
      "key": "fx_on",
-     "name": "FX ON"
+     "name": "FX On"
     },
     {
      "n": 2,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 2,
      "key": "fx_type",
-     "name": "FX TYPE"
+     "name": "FX Type"
     },
     {
      "n": 3,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 3,
      "key": "fx_p1",
-     "name": "FX PARAM 1"
+     "name": "FX Param 1"
     },
     {
      "n": 4,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 4,
      "key": "fx_p2",
-     "name": "FX PARAM 2"
+     "name": "FX Param 2"
     },
     {
      "n": 5,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 5,
      "key": "fx_p3",
-     "name": "FX PARAM 3"
+     "name": "FX Param 3"
     },
     {
      "n": 6,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 6,
      "key": "fx_p4",
-     "name": "FX PARAM 4"
+     "name": "FX Param 4"
     },
     {
      "n": 7,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 7,
      "key": "fx_p5",
-     "name": "FX PARAM 5"
+     "name": "FX Param 5"
     },
     {
      "n": 8,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 8,
      "key": "fx_p6",
-     "name": "FX PARAM 6"
+     "name": "FX Param 6"
     },
     {
      "n": 9,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 1,
      "key": "fx_bypass",
-     "name": "FX CHAIN"
+     "name": "FX Chain"
     },
     {
      "n": 10,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 2,
      "key": "fx_sel",
-     "name": "FX SLOT"
+     "name": "FX Slot"
     },
     {
      "n": 11,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 3,
      "key": "fx_p7",
-     "name": "FX PARAM 7"
+     "name": "FX Param 7"
     },
     {
      "n": 12,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 4,
      "key": "fx_p8",
-     "name": "FX PARAM 8"
+     "name": "FX Param 8"
     },
     {
      "n": 13,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 5,
      "key": "fx_p9",
-     "name": "FX PARAM 9"
+     "name": "FX Param 9"
     },
     {
      "n": 14,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 6,
      "key": "fx_p10",
-     "name": "FX PARAM 10"
+     "name": "FX Param 10"
     },
     {
      "n": 15,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 7,
      "key": "fx_p11",
-     "name": "FX PARAM 11"
+     "name": "FX Param 11"
     },
     {
      "n": 16,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 8,
      "key": "fx_p12",
-     "name": "FX PARAM 12"
+     "name": "FX Param 12"
     },
     {
      "n": 17,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 1,
      "key": "send_1",
-     "name": "SEND 1"
+     "name": "Send 1"
     },
     {
      "n": 18,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 2,
      "key": "send_2",
-     "name": "SEND 2"
+     "name": "Send 2"
     },
     {
      "n": 19,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 3,
      "key": "send_3",
-     "name": "SEND 3"
+     "name": "Send 3"
     },
     {
      "n": 20,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 4,
      "key": "send_4",
-     "name": "SEND 4"
+     "name": "Send 4"
     },
     {
      "n": 21,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 5,
      "key": "ret_1",
-     "name": "RETURN 1"
+     "name": "Return 1"
     },
     {
      "n": 22,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 6,
      "key": "ret_2",
-     "name": "RETURN 2"
+     "name": "Return 2"
     },
     {
      "n": 23,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 7,
      "key": "ret_3",
-     "name": "RETURN 3"
+     "name": "Return 3"
     },
     {
      "n": 24,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 8,
      "key": "ret_4",
-     "name": "RETURN 4"
-    },
-    {
-     "n": 25,
-     "qlinkPage": 4,
-     "knob": 1,
-     "key": null,
-     "name": null
-    },
-    {
-     "n": 26,
-     "qlinkPage": 4,
-     "knob": 2,
-     "key": null,
-     "name": null
-    },
-    {
-     "n": 27,
-     "qlinkPage": 4,
-     "knob": 3,
-     "key": null,
-     "name": null
-    },
-    {
-     "n": 28,
-     "qlinkPage": 4,
-     "knob": 4,
-     "key": null,
-     "name": null
-    },
-    {
-     "n": 29,
-     "qlinkPage": 4,
-     "knob": 5,
-     "key": null,
-     "name": null
-    },
-    {
-     "n": 30,
-     "qlinkPage": 4,
-     "knob": 6,
-     "key": null,
-     "name": null
-    },
-    {
-     "n": 31,
-     "qlinkPage": 4,
-     "knob": 7,
-     "key": null,
-     "name": null
-    },
-    {
-     "n": 32,
-     "qlinkPage": 4,
-     "knob": 8,
-     "key": null,
-     "name": null
+     "name": "Return 4"
     }
    ]
   },
@@ -1136,121 +1211,138 @@
     {
      "n": 1,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 1,
      "key": "macro_1",
-     "name": "MACRO 1"
+     "name": "Macro 1"
     },
     {
      "n": 2,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 2,
      "key": "macro_2",
-     "name": "MACRO 2"
+     "name": "Macro 2"
     },
     {
      "n": 3,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 3,
      "key": "macro_3",
-     "name": "MACRO 3"
+     "name": "Macro 3"
     },
     {
      "n": 4,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 4,
      "key": "macro_4",
-     "name": "MACRO 4"
+     "name": "Macro 4"
     },
     {
      "n": 5,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 5,
      "key": "macro_5",
-     "name": "MACRO 5"
+     "name": "Macro 5"
     },
     {
      "n": 6,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 6,
      "key": "macro_6",
-     "name": "MACRO 6"
+     "name": "Macro 6"
     },
     {
      "n": 7,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 7,
      "key": "macro_7",
-     "name": "MACRO 7"
+     "name": "Macro 7"
     },
     {
      "n": 8,
      "qlinkPage": 1,
+     "bank": 1,
      "knob": 8,
      "key": "macro_8",
-     "name": "MACRO 8"
+     "name": "Macro 8"
     },
     {
      "n": 9,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 1,
      "key": "volume",
-     "name": "VOLUME"
+     "name": "Volume"
     },
     {
      "n": 10,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 2,
      "key": "poly_limit",
-     "name": "POLY LIMIT"
+     "name": "Poly Limit"
     },
     {
      "n": 11,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 3,
      "key": "portamento",
-     "name": "PORTAMENTO"
+     "name": "Portamento"
     },
     {
      "n": 12,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 4,
      "key": "bend_up",
-     "name": "BEND UP"
+     "name": "Bend Up"
     },
     {
      "n": 13,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 5,
      "key": "bend_dn",
-     "name": "BEND DOWN"
+     "name": "Bend Down"
     },
     {
      "n": 14,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 6,
      "key": "play_mode",
-     "name": "PLAY MODE"
+     "name": "Play Mode"
     },
     {
      "n": 15,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 7,
      "key": "scene",
-     "name": "EDIT SCENE"
+     "name": "Edit Scene"
     },
     {
      "n": 16,
-     "qlinkPage": 2,
+     "qlinkPage": 1,
+     "bank": 2,
      "knob": 8,
      "key": "scene_mode",
-     "name": "SCENE MODE"
+     "name": "Scene Mode"
     },
     {
      "n": 17,
-     "qlinkPage": 3,
+     "qlinkPage": 2,
+     "bank": 1,
      "knob": 1,
      "key": "split_key",
-     "name": "SPLIT POINT"
+     "name": "Split Point"
     }
    ]
   }

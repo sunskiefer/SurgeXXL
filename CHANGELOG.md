@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Q-Links use the Force's KNOBS button.** A Q-Link page now holds 16 Q-Links, as MPC's own: knobs 1-8 on the first
+  knob bank and 9-16 on the second, which the KNOBS button (or a tap on a control) switches to. Until now every page held
+  only 8, so KNOBS had nothing to switch to and every extra 8 needed a tap on the page strip. The order of your Q-Link
+  Map is kept: OSC fits on one page, and the others need about half as many pages (MIXER 3, FILTER 2, ENV / LFO 2,
+  STEP SEQ 2, FX 2, PATCH 2). The Q-Link Map shows the banks.
 - **Audio input, with the new SurgeXXL Audio Send.** MPC gives an instrument plugin no audio input, so the package now
   has a second plugin, an insert effect: put it on a track and SurgeXXL hears that track, for the Audio In oscillator,
   the Vocoder, the Ring Modulator and the Audio Input effect (all in Surge, silent until now). Its page has the send

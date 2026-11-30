@@ -140,6 +140,35 @@ void testParams(void *s) {
   printf("ok   %d parameters answer\n", n);
 }
 
+// "<key>_default" (a double tap: vst.json "double_tap": "reset"): Surge's own default, in the units the control reads in;
+// none for the plugin's own controls (the wrapper takes params.json's)
+void testDefaults(void *s) {
+  int n = 0;
+  for (const KeyDef &k : kKeys) {
+    std::string def = get(s, (std::string(k.key) + "_default").c_str());
+    if (k.bind == B_ENGINE) {
+      CHECK(def.empty(), "param %s: a default from the engine (%s)", k.key, def.c_str());
+      continue;
+    }
+    if (get(s, (std::string(k.key) + "_display").c_str()) == " ") continue;   // unused by the current type
+    if (!strcmp(k.key, "scene")) continue;
+    CHECK(!def.empty(), "param %s: no default", k.key);
+    std::string keep = get(s, k.key);
+    if (k.bind == B_CONT) setf(s, k.key, atof(def.c_str()) < 0.5 ? 0.9 : 0.1);
+    set(s, k.key, def.c_str());
+    render(s, 64);
+    std::string now = get(s, k.key);
+    CHECK(k.bind == B_CONT ? fabs(atof(now.c_str()) - atof(def.c_str())) < 1e-3 : now == def,
+          "param %s: reset to %s, reads %s", k.key, def.c_str(), now.c_str());
+    set(s, k.key, keep.c_str());
+    render(s, 64);
+    ++n;
+  }
+  // one of Surge's own defaults: the amp envelope's sustain at the top
+  CHECK(fabs(atof(get(s, "aeg_s_default").c_str()) - 1.0) < 1e-3, "amp EG sustain default %s", get(s, "aeg_s_default").c_str());
+  printf("ok   %d controls reset to Surge's defaults\n", n);
+}
+
 void testRoundTrips(void *s) {
   int nc = 0, no = 0;
   for (const KeyDef &k : kKeys) {
@@ -727,6 +756,7 @@ int main(int argc, char **argv) {
   render(s, 4410);
   testParams(s);
   testRoundTrips(s);
+  testDefaults(s);
   testLoadWhileHostReads(s, stride > 1 ? stride * 7 : 97);
   if (stride > 0) testPatches(s, stride);
   if (fx) testFx(s);

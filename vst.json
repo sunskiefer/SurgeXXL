@@ -8,6 +8,7 @@
   "layout": "layout.conf",
   "title_font": "art/fonts/TitilliumWeb-SemiBold.ttf",
   "nrpn": false,
+  "double_tap": "reset",
   "defines": {
     "HAS_DISPLAY_REV": 1,
     "SAMPLE_ACCURATE": 1,

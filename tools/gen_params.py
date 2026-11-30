@@ -115,6 +115,8 @@ def eng_opts(key, name, options, default=0, **kw):
     return p
 
 
+# reset=False: a double tap on the control keeps MPC's value overlay instead of setting it back to its default (vst.json
+# "double_tap"): for a position in a list (a wavetable, a patch, a routing), where a default means nothing
 def eng_num(key, name, lo, hi, default, **kw):
     p = {"key": key, "name": name, "min": lo, "max": hi, "default": default, "dynamic_display": True,
          "bind": ["engine"]}
@@ -153,7 +155,7 @@ P += [
     cont("osc_pitch", "Osc Pitch", "%s_osc%o_pitch"),
     onoff("osc_keytrack", "Osc Keytrack", "%s_osc%o_keytrack"),
     onoff("osc_retrig", "Osc Retrigger", "%s_osc%o_retrigger"),
-    eng_num("wt", "Wavetable", 0, len(wt_pictures()) - 1, 0, display="int", nudge_pct=10, poll=False),
+    eng_num("wt", "Wavetable", 0, len(wt_pictures()) - 1, 0, display="int", nudge_pct=10, poll=False, reset=False),
     trigger("wt_prev", "Wavetable Prev"), trigger("wt_next", "Wavetable Next"),
     trigger("wt_cat_prev", "WT Folder Prev"), trigger("wt_cat_next", "WT Folder Next"),
     trigger("wt_rescan", "WT Rescan"),
@@ -226,7 +228,7 @@ P += [
 ]
 # MOD (the edited scene's modulation routings, and the global ones)
 P += [
-    eng_num("mod_slot", "Mod Slot", 1, 64, 1, display="int"),
+    eng_num("mod_slot", "Mod Slot", 1, 64, 1, display="int", reset=False),
     eng_opts("mod_src", "Mod Source", MOD_SOURCES, 0),
     eng_num("mod_depth", "Mod Depth", -1.0, 1.0, 0.0),
     trigger("mod_learn", "Mod Learn"), trigger("mod_clear", "Mod Clear"),
@@ -244,7 +246,7 @@ P += [cont("ret_%d" % (i + 1), "Return %d" % (i + 1), "volume_FX%d" % (i + 1)) f
 P += [opt("fx_bypass", "FX Chain", "fx_bypass", ["All FX", "No Send", "No Send/Glb", "All Off"])]
 # PATCH / VOICE
 P += [
-    eng_num("patch", "Patch", 0, factory_patches() - 1, 0, display="int", nudge_pct=10, poll=False),
+    eng_num("patch", "Patch", 0, factory_patches() - 1, 0, display="int", nudge_pct=10, poll=False, reset=False),
     trigger("patch_prev", "Patch Prev"), trigger("patch_next", "Patch Next"),
     trigger("cat_prev", "Category Prev"), trigger("cat_next", "Category Next"),
     trigger("patch_load", "Load Patch"), trigger("patch_save", "Save Patch"),

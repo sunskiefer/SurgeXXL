@@ -1132,6 +1132,26 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (n > 0) textCache[key].assign(buf);
     return n;
   }
+  // What a double tap puts a control back to (vst.json "double_tap": "reset"; the wrapper asks for "<key>_default"):
+  // Surge's own default for the parameter the control shows now (the one Surge gives a DAW, get_default_value_f01),
+  // in the units getNow() answers in. 0 (no answer) for the plugin's own controls: the wrapper then takes params.json's.
+  int getDefault(const KeyDef &kd, char *buf, int len) {
+    if (kd.bind == B_ENGINE) return 0;
+    Parameter *p = resolve(kd);
+    if (!p) return 0;
+    if (p->ctrltype == ct_none) return getNow(kd.key, buf, len);   // a slot this type doesn't use: stays as it is
+    switch (kd.bind) {
+      case B_CONT: return snprintf(buf, len, "%.6f", p->get_default_value_f01());
+      case B_INT:
+        for (int j = 0; j < kd.nvals; ++j)
+          if (kd.vals[j] == p->val_default.i) return snprintf(buf, len, "%d", j);
+        return getNow(kd.key, buf, len);
+      case B_BOOL: return snprintf(buf, len, "%d", p->val_default.b ? 1 : 0);
+      case B_INTR: return snprintf(buf, len, "%d", clampi(p->val_default.i, (int)kd.lo, (int)kd.hi));
+      default: return 0;
+    }
+  }
+
   int getNow(const char *key, char *buf, int len) {
     if (!strcmp(key, "state")) return getState(buf, len);
     if (!strcmp(key, "test_removed_fx")) return snprintf(buf, len, "%d", removedFx);
@@ -1140,6 +1160,10 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (!strcmp(key, "test_num_wt")) return snprintf(buf, len, "%d", (int)wtOrder.size());
     if (!strcmp(key, "test_wave_us")) return snprintf(buf, len, "%d", waveUs);
     std::string k(key);
+    if (k.size() > 8 && k.compare(k.size() - 8, 8, "_default") == 0) {
+      auto d = keyIndex().find(k.substr(0, k.size() - 8));
+      return d == keyIndex().end() ? 0 : getDefault(kKeys[d->second], buf, len);
+    }
     bool disp = false;
     if (k.size() > 8 && k.compare(k.size() - 8, 8, "_display") == 0) {
       disp = true;

@@ -326,7 +326,8 @@
    "dynamic_display": true,
    "display": "int",
    "nudge_pct": 10,
-   "poll": false
+   "poll": false,
+   "reset": false
   },
   {
    "key": "wt_prev",
@@ -1228,7 +1229,8 @@
    "max": 64,
    "default": 1,
    "dynamic_display": true,
-   "display": "int"
+   "display": "int",
+   "reset": false
   },
   {
    "key": "mod_src",
@@ -1546,7 +1548,8 @@
    "dynamic_display": true,
    "display": "int",
    "nudge_pct": 10,
-   "poll": false
+   "poll": false,
+   "reset": false
   },
   {
    "key": "patch_prev",

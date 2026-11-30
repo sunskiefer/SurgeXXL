@@ -34,6 +34,8 @@ MPC project.
   `/sdcard/SurgeXXL/display.conf` (see [The waveform display](#the-waveform-display)).
 - **Audio input** through the **SurgeXXL Audio Send**, a small insert effect in the package: put it on a track and
   SurgeXXL hears that track (see [Audio input](#audio-input)).
+- **Double tap to reset**: a double tap on a knob or slider sets it back to Surge's default for it; Enter still opens
+  MPC's value overlay.
 - **Every page on Q-Links**, 16 per Q-Link page (two knob banks, switched with the Force's KNOBS button), in an order you can change with the SurgeXXL Q-Link Map.
 - **Left out**: Spring Reverb (Surge's own build flags it as not working on 32-bit Linux). The 16 patches that use it
   load with that slot off. Airwindows (Surge's effect with 56 Airwindows algorithms inside) is in: 538 patches use it.

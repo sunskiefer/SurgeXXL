@@ -26,9 +26,9 @@ WAVE_KEY = ("/* SurgeXXL (tools/wrap_chunk.py): the waveform's columns, which th
             "    const char *k = PARAMS[i].key;\n"
             "    return k[0] == 'w' && (k[1] == 'f' || k[1] == 'b') && k[2] == '_';\n"
             "}\n")
-REV_OLD = "                if (PARAMS[i].momentary || popup_is(i) || PARAMS[i].string_display) continue;"
-REV_NEW = ("                if (PARAMS[i].momentary || popup_is(i) || PARAMS[i].string_display || sxxl_wave(i)) continue;"
-           "   /* SurgeXXL */")
+REV_OLD = "                if (PARAMS[i].momentary || popup_is(i) || reset_is(i) || PARAMS[i].string_display) continue;"
+REV_NEW = ("                if (PARAMS[i].momentary || popup_is(i) || reset_is(i) || PARAMS[i].string_display || sxxl_wave(i))"
+           " continue;   /* SurgeXXL */")
 NOW_OLD = "        pthread_mutex_unlock(&w->lock);\n    }\n    if ((w->cc_report -= n) <= 0) {"
 NOW_NEW = ("        pthread_mutex_unlock(&w->lock);\n"
            "        for (int i = 0; i < NPARAMS; i++)   /* SurgeXXL: the waveform's columns at once, outside the lock */\n"

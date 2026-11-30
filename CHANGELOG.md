@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Double tap a knob or slider to reset it**, to Surge's own default for that parameter (the one Surge's double click
+  and a DAW's reset use): a cutoff, a level, an envelope stage, an FX parameter. MPC's value overlay, which a double
+  tap opened until now, still opens with Enter; the wavetable, patch and mod routing numbers keep it on
+  a double tap too, since a default means nothing there. Built on mpc-vst-plugins' new `"double_tap": "reset"`; the
+  plugin's own controls (step values, loop points, macros, mod depth) go back to theirs (0, 1-16, 0, 0). Not yet tried
+  on a Force. A preference for what a double tap does will come with a preferences page.
 - **Q-Links use the Force's KNOBS button.** A Q-Link page now holds 16 Q-Links, as MPC's own: knobs 1-8 on the first
   knob bank and 9-16 on the second, which the KNOBS button (or a tap on a control) switches to. Until now every page held
   only 8, so KNOBS had nothing to switch to and every extra 8 needed a tap on the page strip. The order of your Q-Link

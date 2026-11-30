@@ -708,6 +708,17 @@ def build_page(sk, t):
             return (x + w / 2 - vw / 2, ly + c.get("value_dy", 0), vw, vh)
         return None
 
+    def film_template(key):
+        """the definition the framework made for this knob or slider (its touch actions: a double tap resets it or opens
+        the value overlay, vst.json "double_tap"), else the first knob's or slider's"""
+        pi = sk.index[key]
+        for tab_def in sk.tabs_of(t):
+            for child in tab_def["value"]["componentsData"]:
+                ctype = child["componentData"]["type"]
+                if child_param(child) == pi and ctype.startswith(("shKnob", "shSlider")):
+                    return sk.defs[ctype]
+        return next(dd for k2, dd in sk.defs.items() if k2.startswith(("shKnob", "shSlider")))
+
     def place_film(c, box, frames, numframes, value):
         name = sk.save(strip(frames), "sx_%d_%s.png" % (t, c["key"]))
         x, y, w, h = box
@@ -715,12 +726,7 @@ def build_page(sk, t):
         ox0, oy0 = min(x, vr[0]) if vr else x, min(y, vr[1]) if vr else y
         ox1 = max(x + w, vr[0] + vr[2]) if vr else x + w
         oy1 = max(y + h, vr[1] + vr[3]) if vr else y + h
-        tmpl_key = None
-        for k2, dd in sk.defs.items():
-            if k2.startswith(("shKnob", "shSlider")):
-                tmpl_key = k2
-                break
-        tmpl = sk.defs[tmpl_key]
+        tmpl = film_template(c["key"])
         comps = [copy.deepcopy(find_sub(tmpl, "Focus"))]
         sub_bounds(comps[0], 0, 0, ox1 - ox0, oy1 - oy0)
         film = copy.deepcopy(find_sub(tmpl, "Knob"))

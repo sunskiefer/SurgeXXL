@@ -56,6 +56,12 @@ def options(key):
 #   popup   a field that opens the option list (mpc-vst-plugins popup): x, y, w, h
 #   readout live text: x, y, w, h, size, colour, align
 #   wave    the live waveform: x, y, cols columns of col_w px, h tall (wf_1..wf_<cols>, one level per px)
+#   modbar  pick mode's prompt bar (modulation from the page, gen_params mod_pick): x, y, w, h, texts [(x, y, w, s,
+#           size, colour, align)], dims [("knob", cx, cy, s) | ("button", x, y, w, h, text)]: the dimmed stand-ins
+#           drawn in its picture for controls shown only sometimes, rows [(x, y, w, h)]: its shape (row by row; x, y, w,
+#           h: what holds them), rule (x, y, w): a line between its rows; shown
+#           while mod_mode is On, over the page, with its controls (when="mod_mode:On", "mod_sel:On", "mod_has:On"). A page with a modbar also gets the MOD triangle (the popup with tri=True)
+#           and, from panel_art, a mark and a tap plate on each of its modulation targets (gen_params.MOD_TARGETS)
 #   pop     value pop-overs (key: the option parameter that says which is up, 0 none, n gen_params.POP_KEYS[n - 1]): one
 #           per keys[i], w wide, over that control's value text (its row, 12 px taller, at its size) and centred on it,
 #           kept inside x0..x1 (default: the frame it is in)
@@ -96,8 +102,42 @@ def readout(tab, key, x, y, w, h, size=20, colour="fb9013", align="left"):
     return add(tab, "readout", key, x=x, y=y, w=w, h=h, size=size, colour=colour, align=align)
 
 
-def popup(tab, key, x, y, w, h):
-    return add(tab, "popup", key, x=x, y=y, w=w, h=h)
+def popup(tab, key, x, y, w, h, **kw):
+    return add(tab, "popup", key, x=x, y=y, w=w, h=h, **kw)
+
+
+# Pick mode: the MOD triangle in the page's top right corner opens the source list (MOD_LIST: 7 columns of 58 px tall
+# cells under their headings, over the whole page below the triangle); a source picked shows the bar across the top
+# (BAR): the prompt on its first row, and on its second DEPTH, CLEAR and CLEAR ALL to the left, away from DONE on the
+# right. DEPTH and CLEAR are shown while a routing is selected (mod_sel), CLEAR ALL while the source has one (mod_has);
+# otherwise the bar's picture has them dimmed (the modbar's dims).
+MOD_LIST_GROUPS = [("MIDI", 6), ("MACROS", 8), ("ENVELOPES", 2), ("VOICE LFO", 6), ("SCENE LFO", 6),
+                   ("RANDOM / MPE", 6), ("CC / KEYS", 6)]
+MOD_LIST = {"x": 13, "y": 60, "cw": 170, "rh": 58, "gap": 8, "vgap": 6, "pad": 8, "head": 40}
+MOD_BLUE = (0x4a, 0xa8, 0xff)
+BAR = [(276, 2, 940, 70), (276, 72, 700, 70)]     # its rows: the second stops short of the Pitch knob
+
+
+def mod_corner(tab):
+    """the MOD triangle and pick mode's bar on page tab"""
+    popup(tab, "mod_pick_src", 1222, 0, 56, 56, tri=True)
+    (x, y, w, h), (_, r2, w2, h2) = BAR
+    bh = 50                                          # the second row's buttons' height
+    knob_cx, knob_cy, knob_s = x + 116, r2 + h2 // 2 - 2, 52
+    clear = (x + 270, r2 + 6, 100, bh)
+    clear_all = (x + 380, r2 + 6, 140, bh)
+    done = (x + w2 - 120, r2 + 6, 108, bh)
+    add(tab, "modbar", "mod_mode", x=x, y=y, w=w, h=r2 + h2 - y, rows=BAR,
+        texts=[(x + 8, knob_cy - 14, 72, "DEPTH", 22, (0xcf, 0xcf, 0xcf), "right")],
+        dims=[("knob", knob_cx, knob_cy, knob_s), ("button",) + clear + ("CLEAR",),
+              ("button",) + clear_all + ("CLEAR ALL",)],
+        rule=(x + 12, r2, w2 - 24))
+    readout(tab, "mod_bar", x + 12, y + 4, w - 24, h - 8, size=38, colour="7cc4ff").update(when="mod_mode:On")
+    knob(tab, "mod_depth", knob_cx, knob_cy, knob_s, "", value=True, value_side="right", vw=120, value_size=34,
+         when="mod_sel:On")
+    button(tab, "mod_clear", *clear, "CLEAR", style="red", fs=24).update(when="mod_sel:On")
+    button(tab, "mod_clear_all", *clear_all, "CLEAR ALL", style="red", fs=24).update(when="mod_has:On")
+    button(tab, "mod_done", *done, "DONE", style="orange", fs=26).update(when="mod_mode:On")
 
 
 # Baked (static) artwork: frames with a title tab, sub-headers, text, LCD windows, lines.
@@ -185,6 +225,7 @@ knob(T, "osc_pitch", 1124, 140, 130, "Pitch", fs=30, value_size=40)
 knob(T, "osc_octave", 1124, 404, 96, "", detents=True, value=False, sweep=135)
 dial_labels(T, P["osc_octave"], 1124, 404, 80, 135, options("osc_octave"), 26)
 text(T, 1064, 512, 120, "Octave", 30)
+mod_corner(T)
 
 # ---------------------------------------------------------------------------------------------------------- 1 MIXER
 # All pages are sized as the OSC page (tools/text_audit.py): lettering 22 px ALL CAPS or 24-26 px, values at MPC height
@@ -420,7 +461,9 @@ def controls(tab):
 
 def qlink_order(tab):
     """the page's knob order (keys, "-" for an empty knob): qlinks.json, else the default"""
-    allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button", "wave", "pop"))
+    allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button", "wave", "pop",
+                                                                         "modbar") and not c.get("when")
+                  and not c.get("tri"))
     if os.path.exists(QLINK_FILE):
         data = json.load(open(QLINK_FILE))
         pg = data.get("pages", {}).get(PAGE_IDS[tab])
@@ -491,8 +534,9 @@ def layout_lines():
         L.append("[tab %s]" % name)
         for c in controls(t):
             k = c["kind"]
-            if k in ("picture", "wave", "pop"):
+            if k in ("picture", "wave", "pop", "modbar"):
                 continue
+            n0 = len(L)
             if k == "seg":
                 xs = [r[0] for r in c["rects"]]
                 ys = [r[1] for r in c["rects"]]
@@ -516,13 +560,26 @@ def layout_lines():
                 L.append('popup cx=%d cy=%d w=%d h=%d key=%s' % (cx, cy, w, h, c["key"]))
             elif k == "readout":
                 L.append('readout cx=%d cy=%d w=%d h=%d key=%s' % (cx, cy, w, h, c["key"]))
+            if c.get("when") and len(L) > n0:
+                L[-1] += " when=%s" % c["when"]
         for name_, keys in zip(qlink_names(t), qlink_pages(t)):
             L.append('qlinks "%s" = %s' % (name_, ",".join(keys)))
         L.append("")
     return L
 
 
+def check_mod_pages():
+    """gen_params.MOD_TARGET_PAGE (the engine's: which page each target is on) against where the layout puts them"""
+    for t in range(len(TABS)):
+        for c in controls(t):
+            if c["key"] in gen_params.MOD_TARGETS:
+                want = gen_params.MOD_TARGET_PAGE[gen_params.MOD_TARGETS.index(c["key"])]
+                if want != t:
+                    raise SystemExit("panel: %s is on page %d, gen_params.MOD_PAGE_PREFIX says %d" % (c["key"], t, want))
+
+
 def main():
+    check_mod_pages()
     if "--qlinks-json" in sys.argv:       # write qlinks.json from the present order (first time, or to reset it)
         json.dump(qlink_map_json(), open(QLINK_FILE, "w"), indent=1)
         print("panel: qlinks.json written")

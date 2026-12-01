@@ -31,6 +31,18 @@
 // reports it like a waveform column. A list (a Surge whole-number parameter: Twist's engines, a filter's subtypes) of
 // which at least kPopListShare of the values are cut pops up for every value, so turning through it doesn't flicker
 // between a pop-over and none. value_fit.inc (tools/panel_art.py) says what MPC cuts.
+// Pick mode (modulation from any page): a source picked in a page's MOD list (mod_pick_src) turns it on (mod_mode).
+// mod_pick_src goes back to option 0 (no cell) at once (changed()), so no cell stays lit and a tap on the same source
+// again is a change MPC sends: picking it again starts over with nothing selected. The skin shows a prompt bar and a
+// plate over every control that can be a modulation target, so a tap reaches the plate, not the control (its value
+// doesn't move), while Q-Links still turn the controls. A plate's tap sets mod_pick to its target's number: the
+// routing from the source is made (or selected), the bar's DEPTH and CLEAR act on it (mod_sel: shown, else dimmed),
+// and mod_pick goes back to 0 after kFlashFrames (the plate lit meanwhile). CLEAR ALL, tapped twice, removes every
+// routing from the source (mod_has: it has one). DONE ends it. The marks mm_<key> (none, modulated, modulated by the
+// picked source, can't be, selected) are worked out when display_rev changes, so the wrapper reports them with the
+// rest. The open list's marks msrc_<n> (wrapper/engine.h mpc_engine_popup() says which page's list is open) are
+// reported by changed() as the list opens and closes. MPC echoes what is reported as a set of the same value:
+// mod_mode, mod_pick 0, mod_pick_src 0 and the marks ignore host writes.
 //
 // FX: Spring Reverb is not built (tools/gen_params.py REMOVED_FX); a patch that uses it loads with that slot off.
 // Output: Surge's stereo out, through RMXXXL's brickwall limiter (-0.3 dBFS), to MPC's int16.
@@ -250,6 +262,29 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   int modNewSrc = ms_lfo1;              // the source a new routing gets
   bool learn = false;
   std::string modMsg;
+  // Pick mode (modulation from any page, see the top of this file): on from a source picked in a page's MOD list until
+  // DONE. picked: a plate was tapped, and modSlot is that routing (DEPTH and CLEAR act on it); before that they act on
+  // nothing. pickShown: the plate lit for kFlashFrames after its tap (mod_pick, 0: none).
+  static constexpr int kTargets = MOD_TARGET_COUNT;
+  static constexpr uint64_t kFlashFrames = 44100 / 4;
+  static constexpr float kNewDepth = 0.25f;
+  bool pickOn = false, picked = false;
+  int pickSrc = ms_lfo1;
+  int pickShown = 0;
+  uint64_t pickUntil = 0;
+  std::string pickMsg;
+  bool clearArmed = false;              // CLEAR ALL tapped once: the next tap removes them
+  int pickPage = 0;                     // the page whose list the source was picked from (CLEAR ALL's "other pages")
+  int listPage = -1;                    // the page whose source list is open (-1: none)
+  bool pickSrcSent = true;              // mod_pick_src's 0 reported since the last pick
+  static constexpr int kSources = MOD_SOURCE_COUNT;
+  static constexpr int kTargetPage[kTargets] = MOD_TARGET_PAGES;
+  unsigned char srcMarks[kSources], srcShown[kSources];   // msrc_<n>: worked out (srcMarkStates()), reported
+  unsigned srcMarksRev = 0;
+  int srcMarksPage = -2;
+  int targetParam[kTargets];            // mod_pick option n's control: kKeys index of MOD_TARGETS[n - 1]
+  unsigned char marks[kTargets];        // mm_<key>: 0 None, 1 Mod, 2 Source, 3 Can't (markStates())
+  unsigned marksRev = 0;                // the display_rev they were worked out for
 
   float outL[BLOCK_SIZE], outR[BLOCK_SIZE];
   int outPos = BLOCK_SIZE;
@@ -387,6 +422,11 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     makeOrders();
     lim.Init();
     for (int i = 0; i < P_COUNT; ++i) trigLast[i] = 0, trigAt[i] = 0;
+    for (int j = 0; j < kTargets; ++j) {
+      targetParam[j] = keyIndex().at(kKeys[P_MM_FIRST + j].key + 3);   // "mm_<key>" -> <key>
+      marks[j] = 0;
+    }
+    memset(srcMarks, 0, sizeof srcMarks), memset(srcShown, 0, sizeof srcShown);
     waveInit();
     link = sxxl_link_open(1);
     sxxl_rx_init(&rx, link);
@@ -658,6 +698,20 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
 
   // mpc_engine_changed: the pop-over first, then the waveform's columns
   int changed(char *key, int len) {
+    if (!pickSrcSent) {                         // a source picked: the list shows no cell lit
+      pickSrcSent = true;
+      return snprintf(key, len, "%s", kKeys[P_MOD_PICK_SRC].key) > 0;
+    }
+    const unsigned char *sm = srcMarkStates();
+    for (int n = 0; n < kSources; ++n)
+      if (sm[n] != srcShown[n]) {
+        srcShown[n] = sm[n];
+        return snprintf(key, len, "%s", kKeys[P_MSRC_FIRST + n].key) > 0;
+      }
+    if (pickShown && frames >= pickUntil) {    // the tapped plate's flash is over
+      pickShown = 0;
+      return snprintf(key, len, "%s", kKeys[P_MOD_PICK].key) > 0;
+    }
     if (popWant && frames >= popUntil) popWant = 0;
     if (popShown != popWant) {
       popShown = popWant;
@@ -855,6 +909,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     }
     modSlot = 0;
     learn = false;
+    picked = clearArmed = false, pickMsg.clear();
     bump();
   }
 
@@ -968,12 +1023,155 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     bump();
   }
 
+  // ---- Pick mode ----
+  // the routing DEPTH and CLEAR act on: in pick mode only the one a plate's tap picked
+  bool modLive(ModSlot &m) { return !(pickOn && !picked) && currentMod(m); }
+
+  void pickStart(int src) {
+    pickSrc = src, pickOn = true, picked = false, learn = false, clearArmed = false;
+    pickPage = listPage >= 0 ? listPage : pickPage;
+    pickMsg.clear();
+    pickUntil = frames;                         // a plate still lit goes out (changed())
+    pickSrcSent = false;                        // the list's cell goes out (changed())
+    bump();
+  }
+
+  // a page's source list opened or closed (mpc_engine_popup): mod_pick_src is page 0's (OSC), mod_pick_src_<t> page t's
+  void popup(const char *key, int open) {
+    if (strncmp(key, "mod_pick_src", 12)) return;
+    listPage = !open ? -1 : key[12] == '_' ? atoi(key + 13) : 0;
+  }
+
+  // the Surge parameters page t's targets show now (the selected oscillator, LFO and FX slot)
+  std::vector<long> pageParams(int t) {
+    std::vector<long> out;
+    for (int j = 0; j < kTargets; ++j)
+      if (kTargetPage[j] == t)
+        if (Parameter *p = resolve(kKeys[targetParam[j]])) out.push_back(p->id);
+    return out;
+  }
+
+  // the open list's mark on each source: 0 no list open or no routing, 1 routings on other pages only, 2 one on this
+  // page at least; + 3 for pick mode's source
+  const unsigned char *srcMarkStates() {
+    if (srcMarksRev == rev && srcMarksPage == listPage) return srcMarks;
+    srcMarksRev = rev, srcMarksPage = listPage;
+    memset(srcMarks, 0, sizeof srcMarks);
+    if (listPage < 0) return srcMarks;
+    auto here = pageParams(listPage);
+    for (auto &m : modSlots()) {
+      if (m.src < 1 || m.src > kSources) continue;
+      bool h = std::find(here.begin(), here.end(), m.ptag) != here.end();
+      unsigned char &s = srcMarks[m.src - 1];
+      s = std::max<unsigned char>(s, h ? 2 : 1);
+    }
+    if (pickOn && pickSrc >= 1 && pickSrc <= kSources) srcMarks[pickSrc - 1] += 3;
+    return srcMarks;
+  }
+
+  // the routings from pick mode's source
+  std::vector<ModSlot> pickRoutings() {
+    std::vector<ModSlot> out;
+    for (auto &m : modSlots())
+      if (m.src == pickSrc) out.push_back(m);
+    return out;
+  }
+
+  // CLEAR ALL: the first tap asks, the second removes every routing from the source (any other action asks again)
+  void clearAll() {
+    auto v = pickRoutings();
+    std::string src = modsource_names[pickSrc];
+    if (v.empty()) {
+      clearArmed = false, pickMsg = "No routings from " + src;
+    } else if (!clearArmed) {
+      auto here = pageParams(pickPage);
+      int away = 0;
+      for (auto &m : v) away += std::find(here.begin(), here.end(), m.ptag) == here.end();
+      clearArmed = true;
+      pickMsg = "Remove all " + std::to_string(v.size()) + " " + src + " routings" +
+                (away ? ", " + std::to_string(away) + " on other pages" : std::string("")) + "? Tap again";
+    } else {
+      for (auto &m : v) synth->clearModulation(m.ptag, (modsources)m.src, m.srcScene, m.index, true);
+      clearArmed = false, picked = false;
+      pickMsg = "Removed " + std::to_string(v.size()) + " " + src + (v.size() == 1 ? " routing" : " routings");
+    }
+    bump();
+  }
+  void disarm() {
+    if (clearArmed) clearArmed = false, pickMsg.clear();
+  }
+  bool pickSelected(ModSlot &m) { return pickOn && picked && currentMod(m) && m.src == pickSrc; }
+
+  // a tap on target n's plate: the routing from the picked source to it, made at kNewDepth unless there is one already
+  // (then it is selected); either way it becomes the one DEPTH and CLEAR act on, and the plate flashes
+  void pickTarget(int n) {
+    clearArmed = false;
+    pickShown = n, pickUntil = frames + kFlashFrames;
+    Parameter *p = resolve(kKeys[targetParam[n - 1]]);
+    if (!p || p->ctrltype == ct_none || !synth->isValidModulation(p->id, (modsources)pickSrc)) {
+      pickMsg = std::string(modsource_names[pickSrc]) + " can't modulate " + (p ? p->get_full_name() : "this");
+      picked = false;
+      bump();
+      return;
+    }
+    auto find = [&]() {
+      auto v = modSlots();
+      for (size_t i = 0; i < v.size(); ++i)
+        if (v[i].ptag == p->id && v[i].src == pickSrc && v[i].index == 0) return (int)i;
+      return -1;
+    };
+    int at = find();
+    if (at < 0) {
+      synth->setModDepth01(p->id, (modsources)pickSrc, scene(), 0, kNewDepth);
+      at = find();
+    }
+    if (at >= 0) modSlot = at;
+    picked = at >= 0;
+    pickMsg.clear();
+    bump();
+  }
+
+  std::string pickPrompt() {
+    if (!pickOn) return "";
+    if (!pickMsg.empty()) return pickMsg;
+    ModSlot m;
+    if (picked && currentMod(m)) return std::string(modsource_names[pickSrc]) + "  >  " + paramName(m.ptag);
+    return std::string(modsource_names[pickSrc]) + ": tap a control";
+  }
+
+  // what each target's mark shows, worked out again when the display changes (rev): the selected oscillator, LFO, FX
+  // slot and scene change which Surge parameter a control is, and a routing made or cleared bumps rev too
+  const unsigned char *markStates() {
+    if (marksRev == rev) return marks;
+    marksRev = rev;
+    auto v = modSlots();
+    ModSlot sel;
+    long selTag = pickSelected(sel) ? sel.ptag : -1;
+    for (int j = 0; j < kTargets; ++j) {
+      Parameter *p = resolve(kKeys[targetParam[j]]);
+      int s = 0;
+      if (!p || p->ctrltype == ct_none) {
+        s = pickOn ? 3 : 0;
+      } else {
+        bool any = false, mine = false;
+        for (auto &m : v)
+          if (m.ptag == p->id) any = true, mine = mine || m.src == pickSrc;
+        if (pickOn && !synth->isValidModulation(p->id, (modsources)pickSrc)) s = 3;
+        else if (p->id == selTag) s = 4;
+        else if (pickOn && mine) s = 2;
+        else if (any) s = 1;
+      }
+      marks[j] = (unsigned char)s;
+    }
+    return marks;
+  }
+
   // ---- triggers ----
   static bool isTrigger(int i) {
     switch (i) {
       case P_WT_PREV: case P_WT_NEXT: case P_WT_CAT_PREV: case P_WT_CAT_NEXT: case P_WT_RESCAN:
       case P_PATCH_PREV: case P_PATCH_NEXT: case P_CAT_PREV: case P_CAT_NEXT: case P_PATCH_LOAD: case P_PATCH_SAVE:
-      case P_PANIC: case P_MOD_LEARN: case P_MOD_CLEAR: case P_WAVE_TAP:
+      case P_PANIC: case P_MOD_LEARN: case P_MOD_CLEAR: case P_MOD_DONE: case P_MOD_CLEAR_ALL: case P_WAVE_TAP:
         return true;
       default:
         return false;
@@ -1005,10 +1203,16 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       case P_MOD_LEARN: learn = !learn; modMsg = learn ? "Touch a control to modulate" : ""; bump(); break;
       case P_MOD_CLEAR: {
         ModSlot m;
-        if (currentMod(m)) synth->clearModulation(m.ptag, (modsources)m.src, m.srcScene, m.index, true);
+        if (pickOn) disarm();
+        if (modLive(m)) {
+          synth->clearModulation(m.ptag, (modsources)m.src, m.srcScene, m.index, true);
+          if (pickOn) picked = false, pickMsg = "Removed: " + paramName(m.ptag);
+        }
         bump();
         break;
       }
+      case P_MOD_CLEAR_ALL: if (pickOn) clearAll(); break;
+      case P_MOD_DONE: pickOn = picked = clearArmed = false, pickMsg.clear(), pickUntil = frames; bump(); break;
       default: break;
     }
   }
@@ -1097,9 +1301,22 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         bump();
         break;
       }
+      case P_MOD_PICK_SRC: {
+        int n = (int)lroundf(v);
+        if (n >= 1 && n <= kSources) pickStart(n);   // a list cell's tap; 0 (its echo going out) does nothing
+        break;
+      }
+      case P_MOD_PICK: {
+        int n = (int)lroundf(v);
+        if (pickOn && n >= 1 && n <= kTargets) pickTarget(n);   // a plate's tap; 0 (its echo going out) does nothing
+        break;
+      }
       case P_MOD_DEPTH: {
         ModSlot m;
-        if (currentMod(m)) synth->setModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index, clampf(v, -1.f, 1.f));
+        if (modLive(m)) {
+          if (pickOn) disarm();
+          synth->setModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index, clampf(v, -1.f, 1.f));
+        }
         break;
       }
       default:
@@ -1238,7 +1455,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       }
       case P_MOD_DEPTH: {
         ModSlot m;
-        float d = currentMod(m) ? synth->getModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index) : 0.f;
+        float d = modLive(m) ? synth->getModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index) : 0.f;
         if (disp) {
           char t[32];
           snprintf(t, sizeof t, "%+.1f %%", d * 100.f);
@@ -1252,6 +1469,15 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         return put(buf, len, currentMod(m) ? paramName(m.ptag) : std::string("(none: LEARN a target)"));
       }
       case P_MOD_INFO: return put(buf, len, modMsg);
+      case P_MOD_PICK_SRC: return disp ? put(buf, len, "-") : snprintf(buf, len, "0");
+      case P_MOD_MODE: return snprintf(buf, len, "%d", pickOn ? 1 : 0);
+      case P_MOD_PICK: return snprintf(buf, len, "%d", pickShown);
+      case P_MOD_BAR: return put(buf, len, pickPrompt());
+      case P_MOD_SEL: {
+        ModSlot m;
+        return snprintf(buf, len, "%d", pickSelected(m) ? 1 : 0);
+      }
+      case P_MOD_HAS: return snprintf(buf, len, "%d", pickOn && !pickRoutings().empty() ? 1 : 0);
       case P_WAVE_INFO: return put(buf, len, waveInfo());
       case P_PATCH: {
         if (disp) {
@@ -1280,6 +1506,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
           if (disp) return snprintf(buf, len, "%d %%", (int)lroundf(m * 100.f));
           return snprintf(buf, len, "%.6f", m);
         }
+        if (i >= P_MM_FIRST && i < P_MM_FIRST + kTargets) return snprintf(buf, len, "%d", markStates()[i - P_MM_FIRST]);
+        if (i >= P_MSRC_FIRST && i < P_MSRC_FIRST + kSources) return snprintf(buf, len, "%d", srcShown[i - P_MSRC_FIRST]);
         if (i >= P_WF_1 && i <= P_WF_128) return snprintf(buf, len, "%d", shownTop[i - P_WF_1]);
         if (i >= P_WB_1 && i <= P_WB_128) return snprintf(buf, len, "%d", shownBot[i - P_WB_1]);
         if (i >= P_MACRO_1_NAME && i <= P_MACRO_8_NAME) {
@@ -1497,4 +1725,10 @@ extern "C" const mpc_engine_t *mpc_engine(void) { return &kEngine; }
 extern "C" int mpc_engine_changed(void *p, char *key, int len) {
   try { return p ? ((Inst *)p)->changed(key, len) : 0; }
   GUARD("engine_changed", return 0)
+}
+
+// a page's MOD source list opened or closed (wrapper/engine.h): its marks follow (changed())
+extern "C" void mpc_engine_popup(void *p, const char *key, int open) {
+  try { if (p) ((Inst *)p)->popup(key, open); }
+  GUARD("engine_popup", return)
 }

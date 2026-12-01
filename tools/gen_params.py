@@ -285,6 +285,46 @@ P += [trigger("wave_tap", "Wave Speed"), readout("wave_info", "Wave Info")]
 POP_KEYS = (["osc_p%d" % (i + 1) for i in range(7)] + ["f1_subtype", "f2_subtype"] +
             ["fx_p%d" % (i + 1) for i in range(12)])
 P += [eng_opts("value_pop", "Value Pop-over", ["Off"] + POP_KEYS)]
+# Modulation from any page (src/engine.cpp, Pick mode): the MOD triangle in a page's corner opens the source list
+# (mod_pick_src, a popup); picking a source turns pick mode on (mod_mode, which the engine sets and reports: it shows the
+# prompt bar and a tap plate over every control that can be a target). The engine puts mod_pick_src back to its option 0
+# (no source, no cell for it in the list) right after a pick, so no cell stays lit and a tap on any cell, the same source
+# again too, is a change MPC sends. A tap on a plate sets mod_pick to that control's number (MOD_TARGETS[n - 1]): the
+# routing from the source to it is made (or, made already, selected), and the bar's DEPTH (mod_depth) and CLEAR
+# (mod_clear) act on it; the engine puts mod_pick back to 0 a moment later (the plate's lit image is the flash). CLEAR ALL
+# (mod_clear_all, tapped twice) removes every routing from the source. DONE (mod_done) ends pick mode. mod_sel: a routing
+# is selected (DEPTH and CLEAR shown, else dimmed); mod_has: the source has a routing (CLEAR ALL shown, else dimmed).
+# mm_<key>: what each target's mark shows (None; Mod: some routing targets it; Source: the picked source does; Can't:
+# the picked source can't modulate it; Selected: the routing DEPTH and CLEAR act on). msrc_<n>: the mark on source n's
+# cell in the open list (Off while no list is open; Other: it has routings, none on this page; Here: one on this page
+# at least; the same three with "Pick": it is pick mode's source). All these the engine sets and reports; they are
+# display only: a host write that isn't a tap is ignored.
+MOD_TARGETS = [p["key"] for p in P if p["bind"][0] == "cont"]
+# the source list's names: Surge's, short enough for its cells; its group headings in panel.py (MOD_LIST_GROUPS)
+MOD_PICK_NAMES = (["Velocity", "Keytrack", "Poly AT", "Channel AT", "Pitch Bend", "Mod Wheel"] +
+                  ["Macro %d" % (i + 1) for i in range(8)] + ["Amp EG", "Filter EG"] +
+                  ["LFO %d" % (i + 1) for i in range(6)] + ["S-LFO %d" % (i + 1) for i in range(6)] +
+                  ["Timbre", "Rel. Velocity", "Random Bi", "Random Uni", "Altern. Bi", "Altern. Uni", "Breath",
+                   "Expression", "Sustain", "Lowest Key", "Highest Key", "Latest Key"])
+assert len(MOD_PICK_NAMES) == len(MOD_SOURCES)
+MARK_STATES = ["None", "Mod", "Source", "Can't", "Selected"]
+SRC_MARK_STATES = ["Off", "Other", "Here", "Pick", "Pick Other", "Pick Here"]
+P += [eng_opts("mod_pick_src", "Mod Pick Source", ["-"] + MOD_PICK_NAMES, 0),
+      eng_opts("mod_mode", "Mod Pick Mode", ["Off", "On"]),
+      eng_opts("mod_pick", "Mod Pick Target", ["None"] + MOD_TARGETS),
+      trigger("mod_done", "Mod Pick Done"),
+      readout("mod_bar", "Mod Pick Prompt")]
+P += [eng_opts("mm_%s" % k, "Mod Mark %s" % next(p["name"] for p in P if p["key"] == k), MARK_STATES)
+      for k in MOD_TARGETS]
+P += [eng_opts("mod_sel", "Mod Pick Selected", ["Off", "On"]),
+      eng_opts("mod_has", "Mod Pick Has Routings", ["Off", "On"]),
+      trigger("mod_clear_all", "Mod Pick Clear All")]
+P += [eng_opts("msrc_%d" % (i + 1), "Mod Source Mark %s" % n, SRC_MARK_STATES) for i, n in enumerate(MOD_PICK_NAMES)]
+# the page each target is on (panel.py checks it against the layout): the source list's "Here" marks
+MOD_PAGE_PREFIX = [("osc_p", 0), ("mix_", 1), ("fm_", 1), ("noise_", 1), ("osc_drift", 1), ("sc_", 1), ("f1_", 2),
+                   ("f2_", 2), ("feedback", 2), ("f_balance", 2), ("highpass", 2), ("ws_", 2), ("aeg_", 3), ("feg_", 3),
+                   ("lfo_", 3), ("send_", 6), ("ret_", 6), ("fx_", 6), ("portamento", 7), ("volume", 7)]
+MOD_TARGET_PAGE = [next(t for pre, t in MOD_PAGE_PREFIX if k.startswith(pre)) for k in MOD_TARGETS]
 
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]
@@ -323,6 +363,11 @@ def main():
         for i, k in enumerate(keys):
             f.write("#define P_%s %d\n" % (k.upper(), i))
         f.write("#define P_COUNT %d\n" % len(keys))
+        f.write("// the modulation targets (MOD_TARGETS, mod_pick's options 1..): their marks mm_<key> are in the same order\n")
+        f.write("#define MOD_TARGET_COUNT %d\n#define P_MM_FIRST P_MM_%s\n" % (len(MOD_TARGETS), MOD_TARGETS[0].upper()))
+        f.write("// the page (panel.py TABS) each target is on, and the source list's marks msrc_<n> (mod_pick_src's options 1..)\n")
+        f.write("#define MOD_TARGET_PAGES {%s}\n" % ", ".join(str(t) for t in MOD_TARGET_PAGE))
+        f.write("#define MOD_SOURCE_COUNT %d\n#define P_MSRC_FIRST P_MSRC_1\n" % len(MOD_PICK_NAMES))
     with Out(os.path.join(ROOT, "src", "param_table.inc")) as f:
         f.write("// GENERATED by tools/gen_params.py -- do not edit. {key, binding, Surge storage-name pattern, option\n"
                 "// count, the Surge value of each option (B_INT), min, max (VST units)}\n")

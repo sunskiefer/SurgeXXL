@@ -1,12 +1,28 @@
 # Changelog
 
 ## Unreleased
+- **Modulation from the OSC page (a prototype), without going to MOD.** An orange triangle in the page's top right
+  corner opens every modulation source, in large cells grouped as MIDI, macros, envelopes, voice LFOs, scene LFOs,
+  random/MPE and CC/keys. A blue dot on a source's cell says it modulates something on this page, a blue ring that it
+  modulates something on other pages only. Picking one puts the page in pick mode: a bar across the top says "Voice
+  LFO 2: tap a control", and every control the source could modulate gets a blue tap plate. A tap makes the routing at
+  25 % (or selects it, if it is there already) and lights the plate for a moment; the selected routing's control keeps
+  a green frame. On the bar's second row, DEPTH sets its depth and polarity and CLEAR removes it; both are dimmed until
+  a routing is selected. CLEAR ALL removes every routing from the source, on every page, after a second tap (the bar
+  first says how many, and how many are on other pages). DONE, on its own at the right, ends pick mode. Pick mode can
+  route several targets in a row, and the source being edited has a green outline in the list; picking the same source
+  again starts over with nothing selected. The plates take the tap, so the control's own value never moves, and the
+  Q-Links still turn the controls. Controls the source can't modulate (an FX parameter from a voice LFO, a slot the
+  oscillator type doesn't use) are dimmed. Every modulated control has a blue dot, also outside pick mode, and the
+  picked source's targets a green one. The engine reports the marks with the rest of the page (`mm_<key>`, one per
+  control showing a continuous Surge parameter on any page, so the other pages can follow; `msrc_<n>`, one per source),
+  and learns which page's list is open from mpc-vst-plugins' new `mpc_engine_popup()`. Not yet tried on a Force.
 - **Double tap a knob or slider to reset it**, to Surge's own default for that parameter (the one Surge's double click
   and a DAW's reset use): a cutoff, a level, an envelope stage, an FX parameter. MPC's value overlay, which a double
   tap opened until now, still opens with Enter; the wavetable, patch and mod routing numbers keep it on
   a double tap too, since a default means nothing there. Built on mpc-vst-plugins' new `"double_tap": "reset"`; the
-  plugin's own controls (step values, loop points, macros, mod depth) go back to theirs (0, 1-16, 0, 0). Not yet tried
-  on a Force. A preference for what a double tap does will come with a preferences page.
+  plugin's own controls (step values, loop points, macros, mod depth) go back to theirs (0, 1-16, 0, 0). Works on a
+  Force (2026-12-01). A preference for what a double tap does will come with a preferences page.
 - **Q-Links use the Force's KNOBS button.** A Q-Link page now holds 16 Q-Links, as MPC's own: knobs 1-8 on the first
   knob bank and 9-16 on the second, which the KNOBS button (or a tap on a control) switches to. Until now every page held
   only 8, so KNOBS had nothing to switch to and every extra 8 needed a tap on the page strip. The order of your Q-Link

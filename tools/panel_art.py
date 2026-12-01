@@ -529,6 +529,229 @@ def find_sub(defn, ctype, name=None):
     return None
 
 
+# ------------------------------------------------------------------------------------------------ pick mode
+# Modulation from a page (panel.mod_corner, src/engine.cpp Pick mode): the MOD triangle (the mod_pick_src popup's field,
+# drawn into the page), its source list laid out anew (MOD_LIST: bigger cells under group headings; option 0, no
+# source, has none) with a mark on each cell (msrc_<n>: a blue ring when the source has routings on other pages, a blue
+# dot when on this one, a green outline on pick mode's source), the bar shown in pick mode, and on every modulation
+# target of the page a mark (mm_<key>: a dot when something modulates it, green when the picked source does, a green
+# frame round the selected routing's control, a veil when it can't) and a tap plate (a button of mod_pick's radio
+# group).
+MOD_GREEN = (0x5c, 0xe0, 0x6a)
+
+
+def mod_list_rects():
+    """(panel rect, [option rects], [(heading rect, title)]) of the source list, page px"""
+    L = panel.MOD_LIST
+    rows = max(n for _, n in panel.MOD_LIST_GROUPS)
+    cols = len(panel.MOD_LIST_GROUPS)
+    pw = 2 * L["pad"] + cols * L["cw"] + (cols - 1) * L["gap"]
+    ph = 2 * L["pad"] + L["head"] + L["vgap"] + rows * (L["rh"] + L["vgap"]) - L["vgap"]
+    opts, heads = [], []
+    for col, (title, n) in enumerate(panel.MOD_LIST_GROUPS):
+        x = L["x"] + L["pad"] + col * (L["cw"] + L["gap"])
+        heads.append(((x, L["y"] + L["pad"], L["cw"], L["head"]), title))
+        for r in range(n):
+            opts.append((x, L["y"] + L["pad"] + L["head"] + L["vgap"] + r * (L["rh"] + L["vgap"]), L["cw"], L["rh"]))
+    assert len(opts) == len(panel.P["mod_pick_src"]["options"]) - 1     # option 0 (no source): no cell
+    assert L["y"] + ph <= panel.H and L["x"] + pw <= panel.W
+    return (L["x"], L["y"], pw, ph), opts, heads
+
+
+def draw_mod_triangle(d, c):
+    """the MOD triangle: an orange right triangle in the box's top right corner with a small dark wave in it"""
+    x, y, w, h = c["x"], c["y"], c["w"], c["h"]
+    d.polygon([((x + 2) * SS, (y + 2) * SS), ((x + w - 2) * SS, (y + 2) * SS), ((x + w - 2) * SS, (y + h - 2) * SS)],
+              fill=ORANGE)
+    cx, cy, a = x + w * 0.66, y + h * 0.30, 7.0
+    pts = [((cx - 11 + i) * SS, (cy - a * math.sin(i / 22 * 2 * math.pi)) * SS) for i in range(23)]
+    d.line(pts, fill=(17, 17, 17), width=3 * SS)
+
+
+def draw_mod_bar(img, c):
+    d = ImageDraw.Draw(img)
+    rows = c.get("rows") or [(c["x"], c["y"], c["w"], c["h"])]
+    for x, y, w, h in rows:                          # each row filled, then the outline round them all
+        d.rectangle((x * SS, y * SS, (x + w) * SS - 1, (y + h) * SS - 1), fill=BG)
+    pts = [(rows[0][0], rows[0][1])]
+    for x, y, w, h in rows:
+        pts += [(x + w, y), (x + w, y + h)]
+    pts.append((rows[-1][0], rows[-1][1] + rows[-1][3]))
+    pts = [(px * SS + (-1 if px > rows[0][0] else 1) * SS, py * SS + (-1 if py > rows[0][1] else 1) * SS)
+           for px, py in pts]
+    d.line(pts + pts[:1], fill=panel.MOD_BLUE, width=3 * SS, joint="curve")
+    if c.get("rule"):
+        rx, ry, rw = c["rule"]
+        d.rectangle((rx * SS, ry * SS, (rx + rw) * SS, (ry + 1) * SS), fill=(0x3a, 0x3a, 0x3a))
+    for tx, ty, tw, ts, size, colour, align in c["texts"]:
+        text_at(d, tx, ty, tw, ts, size, colour, align)
+
+
+DIM_FILL, DIM_INK = (0x2a, 0x2a, 0x2a), (0x6a, 0x6a, 0x6a)
+
+
+def draw_mod_dims(img, c):
+    """the bar's controls that are shown only sometimes, dimmed, under where they appear: a grey knob, grey buttons"""
+    d = ImageDraw.Draw(img)
+    for dim in c.get("dims", []):
+        if dim[0] == "knob":
+            _, cx, cy, ks = dim
+            cell = Image.new("RGBA", (ks * SS, ks * SS), (0, 0, 0, 0))
+            for layer in [svg(art("valley", p), ks * SS, ks * SS) for p in KNOB]:
+                paste(cell, layer, 0, 0)
+            grey = cell.convert("LA").convert("RGBA")
+            grey.putalpha(grey.getchannel("A").point(lambda a: a * 30 // 100))
+            paste(img, grey, (cx - ks / 2) * SS, (cy - ks / 2) * SS)
+        else:
+            _, bx, by, bw, bh, label = dim
+            d.rounded_rectangle((bx * SS, by * SS, (bx + bw) * SS - 1, (by + bh) * SS - 1), radius=3 * SS,
+                                fill=DIM_FILL)
+            d.text(((bx + bw / 2) * SS, (by + bh / 2) * SS), label, font=font(24 * SS), fill=DIM_INK, anchor="mm")
+            log_text("button", label, 24, "center", bx + bw / 2, by + bh / 2, [bx, by, bw, bh])
+
+
+def plate_images(w, h):
+    """a tap plate: a blue tint with a blue rim; lit (the tap's flash) a bright fill"""
+    out = []
+    for fill, rim in (((0x4a, 0xa8, 0xff, 46), panel.MOD_BLUE + (235,)), ((0xc8, 0xe6, 0xff, 170), (255, 255, 255, 255))):
+        img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+        ImageDraw.Draw(img).rounded_rectangle((0, 0, w * SS - 1, h * SS - 1), radius=6 * SS, fill=fill, outline=rim,
+                                              width=3 * SS)
+        out.append(img.resize((w, h), Image.LANCZOS))
+    return out
+
+
+MARK_DOT = 22
+
+
+SEL_OUT = 7     # the selected routing's frame: this far outside the control's box (round the plate's rim)
+
+
+def mark_images(w, h):
+    """per mark state 1..4: (image, x, y) relative to the control's box: a blue dot (modulated), a bigger green dot with
+    a white ring (modulated by the picked source), a dark veil over the whole box (the picked source can't modulate it),
+    the green dot with a green frame round the box (the selected routing: DEPTH and CLEAR act on it)"""
+    def dot(fill, ring, size):
+        img = Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
+        ImageDraw.Draw(img).ellipse((0, 0, size * SS - 1, size * SS - 1), fill=fill + (255,), outline=ring,
+                                    width=3 * SS)
+        return img.resize((size, size), Image.LANCZOS)
+    out = []
+    for fill, ring, size in ((panel.MOD_BLUE, (17, 17, 17), MARK_DOT), (MOD_GREEN, (255, 255, 255), MARK_DOT + 6)):
+        out.append((dot(fill, ring, size), w - size, 0))
+    out.append((Image.new("RGBA", (w, h), (0x12, 0x12, 0x12, 165)), 0, 0))
+    o = SEL_OUT
+    fw, fh = w + 2 * o, h + 2 * o
+    big = Image.new("RGBA", (fw * SS, fh * SS), (0, 0, 0, 0))
+    ImageDraw.Draw(big).rounded_rectangle((SS, SS, (fw - 1) * SS - 1, (fh - 1) * SS - 1), radius=9 * SS,
+                                          outline=MOD_GREEN + (255,), width=5 * SS)
+    sel = big.resize((fw, fh), Image.LANCZOS)
+    g = dot(MOD_GREEN, (255, 255, 255), MARK_DOT + 6)
+    sel.alpha_composite(g, (fw - o - g.size[0], o))
+    out.append((sel, -o, -o))
+    return out
+
+
+def src_mark_images(cw, ch):
+    """the source list's cell marks, per msrc state 1..5, cell-sized: a blue ring (routings on other pages only), a blue
+    dot (one on this page), and the same with a green outline (pick mode's source)"""
+    size = 18
+    out = []
+    for pick in (False, True):
+        for kind in (None, "ring", "dot") if pick else ("ring", "dot"):
+            img = Image.new("RGBA", (cw * SS, ch * SS), (0, 0, 0, 0))
+            d = ImageDraw.Draw(img)
+            if pick:
+                d.rounded_rectangle((0, 0, cw * SS - 1, ch * SS - 1), radius=4 * SS, outline=MOD_GREEN + (255,),
+                                    width=4 * SS)
+            x0, y0 = (cw - size - 5) * SS, 5 * SS
+            box = (x0, y0, x0 + size * SS - 1, y0 + size * SS - 1)
+            if kind == "ring":
+                d.ellipse(box, outline=panel.MOD_BLUE + (255,), width=4 * SS)
+            elif kind == "dot":
+                d.ellipse(box, fill=panel.MOD_BLUE + (255,), outline=(17, 17, 17, 255), width=2 * SS)
+            out.append(img.resize((cw, ch), Image.LANCZOS))
+    return out
+
+
+def shown_when(handles, comp):
+    comp["bounds"]["showWhenDataModelInvalid"] = "Show"
+    comp["bounds"]["additionalInvalidatingHandles"] = handles
+    return comp
+
+
+def placed_comp(dk, name, x, y, w, h, data=None, handles=None):
+    m = [] if data is None else [{"key": "Data", "value": "Parameter %d" % data}]
+    return {"version": 2, "componentData": {"version": 1, "name": name, "type": dk,
+                                            "data": {"version": 1, "handleName": "Data"}},
+            "handle remapping": {"version": 1, "map": m},
+            "bounds": {"version": 2, "acceptsHWFocus": "No", "showWhenDataModelInvalid": "Show",
+                       "whenVisible": "Always", "boundsType": "Absolute", "bounds": bstr(x, y, w, h),
+                       "additionalInvalidatingHandles": handles or []}}
+
+
+def picture_def(sk, dk, img_name, w, h, touch):
+    """a local definition showing one image; touch=False lets a touch through to what is under it"""
+    tmpl = next(dd for k2, dd in sk.defs.items() if k2.startswith("shReadout"))
+    d = sk.add_def(dk, [image_comp(img_name, 0, 0, w, h)], tmpl)
+    d["value"]["actions"] = []
+    d["value"]["ignoreMousePresses"] = not touch
+    return d
+
+
+def mod_parts(sk, t, cs, page_bar):
+    """(marks, plates, bar) components for page t: the marks over the controls always, the plates and the bar only in
+    pick mode"""
+    import gen_params
+    mode = "IndexedEnabling/1/2/Parameter %d" % sk.index["mod_mode"]
+    targets = gen_params.MOD_TARGETS
+    nopts = len(targets) + 1
+    seg = next(dd for k2, dd in sk.defs.items() if k2.startswith("shSeg_"))
+    marks, plates, src_marks = [], [], []
+    nstates = len(gen_params.MARK_STATES)
+    for c in cs:
+        if c["key"] not in targets or c.get("when"):
+            continue
+        x, y, w, h = panel.touch_box(c)
+        mk = "mm_" + c["key"]
+        for state, (img, ox, oy) in enumerate(mark_images(w, h), 1):
+            dk = "sx_%d_%s_%d" % (t, mk, state)
+            picture_def(sk, dk, sk.save(img, dk + ".png"), img.size[0], img.size[1], touch=False)
+            marks.append(placed_comp(dk, "%s mark %d" % (c["key"], state), x + ox, y + oy, img.size[0], img.size[1],
+                                     handles=["IndexedEnabling/%d/%d/Parameter %d" % (state, nstates, sk.index[mk])]))
+        off, on = plate_images(w, h)
+        dk = "sx_%d_plate_%s" % (t, c["key"])
+        comps = copy.deepcopy(seg["value"]["componentsData"])
+        b = comps[0]["componentData"]["data"]
+        b["offImage"] = sk.save(off, "sx_%d_plate_%dx%d_off.png" % (t, w, h))
+        b["onImage"] = sk.save(on, "sx_%d_plate_%dx%d_on.png" % (t, w, h))
+        b["buttonId"], b["numButtonsInGroup"] = targets.index(c["key"]) + 1, nopts
+        sub_bounds(comps[0], 0, 0, w, h)
+        sk.add_def(dk, comps, seg)
+        plates.append(placed_comp(dk, "%s plate" % c["key"], x, y, w, h, data=sk.index["mod_pick"], handles=[mode]))
+    bc = next(c for c in cs if c["kind"] == "modbar")
+    x, y, w, h = bc["x"], bc["y"], bc["w"], bc["h"]
+    bar_img = page_bar.copy()
+    draw_mod_dims(bar_img, bc)
+    bar = []
+    for r, (x, y, w, h) in enumerate(bc.get("rows") or [(x, y, w, h)]):   # a picture per row: touches go nowhere else
+        dk = "sx_%d_modbar_%d" % (t, r)
+        picture_def(sk, dk, sk.save(down(crop(bar_img, (x, y, w, h)), w, h), dk + ".png"), w, h, touch=True)
+        bar.append(placed_comp(dk, "Pick mode bar %d" % (r + 1), x, y, w, h, handles=[mode]))
+    # the open source list's cell marks (over the list: the engine has them Off while no list is open)
+    _, rects, _ = mod_list_rects()
+    cw, ch = rects[0][2], rects[0][3]
+    nsrc = len(gen_params.SRC_MARK_STATES)
+    for state, img in enumerate(src_mark_images(cw, ch), 1):
+        dk = "sx_%d_msrc_%d" % (t, state)
+        picture_def(sk, dk, sk.save(img, dk + ".png"), cw, ch, touch=False)
+        for n, (rx, ry, _, _) in enumerate(rects, 1):
+            src_marks.append(placed_comp(dk, "source %d mark %d" % (n, state), rx, ry, cw, ch,
+                                         handles=["IndexedEnabling/%d/%d/Parameter %d" %
+                                                  (state, nsrc, sk.index["msrc_%d" % n])]))
+    return marks, plates, bar, src_marks
+
+
 # ------------------------------------------------------------------------------------------------ main
 # ---------------------------------------------------------------------------------------------- value pop-overs
 # MPC draws a live text in a JUCE Label: the box less a 5 px border each side; text too wide is narrowed, down to
@@ -647,6 +870,8 @@ def build_page(sk, t):
             draw_slider_slot(page, c)
         elif c["kind"] == "fader":
             draw_fader_box(page, c)
+        elif c["kind"] == "popup" and c.get("tri"):
+            draw_mod_triangle(d, c)
         elif c["kind"] == "popup":
             x, y, w, h = c["x"], c["y"], c["w"], c["h"]
             d.rounded_rectangle((x * SS, y * SS, (x + w) * SS, (y + h) * SS), radius=4 * SS, fill=LCD_FILL,
@@ -664,6 +889,12 @@ def build_page(sk, t):
             text_at(d, c["x"] - 30, c["y"] + bh + 6, bw + 60, c["label"], c["fs"], INK, kind="control name")
         elif c["kind"] == "knob" and c.get("label"):
             text_at(d, c["cx"] - 80, c["cy"] + c["s"] / 2 + 4, 160, c["label"], c["fs"], INK, kind="control name")
+    # the page as pick mode shows it: the bar drawn over it (its controls' pictures are cut from this)
+    page_bar = page
+    for c in cs:
+        if c["kind"] == "modbar":
+            page_bar = page.copy()
+            draw_mod_bar(page_bar, c)
     # placements: key -> (defn key, outer bounds)
     placed = {}
     pics = []          # Image components added to every sub-page: (image, x, y, w, h, handles)
@@ -769,12 +1000,13 @@ def build_page(sk, t):
         k = c["kind"]
         p = panel.P[c["key"]]
         nopts = len(p.get("options", [])) or 2
+        bg_img = page_bar if c.get("when") else page
         if k == "slider":
-            box, frames = slider_frames(page, c)
+            box, frames = slider_frames(bg_img, c)
             vrects[c["key"]] = value_rect(c, box)
             place_film(c, box, frames, len(frames), vrects[c["key"]])
         elif k == "knob":
-            box, frames = knob_frames(page, c, nopts)
+            box, frames = knob_frames(bg_img, c, nopts)
             # MPC cuts a strip into image height / numFrames. 128 square frames with numFrames 127 is the stock
             # layout and draws right; any other count needs numFrames = the count, or each frame lands
             # height/numFrames - size px further down (the 130 px Pitch knob, 94 frames: 1.4 px a step, it crept up)
@@ -841,6 +1073,8 @@ def build_page(sk, t):
                                                   "additionalInvalidatingHandles": []}})
         elif k == "pop":
             on_top += pop_overs(sk, t, c, cs, vrects)
+        elif k == "modbar":
+            pass
         elif k == "readout":
             placed[c["key"]] = ("readout", c)
         elif k == "popup":
@@ -881,6 +1115,10 @@ def build_page(sk, t):
                 pics.append((name, rect[0], rect[1], rect[2], rect[3],
                              ["IndexedEnabling/%d/%d/Parameter %d" % (o, n, pidx)]))
     bg_name = sk.save(down(page, panel.W, panel.H), "sx_bg_%d.png" % t)
+    has_mod = any(c["kind"] == "modbar" for c in cs)
+    marks, plates, bar, src_marks = mod_parts(sk, t, cs, page_bar) if has_mod else ([], [], [], [])
+    bar_hnds = tuple("Parameter %d" % sk.index[k] for k in ("mod_mode", "mod_sel", "mod_has"))
+    lrects = mod_list_rects() if has_mod else None
     # rewrite every sub-page of this page
     for tab_def in sk.tabs_of(t):
         comps = tab_def["value"]["componentsData"]
@@ -894,6 +1132,38 @@ def build_page(sk, t):
             pi = child_param(child)
             key = sk.order[pi] if pi is not None and pi < len(sk.order) else None
             ctype = cd["type"]
+            if cd["type"] == "Image" and cd["name"] == "Mode" and \
+                    any(h.endswith(bar_hnds) for h in child["bounds"]["additionalInvalidatingHandles"]):
+                continue                 # the framework's art for the bar's controls: the bar image has its own
+            if has_mod and ctype.startswith("shPopField_") and any(
+                    m["key"] == "Text" and m["value"] == "Parameter %d" % sk.index["mod_pick_src"]
+                    for m in child["handle remapping"]["map"]):
+                # the MOD triangle: the field's tap toggles the list, its picture is in the background (no text)
+                fdef = copy.deepcopy(sk.defs[ctype])
+                fdef["key"] = "sx_%d_modtri" % t
+                fdef["value"]["componentsData"] = [cc for cc in fdef["value"]["componentsData"]
+                                                   if cc["componentData"]["type"] != "Label"]
+                if fdef["key"] not in sk.defs:
+                    sk.new_defs.append(fdef)
+                    sk.defs[fdef["key"]] = fdef
+                cd["type"] = fdef["key"]
+                out.append(child)
+                continue
+            if has_mod and ctype == "shPopPanel_%d_mod_pick_src" % t:
+                r = lrects[0]
+                child["bounds"]["bounds"] = bstr(*r)
+                sub_bounds(find_sub(sk.defs[ctype], "Image"), 0, 0, r[2], r[3])
+                out.append(child)
+                continue
+            if has_mod and ctype.startswith("shPopOpt_%d_mod_pick_src_" % t):
+                o = int(ctype.rsplit("_", 1)[1])
+                if o == 0:
+                    continue             # no source: no cell (the engine sets it after a pick, so none stays lit)
+                r = lrects[1][o - 1]
+                child["bounds"]["bounds"] = bstr(*r)
+                sub_bounds(find_sub(sk.defs[ctype], "Button"), 0, 0, r[2], r[3])
+                out.append(child)
+                continue
             if key is None or key not in placed:
                 out.append(child)        # popup panels/options, anything we don't restyle
                 continue
@@ -953,7 +1223,19 @@ def build_page(sk, t):
                 out.append(child)
         # the per-option pictures go right after the background, under the controls
         pic_comps = [image_comp(*p) for p in pics] + copy.deepcopy(pics_after)
-        tab_def["value"]["componentsData"] = out[:1] + pic_comps + out[1:] + copy.deepcopy(on_top)
+        # from the bottom: the page, its controls, the marks, the plates, the value pop-overs, pick mode's bar and its
+        # controls, then any open popup list over all of it, and the source list's marks over that
+        def tier(c):
+            ct = c["componentData"]["type"]
+            if ct.startswith(("shPopPanel_", "shPopOpt_")):
+                return 2
+            hs = c["bounds"].get("additionalInvalidatingHandles", [])
+            return 1 if any(h.endswith(bar_hnds) for h in hs) else 0
+        rest = out[1:]
+        tab_def["value"]["componentsData"] = (out[:1] + pic_comps + [c for c in rest if tier(c) == 0] +
+                                              copy.deepcopy(marks + plates + on_top + bar) +
+                                              [c for c in rest if tier(c) == 1] + [c for c in rest if tier(c) == 2] +
+                                              copy.deepcopy(src_marks))
     return len(cs)
 
 
@@ -961,11 +1243,12 @@ _popup_px = {}
 
 
 def popup_px(sk, list_key, tab, pkey, w, h):
-    """one lettering size for a whole popup list: the largest (up to 28 px) at which its widest option fits its button"""
+    """one lettering size for a whole popup list: the largest (up to 28 px, the MOD source list's 34) at which its widest
+    option fits its button"""
     if list_key not in _popup_px:
         f = lambda px: font(px)
         widest = max(panel.P[pkey]["options"], key=lambda o: f(20).getlength(o))
-        px = 28
+        px = 34 if pkey == "mod_pick_src" else 28
         while px > 12 and (f(px).getlength(widest) > w - 12 or px * 0.75 > h - 8):
             px -= 1
         _popup_px[list_key] = px
@@ -998,8 +1281,8 @@ def restyle_popups(sk):
             rest = key[len("shPopOpt_"):]
             tab, rest = rest.split("_", 1)
             pkey, i = rest.rsplit("_", 1)
-            if pkey not in panel.P:
-                continue
+            if pkey not in panel.P or (pkey == "mod_pick_src" and i == "0"):
+                continue             # (the MOD list's option 0 has no cell: build_page leaves it out)
             label = panel.P[pkey]["options"][int(i)]
             btn = find_sub(d, "Button")
             w, h = [int(v) for v in btn["bounds"]["bounds"].split()[2:]]
@@ -1016,6 +1299,18 @@ def restyle_popups(sk):
             w, h = [int(v) for v in img["bounds"]["bounds"].split()[2:]]
             pnl = Image.new("RGB", (w, h), (0x24, 0x24, 0x24))
             ImageDraw.Draw(pnl).rectangle((0, 0, w - 1, h - 1), outline=ORANGE, width=2)
+            if key.endswith("_mod_pick_src"):       # the MOD source list: its group headings
+                (px0, py0, _, _), _, heads = mod_list_rects()
+                big = Image.new("RGB", (w * SS, h * SS))
+                big.paste(pnl.resize((w * SS, h * SS)))
+                hd = ImageDraw.Draw(big)
+                for (hx, hy, hw, hh), title in heads:
+                    hx, hy = hx - px0, hy - py0
+                    hd.text(((hx + hw / 2) * SS, (hy + hh / 2) * SS), title, font=font(26 * SS), fill=INK, anchor="mm")
+                    hd.rectangle((hx * SS, (hy + hh - 3) * SS, (hx + hw) * SS, (hy + hh - 1) * SS), fill=panel.MOD_BLUE)
+                    log_text("header", title, 26, "center", hx + hw / 2, hy + hh / 2, [hx, hy, hw, hh],
+                             page="popup mod_pick_src")
+                pnl = down(big, w, h)
             img["componentData"]["data"]["image"] = sk.save(pnl, "sx_pp_%s.png" % key[len("shPopPanel_"):])
         elif key.startswith("shPopField_"):
             lab = find_sub(d, "Label")

@@ -469,6 +469,7 @@ void testState(void *s, const char *dataDir) {
   for (const KeyDef &k : kKeys) {
     if (k.bind == B_ENGINE && (strstr(k.key, "_prev") || strstr(k.key, "_next") || strstr(k.key, "learn"))) continue;
     if (!strcmp(k.key, "wave_info")) continue;   // the instance's own timing, not part of the sound
+    if (!strcmp(k.key, "mod_pick_src")) continue;   // the last source picked on a page, not part of the sound
     std::string a = get(s, k.key), b = get(t, k.key);
     if (a != b && !(k.bind == B_CONT && fabs(atof(a.c_str()) - atof(b.c_str())) < 1e-4)) {
       ++diff;
@@ -498,6 +499,117 @@ void testMod(void *s) {
   CHECK(a.peak > 1e-3, "modulated patch is silent");
   tap(s, "mod_clear");
   printf("ok   LEARN routes LFO 1 to %s; depth and CLEAR work\n", t.c_str());
+}
+
+// Pick mode (modulation from a page): a source picked in a page's MOD list, then a tap on a control's plate (mod_pick
+// = its target number) makes the routing; DEPTH and CLEAR act on it, the marks follow, DONE ends it. MPC's echoes of
+// what the engine reports (mod_pick_src's value, mod_pick 0) change nothing.
+std::string modCount(void *s) {
+  std::string d = get(s, "mod_slot_display");               // "n / N" or "NEW (N used)"
+  size_t at = d.find_first_of("/(");
+  return at == std::string::npos ? d : d.substr(at + 1);
+}
+// the keys mpc_engine_changed() reports over a few blocks
+std::vector<std::string> reportedKeys(void *s, int blocks) {
+  std::vector<std::string> out;
+  char key[64];
+  for (int b = 0; b < blocks; ++b) {
+    render(s, 128);
+    while (mpc_engine_changed(s, key, sizeof key) > 0) out.push_back(key);
+  }
+  return out;
+}
+bool has(const std::vector<std::string> &v, const char *k) { return std::find(v.begin(), v.end(), k) != v.end(); }
+
+void testPick(void *s) {
+  const int pitch = P_MM_OSC_PITCH - P_MM_FIRST + 1;           // osc_pitch's target number (mod_pick option)
+  const int lfo2 = 18;                                         // Voice LFO 2: Surge's source 18, the list's option 18
+  const std::string lfo2Mark = "msrc_18";
+  CHECK(get(s, "mod_mode") == "0", "pick mode on at start");
+  CHECK(get(s, "mm_osc_pitch") == "0", "pitch marked before any routing: %s", get(s, "mm_osc_pitch").c_str());
+  std::string before = modCount(s);
+  seti(s, "mod_pick", pitch);                                  // a plate's value while pick mode is off: nothing
+  CHECK(modCount(s) == before, "a pick outside pick mode routed: %s", modCount(s).c_str());
+  mpc_engine_popup(s, "mod_pick_src", 1);                      // the OSC page's list opens
+  reportedKeys(s, 2);
+  CHECK(get(s, lfo2Mark.c_str()) == "0", "LFO 2's cell marked with no routing: %s", get(s, lfo2Mark.c_str()).c_str());
+  seti(s, "mod_pick_src", lfo2);
+  mpc_engine_popup(s, "mod_pick_src", 0);                      // ... and closes with the pick
+  CHECK(get(s, "mod_mode") == "1", "pick mode not on after a source pick");
+  auto rep = reportedKeys(s, 2);
+  CHECK(has(rep, "mod_pick_src") && get(s, "mod_pick_src") == "0", "the picked cell stays lit");
+  seti(s, "mod_pick_src", 0);                                  // MPC's echo of that 0: pick mode goes on as it is
+  CHECK(get(s, "mod_mode") == "1", "the 0's echo ended pick mode");
+  CHECK(get(s, "mod_bar").find("tap") != std::string::npos, "prompt: %s", get(s, "mod_bar").c_str());
+  CHECK(atof(get(s, "mod_depth").c_str()) == 0.0, "depth before a tap: %s", get(s, "mod_depth").c_str());
+  CHECK(get(s, "mod_sel") == "0" && get(s, "mod_has") == "0", "DEPTH/CLEAR or CLEAR ALL shown before a routing");
+  seti(s, "mod_pick", pitch);
+  CHECK(get(s, "mod_pick") == std::to_string(pitch), "the tapped plate isn't lit: %s", get(s, "mod_pick").c_str());
+  CHECK(get(s, "mm_osc_pitch") == "4", "pitch mark after the pick (selected): %s", get(s, "mm_osc_pitch").c_str());
+  CHECK(get(s, "mod_sel") == "1" && get(s, "mod_has") == "1", "DEPTH/CLEAR or CLEAR ALL dimmed with a routing");
+  std::string bar = get(s, "mod_bar");
+  CHECK(bar.find("LFO 2") != std::string::npos && bar.find("Pitch") != std::string::npos, "prompt after pick: %s",
+        bar.c_str());
+  CHECK(fabs(atof(get(s, "mod_depth").c_str()) - 0.25) < 1e-3, "new routing's depth %s", get(s, "mod_depth").c_str());
+  setf(s, "mod_depth", -0.6);
+  CHECK(fabs(atof(get(s, "mod_depth").c_str()) + 0.6) < 1e-3, "depth set %s", get(s, "mod_depth").c_str());
+  seti(s, "mod_pick", 0);                                      // the echo of mod_pick going back to 0
+  CHECK(get(s, "mod_bar").find("Pitch") != std::string::npos, "an echo ended the pick: %s", get(s, "mod_bar").c_str());
+  // the flash: mod_pick goes back to 0 and is reported, a quarter of a second later
+  rep = reportedKeys(s, 120);
+  CHECK(has(rep, "mod_pick") && get(s, "mod_pick") == "0", "the plate's flash didn't end");
+  CHECK(get(s, "mm_osc_pitch") == "4", "the selection went with the flash: %s", get(s, "mm_osc_pitch").c_str());
+  int cant = 0;
+  for (int j = 0; j < MOD_TARGET_COUNT; ++j)
+    cant += get(s, kKeys[P_MM_FIRST + j].key) == "3";
+  // the list opened again: LFO 2's cell says pick mode's source, with a routing on this page; on the FX page, elsewhere
+  mpc_engine_popup(s, "mod_pick_src", 1);
+  rep = reportedKeys(s, 2);
+  CHECK(has(rep, lfo2Mark.c_str()) && get(s, lfo2Mark.c_str()) == "5", "LFO 2's cell on OSC: %s",
+        get(s, lfo2Mark.c_str()).c_str());
+  mpc_engine_popup(s, "mod_pick_src", 0);
+  mpc_engine_popup(s, "mod_pick_src_6", 1);
+  reportedKeys(s, 2);
+  CHECK(get(s, lfo2Mark.c_str()) == "4", "LFO 2's cell on FX: %s", get(s, lfo2Mark.c_str()).c_str());
+  mpc_engine_popup(s, "mod_pick_src_6", 0);
+  rep = reportedKeys(s, 2);
+  CHECK(has(rep, lfo2Mark.c_str()) && get(s, lfo2Mark.c_str()) == "0", "LFO 2's cell marked with the list closed");
+  // the same source picked again: nothing selected, the routing still there
+  seti(s, "mod_pick_src", lfo2);
+  CHECK(get(s, "mod_sel") == "0" && get(s, "mm_osc_pitch") == "2", "picking LFO 2 again kept the selection: %s",
+        get(s, "mm_osc_pitch").c_str());
+  tap(s, "mod_done");
+  CHECK(get(s, "mod_mode") == "0" && get(s, "mod_bar").empty(), "DONE didn't end pick mode");
+  CHECK(get(s, "mm_osc_pitch") == "1", "pitch mark outside pick mode: %s", get(s, "mm_osc_pitch").c_str());
+  std::string made = modCount(s);
+  // picked again: the routing is selected (not made twice), its depth as set; CLEAR removes it
+  seti(s, "mod_pick_src", lfo2);
+  seti(s, "mod_pick", pitch);
+  CHECK(modCount(s) == made, "a second pick made another routing: %s -> %s", made.c_str(), modCount(s).c_str());
+  CHECK(fabs(atof(get(s, "mod_depth").c_str()) + 0.6) < 1e-3, "selected routing's depth %s", get(s, "mod_depth").c_str());
+  tap(s, "mod_clear");
+  CHECK(get(s, "mm_osc_pitch") == "0", "pitch mark after CLEAR: %s", get(s, "mm_osc_pitch").c_str());
+  CHECK(get(s, "mod_bar").find("Removed") == 0, "prompt after CLEAR: %s", get(s, "mod_bar").c_str());
+  CHECK(modCount(s) == before, "CLEAR left %s routings (before: %s)", modCount(s).c_str(), before.c_str());
+  CHECK(get(s, "mod_sel") == "0" && get(s, "mod_has") == "0", "DEPTH/CLEAR or CLEAR ALL shown after CLEAR");
+  std::string other = get(s, "mod_slot_display");
+  tap(s, "mod_clear");                                         // nothing picked now: CLEAR does nothing
+  CHECK(get(s, "mod_slot_display") == other, "CLEAR with nothing picked removed a routing");
+  // CLEAR ALL: two routings; the first tap asks, a plate's tap in between asks again, the second tap removes both
+  seti(s, "mod_pick", pitch);
+  seti(s, "mod_pick", P_MM_OSC_P2 - P_MM_FIRST + 1);
+  tap(s, "mod_clear_all");
+  CHECK(get(s, "mod_bar").find("Remove all 2") == 0, "CLEAR ALL's question: %s", get(s, "mod_bar").c_str());
+  seti(s, "mod_pick", pitch);
+  tap(s, "mod_clear_all");
+  CHECK(modCount(s) != before && get(s, "mod_bar").find("Remove all 2") == 0, "CLEAR ALL didn't ask again: %s",
+        get(s, "mod_bar").c_str());
+  tap(s, "mod_clear_all");
+  CHECK(modCount(s) == before && get(s, "mod_bar").find("Removed 2") == 0, "CLEAR ALL: %s routings, %s",
+        modCount(s).c_str(), get(s, "mod_bar").c_str());
+  tap(s, "mod_done");
+  printf("ok   pick mode: LFO 2 -> Pitch made, depth, list marks, selected again, cleared, CLEAR ALL (%d targets can't"
+         " take LFO 2)\n", cant);
 }
 
 // The OSC page's waveform (wf_1..wf_128): blocks as the wrapper runs them, each followed by mpc_engine_changed()
@@ -765,6 +877,7 @@ int main(int argc, char **argv) {
   testPop(s);
   testSave(s);
   testMod(s);
+  testPick(s);
   testState(s, data.c_str());
   testAudioIn(s);
   E->destroy(s);

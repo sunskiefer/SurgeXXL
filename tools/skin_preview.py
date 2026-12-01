@@ -119,7 +119,7 @@ def page_image(tui, tab_key, order, defs, state=None):
                     text_param = int(m["value"].split()[1])
         key = order[param] if param is not None and param < len(order) else ""
         field = None
-        if key.endswith("__open"):          # a popup's field: only its text, the popup's option (the widest)
+        if key.endswith("__open") and not cd["type"].startswith("shPopPanel_"):   # a popup's field: only its text, the popup's option (the widest); an open list's panel as it is
             if text_param is None:
                 continue
             field = order[text_param]

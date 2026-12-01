@@ -4460,6 +4460,1585 @@
     "fx_p12"
    ],
    "default": 0
+  },
+  {
+   "key": "mod_pick_src",
+   "name": "Mod Pick Source",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_mode",
+   "name": "Mod Pick Mode",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_pick",
+   "name": "Mod Pick Target",
+   "options": [
+    "None",
+    "osc_p1",
+    "osc_p2",
+    "osc_p3",
+    "osc_p4",
+    "osc_p5",
+    "osc_p6",
+    "osc_p7",
+    "osc_pitch",
+    "mix_o1",
+    "mix_o2",
+    "mix_o3",
+    "mix_r12",
+    "mix_r23",
+    "mix_noise",
+    "mix_pfg",
+    "fm_depth",
+    "noise_color",
+    "osc_drift",
+    "sc_volume",
+    "sc_pan",
+    "sc_width",
+    "f1_cutoff",
+    "f1_res",
+    "f1_env",
+    "f1_ktrk",
+    "f2_cutoff",
+    "f2_res",
+    "f2_env",
+    "f2_ktrk",
+    "feedback",
+    "f_balance",
+    "highpass",
+    "ws_drive",
+    "aeg_a",
+    "aeg_d",
+    "aeg_s",
+    "aeg_r",
+    "feg_a",
+    "feg_d",
+    "feg_s",
+    "feg_r",
+    "lfo_rate",
+    "lfo_phase",
+    "lfo_amp",
+    "lfo_deform",
+    "lfo_delay",
+    "lfo_attack",
+    "lfo_hold",
+    "lfo_decay",
+    "lfo_sustain",
+    "lfo_release",
+    "fx_p1",
+    "fx_p2",
+    "fx_p3",
+    "fx_p4",
+    "fx_p5",
+    "fx_p6",
+    "fx_p7",
+    "fx_p8",
+    "fx_p9",
+    "fx_p10",
+    "fx_p11",
+    "fx_p12",
+    "send_1",
+    "send_2",
+    "send_3",
+    "send_4",
+    "ret_1",
+    "ret_2",
+    "ret_3",
+    "ret_4",
+    "portamento",
+    "volume"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_done",
+   "name": "Mod Pick Done",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "mod_bar",
+   "name": "Mod Pick Prompt",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "mm_osc_p1",
+   "name": "Mod Mark Osc Param 1",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p2",
+   "name": "Mod Mark Osc Param 2",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p3",
+   "name": "Mod Mark Osc Param 3",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p4",
+   "name": "Mod Mark Osc Param 4",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p5",
+   "name": "Mod Mark Osc Param 5",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p6",
+   "name": "Mod Mark Osc Param 6",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p7",
+   "name": "Mod Mark Osc Param 7",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_pitch",
+   "name": "Mod Mark Osc Pitch",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_o1",
+   "name": "Mod Mark Osc 1 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_o2",
+   "name": "Mod Mark Osc 2 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_o3",
+   "name": "Mod Mark Osc 3 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_r12",
+   "name": "Mod Mark Ring 1x2 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_r23",
+   "name": "Mod Mark Ring 2x3 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_noise",
+   "name": "Mod Mark Noise Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_pfg",
+   "name": "Mod Mark Pre-Filter Gain",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fm_depth",
+   "name": "Mod Mark FM Depth",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_noise_color",
+   "name": "Mod Mark Noise Color",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_drift",
+   "name": "Mod Mark Osc Drift",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_sc_volume",
+   "name": "Mod Mark Scene Volume",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_sc_pan",
+   "name": "Mod Mark Scene Pan",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_sc_width",
+   "name": "Mod Mark Scene Width",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f1_cutoff",
+   "name": "Mod Mark Filter 1 Cutoff",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f1_res",
+   "name": "Mod Mark Filter 1 Resonance",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f1_env",
+   "name": "Mod Mark Filter 1 FEG Amount",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f1_ktrk",
+   "name": "Mod Mark Filter 1 Keytrack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f2_cutoff",
+   "name": "Mod Mark Filter 2 Cutoff",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f2_res",
+   "name": "Mod Mark Filter 2 Resonance",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f2_env",
+   "name": "Mod Mark Filter 2 FEG Amount",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f2_ktrk",
+   "name": "Mod Mark Filter 2 Keytrack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feedback",
+   "name": "Mod Mark Feedback",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f_balance",
+   "name": "Mod Mark Filter Balance",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_highpass",
+   "name": "Mod Mark Highpass",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ws_drive",
+   "name": "Mod Mark Waveshaper Drive",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_aeg_a",
+   "name": "Mod Mark Amp EG Attack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_aeg_d",
+   "name": "Mod Mark Amp EG Decay",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_aeg_s",
+   "name": "Mod Mark Amp EG Sustain",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_aeg_r",
+   "name": "Mod Mark Amp EG Release",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feg_a",
+   "name": "Mod Mark Filter EG Attack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feg_d",
+   "name": "Mod Mark Filter EG Decay",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feg_s",
+   "name": "Mod Mark Filter EG Sustain",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feg_r",
+   "name": "Mod Mark Filter EG Release",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_rate",
+   "name": "Mod Mark LFO Rate",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_phase",
+   "name": "Mod Mark LFO Phase",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_amp",
+   "name": "Mod Mark LFO Amplitude",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_deform",
+   "name": "Mod Mark LFO Deform",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_delay",
+   "name": "Mod Mark LFO EG Delay",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_attack",
+   "name": "Mod Mark LFO EG Attack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_hold",
+   "name": "Mod Mark LFO EG Hold",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_decay",
+   "name": "Mod Mark LFO EG Decay",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_sustain",
+   "name": "Mod Mark LFO EG Sustain",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_release",
+   "name": "Mod Mark LFO EG Release",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p1",
+   "name": "Mod Mark FX Param 1",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p2",
+   "name": "Mod Mark FX Param 2",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p3",
+   "name": "Mod Mark FX Param 3",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p4",
+   "name": "Mod Mark FX Param 4",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p5",
+   "name": "Mod Mark FX Param 5",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p6",
+   "name": "Mod Mark FX Param 6",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p7",
+   "name": "Mod Mark FX Param 7",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p8",
+   "name": "Mod Mark FX Param 8",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p9",
+   "name": "Mod Mark FX Param 9",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p10",
+   "name": "Mod Mark FX Param 10",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p11",
+   "name": "Mod Mark FX Param 11",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p12",
+   "name": "Mod Mark FX Param 12",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_send_1",
+   "name": "Mod Mark Send 1",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_send_2",
+   "name": "Mod Mark Send 2",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_send_3",
+   "name": "Mod Mark Send 3",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_send_4",
+   "name": "Mod Mark Send 4",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ret_1",
+   "name": "Mod Mark Return 1",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ret_2",
+   "name": "Mod Mark Return 2",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ret_3",
+   "name": "Mod Mark Return 3",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ret_4",
+   "name": "Mod Mark Return 4",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_portamento",
+   "name": "Mod Mark Portamento",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_volume",
+   "name": "Mod Mark Volume",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_sel",
+   "name": "Mod Pick Selected",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_has",
+   "name": "Mod Pick Has Routings",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_clear_all",
+   "name": "Mod Pick Clear All",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "msrc_1",
+   "name": "Mod Source Mark Velocity",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_2",
+   "name": "Mod Source Mark Keytrack",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_3",
+   "name": "Mod Source Mark Poly AT",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_4",
+   "name": "Mod Source Mark Channel AT",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_5",
+   "name": "Mod Source Mark Pitch Bend",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_6",
+   "name": "Mod Source Mark Mod Wheel",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_7",
+   "name": "Mod Source Mark Macro 1",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_8",
+   "name": "Mod Source Mark Macro 2",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_9",
+   "name": "Mod Source Mark Macro 3",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_10",
+   "name": "Mod Source Mark Macro 4",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_11",
+   "name": "Mod Source Mark Macro 5",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_12",
+   "name": "Mod Source Mark Macro 6",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_13",
+   "name": "Mod Source Mark Macro 7",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_14",
+   "name": "Mod Source Mark Macro 8",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_15",
+   "name": "Mod Source Mark Amp EG",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_16",
+   "name": "Mod Source Mark Filter EG",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_17",
+   "name": "Mod Source Mark LFO 1",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_18",
+   "name": "Mod Source Mark LFO 2",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_19",
+   "name": "Mod Source Mark LFO 3",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_20",
+   "name": "Mod Source Mark LFO 4",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_21",
+   "name": "Mod Source Mark LFO 5",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_22",
+   "name": "Mod Source Mark LFO 6",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_23",
+   "name": "Mod Source Mark S-LFO 1",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_24",
+   "name": "Mod Source Mark S-LFO 2",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_25",
+   "name": "Mod Source Mark S-LFO 3",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_26",
+   "name": "Mod Source Mark S-LFO 4",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_27",
+   "name": "Mod Source Mark S-LFO 5",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_28",
+   "name": "Mod Source Mark S-LFO 6",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_29",
+   "name": "Mod Source Mark Timbre",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_30",
+   "name": "Mod Source Mark Rel. Velocity",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_31",
+   "name": "Mod Source Mark Random Bi",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_32",
+   "name": "Mod Source Mark Random Uni",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_33",
+   "name": "Mod Source Mark Altern. Bi",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_34",
+   "name": "Mod Source Mark Altern. Uni",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_35",
+   "name": "Mod Source Mark Breath",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_36",
+   "name": "Mod Source Mark Expression",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_37",
+   "name": "Mod Source Mark Sustain",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_38",
+   "name": "Mod Source Mark Lowest Key",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_39",
+   "name": "Mod Source Mark Highest Key",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_40",
+   "name": "Mod Source Mark Latest Key",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
   }
  ]
 }

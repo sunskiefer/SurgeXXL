@@ -476,8 +476,13 @@ def sub_bounds(comp, x, y, w, h):
 # Buttons, the MOD triangle and pick mode's bar never take it, so a tap on CLEAR or DONE leaves the wheel on DEPTH, and
 # a wheel turn never fires a button or picks a source (seen on a Force, 2026-12-02: a push after a triangle tap opened
 # the list again, which the wheel could not step through).
+# The ring is the definition's first subcomponent, under the control: while shown, one on top took every touch, so a
+# focused knob or slider could not be dragged again (a Force, 2026-12-03). A film control's art is opaque (cut from the
+# page), so its ring is FOCUS_MARGIN px bigger than the art all round and shows outside it; an option field's picture
+# is in the page's background, so its ring is the field's box.
 FOCUS_RING = "ff%02x%02x%02x" % ORANGE
 FOCUS_THICK = 3.0
+FOCUS_MARGIN = 4
 
 
 def focus_ring(comp, x, y, w, h):
@@ -1009,13 +1014,14 @@ def build_page(sk, t):
         name = sk.save(strip(frames), "sx_%d_%s.png" % (t, c["key"]))
         x, y, w, h = box
         vr = value
-        ox0, oy0 = min(x, vr[0]) if vr else x, min(y, vr[1]) if vr else y
-        ox1 = max(x + w, vr[0] + vr[2]) if vr else x + w
-        oy1 = max(y + h, vr[1] + vr[3]) if vr else y + h
+        m = FOCUS_MARGIN                           # the ring, under the art, shows around it
+        ox0, oy0 = min(x - m, vr[0]) if vr else x - m, min(y - m, vr[1]) if vr else y - m
+        ox1 = max(x + w + m, vr[0] + vr[2]) if vr else x + w + m
+        oy1 = max(y + h + m, vr[1] + vr[3]) if vr else y + h + m
         tmpl = film_template(c["key"])
         ring = copy.deepcopy(find_sub(tmpl, "Focus"))
-        focus_ring(ring, x - ox0, y - oy0, w, h)
-        comps = []
+        focus_ring(ring, x - m - ox0, y - m - oy0, w + 2 * m, h + 2 * m)
+        comps = [ring]
         film = copy.deepcopy(find_sub(tmpl, "Knob"))
         film["componentData"]["data"]["filmStrip"] = name
         film["componentData"]["data"]["numFrames"] = numframes
@@ -1027,7 +1033,6 @@ def build_page(sk, t):
             just = "centredLeft" if c.get("value_side") == "right" else "horizontallyCentred verticallyCentred"
             comps.append(label_comp("Value", vr[0] - ox0, vr[1] - oy0, vr[2], vr[3], colour, c.get("value_size", 17),
                                     just))
-        comps.append(ring)                         # over the art (which is opaque: it is cut from the page)
         key = "sx_%d_%s" % (t, c["key"])
         sk.add_def(key, comps, tmpl)
         placed[c["key"]] = (key, (ox0, oy0, ox1 - ox0, oy1 - oy0))
@@ -1395,8 +1400,6 @@ def restyle_popups(sk):
             foc = find_sub(d, "Focus")
             if foc:
                 focus_ring(foc, *[int(v) for v in foc["bounds"]["bounds"].split()])
-                d["value"]["componentsData"].remove(foc)
-                d["value"]["componentsData"].append(foc)     # over the field's picture
     return n
 
 

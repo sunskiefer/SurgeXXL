@@ -30,7 +30,8 @@
   focus to a control, which the data wheel then turns, but the skin's focus ring was transparent (the framework's spans
   the whole slot, NOTES), and every button took the focus too: on a Force (2026-12-02) a push of the wheel after a tap
   on the MOD triangle opened the list again, which the wheel can't step through. Now an orange ring around the
-  control's own art shows the focus, and buttons, the MOD triangle and the pick mode bar's buttons never take it, so a
+  control's own art shows the focus (under the control, just outside its art: on top, it took the touches, and a
+  focused knob could not be dragged again, a Force, 2026-12-03), and buttons, the MOD triangle and the pick mode bar's buttons never take it, so a
   tap on CLEAR or DONE leaves the wheel on DEPTH and a wheel turn never fires a button (`tools/panel_art.py`
   `FOCUS_RING`).
 - **The Force's UNDO takes back pick mode's taps and a double-tap reset.** MPC's UNDO puts back what a tap or a Q-Link

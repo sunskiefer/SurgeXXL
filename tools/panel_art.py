@@ -571,7 +571,7 @@ def mod_list_rects():
         heads.append(((x, L["y"] + L["pad"], L["cw"], L["head"]), title))
         for r in range(n):
             opts.append((x, L["y"] + L["pad"] + L["head"] + L["vgap"] + r * (L["rh"] + L["vgap"]), L["cw"], L["rh"]))
-    assert len(opts) == len(panel.P["mod_pick_src"]["options"]) - 1     # option 0 (no source): no cell
+    assert len(opts) == len(panel.P["mod_pick_src"]["options"]) - 2     # option 0 (no source), the last (Rest): no cell
     assert L["y"] + ph <= panel.H and L["x"] + pw <= panel.W
     return (L["x"], L["y"], pw, ph), opts, heads
 
@@ -1216,8 +1216,8 @@ def build_page(sk, t):
                 continue
             if has_mod and ctype.startswith("shPopOpt_%d_%s_" % (t, gen_params.mod_list_key(t))):
                 o = int(ctype.rsplit("_", 1)[1])
-                if o == 0:
-                    continue             # no source: no cell (the engine sets it after a pick, so none stays lit)
+                if o == 0 or o == len(panel.P[gen_params.mod_list_key(t)]["options"]) - 1:
+                    continue             # no source, Rest: no cell (the engine sets one after a pick: none lit)
                 r = lrects[1][o - 1]
                 child["bounds"]["bounds"] = bstr(*r)
                 sub_bounds(find_sub(sk.defs[ctype], "Button"), 0, 0, r[2], r[3])
@@ -1242,6 +1242,13 @@ def build_page(sk, t):
                     continue
                 tdef = copy.deepcopy(sk.defs[ctype])
                 tdef["key"] = "sx_%d_%s_btn" % (t, key)
+                if panel.P[key].get("type") == "trigger" and not panel.P[key].get("momentary"):
+                    # pick mode's buttons (gen_params.pick_trigger): the Button alone sets 1, once per tap, as a plate
+                    # does. The framework's Toggle Switch action set it a second time (two "mod_done = 1" a fifth of a
+                    # second apart, a Force, 2026-12-02), which MPC's UNDO history would take as two steps.
+                    tdef["value"]["actions"] = [{"version": 2, "onAction": "Mouse Down", "handler": "Q-Link",
+                                                 "handleName": "Data", "additionalData": "",
+                                                 "handle remapping": {"version": 1, "map": []}}]
                 btn = find_sub(tdef, "Button")
                 btn["componentData"]["data"]["offImage"], btn["componentData"]["data"]["onImage"] = pl[1]
                 x, y, w, h = pl[2]
@@ -1347,8 +1354,9 @@ def restyle_popups(sk):
             rest = key[len("shPopOpt_"):]
             tab, rest = rest.split("_", 1)
             pkey, i = rest.rsplit("_", 1)
-            if pkey not in panel.P or (pkey in gen_params.MOD_LIST_KEYS and i == "0"):
-                continue             # (the MOD list's option 0 has no cell: build_page leaves it out)
+            if pkey not in panel.P or (pkey in gen_params.MOD_LIST_KEYS and
+                                       int(i) in (0, len(panel.P[pkey]["options"]) - 1)):
+                continue             # (the MOD list's option 0 and Rest have no cell: build_page leaves them out)
             label = panel.P[pkey]["options"][int(i)]
             btn = find_sub(d, "Button")
             w, h = [int(v) for v in btn["bounds"]["bounds"].split()[2:]]

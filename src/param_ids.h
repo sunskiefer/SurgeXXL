@@ -586,6 +586,8 @@
 #define MOD_TARGET_PAGES {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7}
 #define MOD_SOURCE_COUNT 40
 #define P_MSRC_FIRST P_MSRC_1
+// pick mode's second rest (UNDO_REST): a trigger's; a list's and mod_pick's is their last option, "Rest"
+#define UNDO_REST 0.25f
 // the sources' short names (the list's), for the bar's prompt
 #define MOD_SOURCE_NAMES {"Velocity", "Keytrack", "Poly AT", "Channel AT", "Pitch Bend", "Mod Wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Amp EG", "Filter EG", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "LFO 5", "LFO 6", "S-LFO 1", "S-LFO 2", "S-LFO 3", "S-LFO 4", "S-LFO 5", "S-LFO 6", "Timbre", "Rel. Velocity", "Random Bi", "Random Uni", "Altern. Bi", "Altern. Uni", "Breath", "Expression", "Sustain", "Lowest Key", "Highest Key", "Latest Key"}
 // per page (panel.py TABS): its source list parameter (-1: no MOD triangle) and its name

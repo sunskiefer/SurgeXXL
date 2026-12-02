@@ -469,7 +469,10 @@ void testState(void *s, const char *dataDir) {
   for (const KeyDef &k : kKeys) {
     if (k.bind == B_ENGINE && (strstr(k.key, "_prev") || strstr(k.key, "_next") || strstr(k.key, "learn"))) continue;
     if (!strcmp(k.key, "wave_info")) continue;   // the instance's own timing, not part of the sound
-    if (!strcmp(k.key, "mod_pick_src")) continue;   // the last source picked on a page, not part of the sound
+    // pick mode's taps rest where the instance's last tap left them (MPC's UNDO needs it), not part of the sound
+    if (!strncmp(k.key, "mod_pick", 8) || !strncmp(k.key, "mod_clear", 9) || !strcmp(k.key, "mod_done") ||
+        !strcmp(k.key, "mod_ask_cancel"))
+      continue;
     std::string a = get(s, k.key), b = get(t, k.key);
     if (a != b && !(k.bind == B_CONT && fabs(atof(a.c_str()) - atof(b.c_str())) < 1e-4)) {
       ++diff;
@@ -497,7 +500,8 @@ void testMod(void *s) {
   render(s, 22050, &a);
   note(s, 60, 0);
   CHECK(a.peak > 1e-3, "modulated patch is silent");
-  tap(s, "mod_clear");
+  set(s, "mod_clear", "1");                  // (pick mode's CLEAR too: MPC sends 1 once, the engine reports its rest)
+  render(s, 128 * 130);
   printf("ok   LEARN routes LFO 1 to %s; depth and CLEAR work\n", t.c_str());
 }
 
@@ -521,6 +525,40 @@ std::vector<std::string> reportedKeys(void *s, int blocks) {
 }
 bool has(const std::vector<std::string> &v, const char *k) { return std::find(v.begin(), v.end(), k) != v.end(); }
 
+// MPC's UNDO history as a Force keeps it (2026-12-02): a tap's set is a step (the value MPC read before it, the value
+// set); UNDO sets the value from before, but sends nothing if the parameter reads that now; REDO sets the tap's value.
+// What the plugin reports itself is no step. A pick mode button sends 1 once per tap (as a plate its option).
+struct MpcStep { std::string key, before, after; };
+std::vector<MpcStep> mpcUndo, mpcRedo;
+void mpcSet(void *s, const char *k, const std::string &v) {
+  mpcUndo.push_back({k, get(s, k), v});
+  mpcRedo.clear();
+  set(s, k, v.c_str());
+}
+void mpcSeti(void *s, const char *k, int v) { mpcSet(s, k, std::to_string(v)); }
+void ptap(void *s, const char *k) {             // a pick mode button: 1, then long enough for the next tap to count
+                                                // (the wrapper asks what changed after every block, as reportedKeys)
+  mpcSet(s, k, "1");
+  reportedKeys(s, 130);
+}
+bool mpcUndoPress(void *s) {                    // false: MPC sent nothing
+  if (mpcUndo.empty()) return false;
+  MpcStep st = mpcUndo.back();
+  mpcUndo.pop_back(), mpcRedo.push_back(st);
+  if (get(s, st.key.c_str()) == st.before) return false;
+  set(s, st.key.c_str(), st.before.c_str());
+  return true;
+}
+bool mpcRedoPress(void *s) {
+  if (mpcRedo.empty()) return false;
+  MpcStep st = mpcRedo.back();
+  mpcRedo.pop_back(), mpcUndo.push_back(st);
+  if (get(s, st.key.c_str()) == st.after) return false;
+  set(s, st.key.c_str(), st.after.c_str());
+  return true;
+}
+void echo(void *s, const char *k) { set(s, k, get(s, k).c_str()); }   // MPC's echo of a value the plugin reported
+
 void testPick(void *s) {
   const int pitch = P_MM_OSC_PITCH - P_MM_FIRST + 1;           // osc_pitch's target number (mod_pick option)
   const int lfo2 = 18;                                         // Voice LFO 2: Surge's source 18, the list's option 18
@@ -528,22 +566,25 @@ void testPick(void *s) {
   CHECK(get(s, "mod_mode") == "0", "pick mode on at start");
   CHECK(get(s, "mm_osc_pitch") == "0", "pitch marked before any routing: %s", get(s, "mm_osc_pitch").c_str());
   std::string before = modCount(s);
-  seti(s, "mod_pick", pitch);                                  // a plate's value while pick mode is off: nothing
+  mpcSeti(s, "mod_pick", pitch);                               // a plate's value while pick mode is off: nothing
+  reportedKeys(s, 130);
   CHECK(modCount(s) == before, "a pick outside pick mode routed: %s", modCount(s).c_str());
   mpc_engine_popup(s, "mod_pick_src", 1);                      // the OSC page's list opens
   reportedKeys(s, 2);
   CHECK(get(s, lfo2Mark.c_str()) == "0", "LFO 2's cell marked with no routing: %s", get(s, lfo2Mark.c_str()).c_str());
-  seti(s, "mod_pick_src", lfo2);
+  mpcSeti(s, "mod_pick_src", lfo2);
   mpc_engine_popup(s, "mod_pick_src", 0);                      // ... and closes with the pick
   CHECK(get(s, "mod_mode") == "1", "pick mode not on after a source pick");
   auto rep = reportedKeys(s, 2);
-  CHECK(has(rep, "mod_pick_src") && get(s, "mod_pick_src") == "0", "the picked cell stays lit");
-  seti(s, "mod_pick_src", 0);                                  // MPC's echo of that 0: pick mode goes on as it is
-  CHECK(get(s, "mod_mode") == "1", "the 0's echo ended pick mode");
+  std::string rest = get(s, "mod_pick_src");                  // at a rest: no cell lit, and not what it was (0)
+  CHECK(has(rep, "mod_pick_src") && rest != "0" && rest != std::to_string(lfo2), "the picked cell stays lit: %s",
+        rest.c_str());
+  echo(s, "mod_pick_src");                                     // MPC's echo of that: pick mode goes on as it is
+  CHECK(get(s, "mod_mode") == "1", "the rest's echo ended pick mode");
   CHECK(get(s, "mod_bar").find("tap") != std::string::npos, "prompt: %s", get(s, "mod_bar").c_str());
   CHECK(atof(get(s, "mod_depth").c_str()) == 0.0, "depth before a tap: %s", get(s, "mod_depth").c_str());
   CHECK(get(s, "mod_sel") == "0" && get(s, "mod_has") == "0", "DEPTH/CLEAR or CLEAR ALL shown before a routing");
-  seti(s, "mod_pick", pitch);
+  mpcSeti(s, "mod_pick", pitch);
   CHECK(get(s, "mod_pick") == std::to_string(pitch), "the tapped plate isn't lit: %s", get(s, "mod_pick").c_str());
   CHECK(get(s, "mm_osc_pitch") == "4", "pitch mark after the pick (selected): %s", get(s, "mm_osc_pitch").c_str());
   CHECK(get(s, "mod_sel") == "1" && get(s, "mod_has") == "1", "DEPTH/CLEAR or CLEAR ALL dimmed with a routing");
@@ -556,11 +597,14 @@ void testPick(void *s) {
   CHECK(get(s, "mod_depth_display") == "+0.0 %", "DEPTH 0 shows %s", get(s, "mod_depth_display").c_str());
   setf(s, "mod_depth", -0.6);
   CHECK(fabs(atof(get(s, "mod_depth").c_str()) + 0.6) < 1e-3, "depth set %s", get(s, "mod_depth").c_str());
-  seti(s, "mod_pick", 0);                                      // the echo of mod_pick going back to 0
+  echo(s, "mod_pick");                                         // MPC's echo of the lit plate
   CHECK(get(s, "mod_bar").find("Pitch") != std::string::npos, "an echo ended the pick: %s", get(s, "mod_bar").c_str());
-  // the flash: mod_pick goes back to 0 and is reported, a quarter of a second later
+  // the flash: mod_pick goes back to a rest (no plate lit: not a target) and is reported, a quarter of a second later
   rep = reportedKeys(s, 120);
-  CHECK(has(rep, "mod_pick") && get(s, "mod_pick") == "0", "the plate's flash didn't end");
+  int plate = atoi(get(s, "mod_pick").c_str());
+  CHECK(has(rep, "mod_pick") && (plate == 0 || plate > MOD_TARGET_COUNT), "the plate's flash didn't end: %d", plate);
+  echo(s, "mod_pick");
+  CHECK(get(s, "mod_sel") == "1", "the rest's echo undid the tap");
   CHECK(get(s, "mm_osc_pitch") == "4", "the selection went with the flash: %s", get(s, "mm_osc_pitch").c_str());
   int cant = 0;
   for (int j = 0; j < MOD_TARGET_COUNT; ++j)
@@ -578,99 +622,105 @@ void testPick(void *s) {
   rep = reportedKeys(s, 2);
   CHECK(has(rep, lfo2Mark.c_str()) && get(s, lfo2Mark.c_str()) == "0", "LFO 2's cell marked with the list closed");
   // the same source picked again: nothing selected, the routing still there
-  seti(s, "mod_pick_src", lfo2);
+  mpcSeti(s, "mod_pick_src", lfo2);
   CHECK(get(s, "mod_sel") == "0" && get(s, "mm_osc_pitch") == "2", "picking LFO 2 again kept the selection: %s",
         get(s, "mm_osc_pitch").c_str());
-  tap(s, "mod_done");
+  ptap(s, "mod_done");
   CHECK(get(s, "mod_mode") == "0" && get(s, "mod_bar").empty(), "DONE didn't end pick mode");
   CHECK(get(s, "mm_osc_pitch") == "1", "pitch mark outside pick mode: %s", get(s, "mm_osc_pitch").c_str());
   std::string made = modCount(s);
   // picked again: the routing is selected (not made twice), its depth as set; CLEAR removes it
-  seti(s, "mod_pick_src", lfo2);
-  seti(s, "mod_pick", pitch);
+  mpcSeti(s, "mod_pick_src", lfo2);
+  mpcSeti(s, "mod_pick", pitch);
   CHECK(modCount(s) == made, "a second pick made another routing: %s -> %s", made.c_str(), modCount(s).c_str());
   CHECK(fabs(atof(get(s, "mod_depth").c_str()) + 0.6) < 1e-3, "selected routing's depth %s", get(s, "mod_depth").c_str());
-  tap(s, "mod_clear");
+  ptap(s, "mod_clear");
   CHECK(get(s, "mm_osc_pitch") == "0", "pitch mark after CLEAR: %s", get(s, "mm_osc_pitch").c_str());
   CHECK(get(s, "mod_bar").find("Removed") == 0, "prompt after CLEAR: %s", get(s, "mod_bar").c_str());
   CHECK(modCount(s) == before, "CLEAR left %s routings (before: %s)", modCount(s).c_str(), before.c_str());
   CHECK(get(s, "mod_sel") == "0" && get(s, "mod_has") == "0", "DEPTH/CLEAR or CLEAR ALL shown after CLEAR");
   std::string other = get(s, "mod_slot_display");
-  tap(s, "mod_clear");                                         // nothing picked now: CLEAR does nothing
+  ptap(s, "mod_clear");                                         // nothing picked now: CLEAR does nothing
   CHECK(get(s, "mod_slot_display") == other, "CLEAR with nothing picked removed a routing");
   // CL.ALL: two routings on this page (OSC) and one on FILTER; it asks, CANCEL leaves them, THIS PAGE removes the two,
   // ALL PAGES the last one
-  seti(s, "mod_pick", P_MM_F1_CUTOFF - P_MM_FIRST + 1);       // (on FILTER, then back on OSC: THIS PAGE is OSC)
-  seti(s, "mod_pick", pitch);
-  seti(s, "mod_pick", P_MM_OSC_P2 - P_MM_FIRST + 1);
+  mpcUndo.clear();                                             // MPC's history from here on (UNDO below)
+  // (a tap within a plate's flash, a quarter of a second, would have the lit plate as MPC's value before it, and its
+  // UNDO would be a tap on that plate: taps here are as far apart as fingers make them)
+  for (int n : {P_MM_F1_CUTOFF - P_MM_FIRST + 1, pitch, P_MM_OSC_P2 - P_MM_FIRST + 1}) {   // (on FILTER, then back on
+    mpcSeti(s, "mod_pick", n);                                                            // OSC: THIS PAGE is OSC)
+    reportedKeys(s, 130);
+  }
   std::string three = modCount(s);
-  tap(s, "mod_clear_all");
+  ptap(s, "mod_clear_all");
   CHECK(get(s, "mod_ask") == "1" && get(s, "mod_bar").find("2 on OSC, 3 in all") != std::string::npos,
         "CL.ALL's question: %s", get(s, "mod_bar").c_str());
-  tap(s, "mod_ask_cancel");
+  ptap(s, "mod_ask_cancel");
   CHECK(get(s, "mod_ask") == "0" && modCount(s) == three, "CANCEL: ask %s, %s routings", get(s, "mod_ask").c_str(),
         modCount(s).c_str());
-  tap(s, "mod_clear_here");                                    // not asked: nothing
+  ptap(s, "mod_clear_here");                                    // not asked: nothing
   CHECK(modCount(s) == three, "THIS PAGE unasked removed routings");
-  tap(s, "mod_clear_all");
-  tap(s, "mod_clear_here");
+  ptap(s, "mod_clear_all");
+  ptap(s, "mod_clear_here");
   CHECK(get(s, "mod_bar").find("Removed 2") == 0 && get(s, "mod_ask") == "0", "THIS PAGE: %s",
         get(s, "mod_bar").c_str());
   CHECK(get(s, "mm_f1_cutoff") == "2" && get(s, "mod_has") == "1", "THIS PAGE took FILTER's routing too");
-  tap(s, "mod_clear_all");
-  tap(s, "mod_clear_every");
+  ptap(s, "mod_clear_all");
+  ptap(s, "mod_clear_every");
   CHECK(modCount(s) == before && get(s, "mod_bar").find("Removed 1") == 0, "ALL PAGES: %s routings, %s",
         modCount(s).c_str(), get(s, "mod_bar").c_str());
-  // MPC's UNDO: a tap's parameter set back to 0, later than its echo; REDO: the tap's value again
-  auto later = [&]() { render(s, 128 * 400); };                // past the echo window (a plate's: its flash + 0.75 s)
-  later();
-  seti(s, "mod_clear_every", 0);
+  // MPC's UNDO, step by step back through the history above; REDO
+  CHECK(mpcUndoPress(s), "UNDO of ALL PAGES sent nothing (it rests where it was before the tap)");
   CHECK(modCount(s) != before, "UNDO of ALL PAGES left %s routings", modCount(s).c_str());
   CHECK(get(s, "mm_f1_cutoff") == "2" && get(s, "mod_ask") == "1" && get(s, "mod_bar").find("Clear LFO 2?") == 0,
         "UNDO of ALL PAGES: mark %s, ask %s, %s", get(s, "mm_f1_cutoff").c_str(), get(s, "mod_ask").c_str(),
         get(s, "mod_bar").c_str());
-  later();
-  seti(s, "mod_done", 0);                                      // not the last step's parameter: nothing
-  CHECK(get(s, "mod_ask") == "1", "an UNDO of another tap took a step back");
-  seti(s, "mod_clear_all", 0);
-  CHECK(get(s, "mod_ask") == "0", "UNDO of CL.ALL left the question up");
-  seti(s, "mod_clear_here", 0);
+  echo(s, "mod_clear_every");                                  // the echo of UNDO's value: nothing more
+  CHECK(get(s, "mod_ask") == "1", "an echo of UNDO took another step back");
+  CHECK(mpcUndoPress(s) && get(s, "mod_ask") == "0", "UNDO of CL.ALL left the question up");
+  CHECK(mpcUndoPress(s), "UNDO of THIS PAGE sent nothing");
   CHECK(modCount(s) == three && get(s, "mm_osc_p2") == "4", "UNDO of THIS PAGE: %s routings (want %s), osc_p2 %s",
         modCount(s).c_str(), three.c_str(), get(s, "mm_osc_p2").c_str());
-  seti(s, "mod_clear_here", 1);                                // REDO
+  CHECK(mpcRedoPress(s), "REDO of THIS PAGE sent nothing");
   CHECK(get(s, "mm_osc_p2") == "0" && get(s, "mm_f1_cutoff") == "2", "REDO of THIS PAGE: osc_p2 %s, f1_cutoff %s",
         get(s, "mm_osc_p2").c_str(), get(s, "mm_f1_cutoff").c_str());
-  later();
-  seti(s, "mod_clear_here", 0);                                // and UNDO again
-  // a plate's tap that made a routing: UNDO takes it away
-  std::string undone = modCount(s);
-  later();
-  seti(s, "mod_pick", P_MM_OSC_P3 - P_MM_FIRST + 1);
-  CHECK(get(s, "mm_osc_p3") == "4", "osc_p3 not selected after its tap: %s", get(s, "mm_osc_p3").c_str());
-  seti(s, "mod_pick", 0);                                      // the echo: nothing
-  CHECK(get(s, "mm_osc_p3") == "4", "the plate's echo undid its tap");
-  later();
-  seti(s, "mod_pick", 0);
-  CHECK(modCount(s) == undone && get(s, "mm_osc_p3") == "0", "UNDO of a plate's tap: %s routings (want %s), mark %s",
-        modCount(s).c_str(), undone.c_str(), get(s, "mm_osc_p3").c_str());
-  tap(s, "mod_done");
-  later();
-  seti(s, "mod_done", 0);                                      // UNDO of DONE: pick mode back as it was
-  CHECK(get(s, "mod_mode") == "1", "UNDO of DONE left pick mode off");
-  tap(s, "mod_done");
+  CHECK(mpcUndoPress(s) && modCount(s) == three, "UNDO again after REDO: %s routings", modCount(s).c_str());
+  for (int k = 0; k < 4; ++k) CHECK(mpcUndoPress(s), "UNDO %d of CL.ALL, THIS PAGE unasked, CANCEL, CL.ALL", k + 1);
+  CHECK(get(s, "mod_ask") == "0" && modCount(s) == three, "UNDO back to before CL.ALL: ask %s, %s routings",
+        get(s, "mod_ask").c_str(), modCount(s).c_str());
+  reportedKeys(s, 130);
+  // the three plate taps that made them, back one by one: each UNDO arrives, as each rests elsewhere than before
+  for (int k = 3; k > 0; --k) {
+    CHECK(mpcUndoPress(s), "UNDO of plate tap %d sent nothing", k);
+    reportedKeys(s, 130);
+  }
+  CHECK(modCount(s) == before, "UNDO of the three plate taps left %s routings (want %s)", modCount(s).c_str(),
+        before.c_str());
+  CHECK(mpcRedoPress(s) && get(s, "mm_f1_cutoff") == "4", "REDO of a plate tap: f1_cutoff %s",
+        get(s, "mm_f1_cutoff").c_str());
+  reportedKeys(s, 130);
+  ptap(s, "mod_done");
+  CHECK(get(s, "mod_mode") == "0", "DONE");
+  CHECK(mpcUndoPress(s) && get(s, "mod_mode") == "1", "UNDO of DONE left pick mode off");
+  ptap(s, "mod_done");
+  CHECK(mpcUndoPress(s) && mpcUndoPress(s) && modCount(s) == before, "UNDO of DONE and of the plate: %s routings",
+        modCount(s).c_str());
+  ptap(s, "mod_done");
   // another page's list: its own parameter (FILTER's), the page in CL.ALL's question
   mpc_engine_popup(s, "mod_pick_src_2", 1);
-  seti(s, "mod_pick_src_2", lfo2);
+  mpcSeti(s, "mod_pick_src_2", lfo2);
   mpc_engine_popup(s, "mod_pick_src_2", 0);
   rep = reportedKeys(s, 2);
-  CHECK(get(s, "mod_mode") == "1" && has(rep, "mod_pick_src_2") && get(s, "mod_pick_src_2") == "0",
+  CHECK(get(s, "mod_mode") == "1" && has(rep, "mod_pick_src_2") && get(s, "mod_pick_src_2") != std::to_string(lfo2),
         "a pick from FILTER's list: mode %s", get(s, "mod_mode").c_str());
-  tap(s, "mod_clear_all");
+  mpcSeti(s, "mod_pick", P_MM_F1_CUTOFF - P_MM_FIRST + 1);
+  reportedKeys(s, 130);
+  ptap(s, "mod_clear_all");
   CHECK(get(s, "mod_bar").find(" on FILTER, ") != std::string::npos, "CL.ALL's question on FILTER: %s",
         get(s, "mod_bar").c_str());
-  tap(s, "mod_ask_cancel");
-  for (int k = 0; k < 2; ++k) tap(s, "mod_clear_all"), tap(s, "mod_clear_every");   // leave no routing behind
-  tap(s, "mod_done");
+  ptap(s, "mod_ask_cancel");
+  for (int k = 0; k < 2; ++k) ptap(s, "mod_clear_all"), ptap(s, "mod_clear_every");   // leave no routing behind
+  ptap(s, "mod_done");
   printf("ok   pick mode: LFO 2 -> Pitch made, depth, list marks, selected again, cleared, CL.ALL page/all, UNDO/REDO,"
          " FILTER's list (%d targets can't take LFO 2)\n", cant);
 }

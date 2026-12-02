@@ -38,7 +38,12 @@
   value at its default). Every tap in pick mode (a source, a plate, CLEAR, CL.ALL and its answers, DONE) is now a step
   the plugin can take back: one UNDO brings an accidental CL.ALL's routings back, with the question and the selection as
   they were, and REDO does it again. DEPTH was MPC's own already. The wrapper does the same for a double-tap reset:
-  UNDO brings the value from before it back. Tested offline; the device has the last word.
+  UNDO brings the value from before it back. On a Force (2026-12-02) UNDO did not remove a routing at first: the
+  log of every set of a pick mode parameter (`surgexxl.log`, "undo:" lines, kept) showed that MPC sent nothing, as the
+  plugin had reported each tap back at 0, the value UNDO would set. Now each tap leaves its button, list or plate at the
+  other of two rests (0 and 0.25; a list or plate 0 and a last option with no cell), so UNDO always has a change to
+  send; the wrapper's double-tap reset does the same. The pick mode buttons send one 1 per tap (the framework's Toggle
+  Switch action sent a second one, a second UNDO step). Tested offline.
 - **Double tap a knob or slider to reset it**, to Surge's own default for that parameter (the one Surge's double click
   and a DAW's reset use): a cutoff, a level, an envelope stage, an FX parameter. MPC's value overlay, which a double
   tap opened until now, still opens with Enter; the wavetable, patch and mod routing numbers keep it on

@@ -1301,7 +1301,7 @@
    "name": "Mod Clear",
    "min": 0.0,
    "max": 1.0,
-   "momentary": true,
+   "momentary": false,
    "type": "trigger",
    "default": 0.0
   },
@@ -4505,7 +4505,8 @@
     "Sustain",
     "Lowest Key",
     "Highest Key",
-    "Latest Key"
+    "Latest Key",
+    "Rest"
    ],
    "default": 0
   },
@@ -4595,7 +4596,8 @@
     "ret_3",
     "ret_4",
     "portamento",
-    "volume"
+    "volume",
+    "Rest"
    ],
    "default": 0
   },
@@ -4604,7 +4606,7 @@
    "name": "Mod Pick Done",
    "min": 0.0,
    "max": 1.0,
-   "momentary": true,
+   "momentary": false,
    "type": "trigger",
    "default": 0.0
   },
@@ -5516,7 +5518,7 @@
    "name": "Mod Pick Clear All",
    "min": 0.0,
    "max": 1.0,
-   "momentary": true,
+   "momentary": false,
    "type": "trigger",
    "default": 0.0
   },
@@ -6054,7 +6056,7 @@
    "name": "Mod Pick Clear Page",
    "min": 0.0,
    "max": 1.0,
-   "momentary": true,
+   "momentary": false,
    "type": "trigger",
    "default": 0.0
   },
@@ -6063,7 +6065,7 @@
    "name": "Mod Pick Clear Every",
    "min": 0.0,
    "max": 1.0,
-   "momentary": true,
+   "momentary": false,
    "type": "trigger",
    "default": 0.0
   },
@@ -6072,7 +6074,7 @@
    "name": "Mod Pick Clear Cancel",
    "min": 0.0,
    "max": 1.0,
-   "momentary": true,
+   "momentary": false,
    "type": "trigger",
    "default": 0.0
   },
@@ -6120,7 +6122,8 @@
     "Sustain",
     "Lowest Key",
     "Highest Key",
-    "Latest Key"
+    "Latest Key",
+    "Rest"
    ],
    "default": 0
   },
@@ -6168,7 +6171,8 @@
     "Sustain",
     "Lowest Key",
     "Highest Key",
-    "Latest Key"
+    "Latest Key",
+    "Rest"
    ],
    "default": 0
   },
@@ -6216,7 +6220,8 @@
     "Sustain",
     "Lowest Key",
     "Highest Key",
-    "Latest Key"
+    "Latest Key",
+    "Rest"
    ],
    "default": 0
   },
@@ -6264,7 +6269,8 @@
     "Sustain",
     "Lowest Key",
     "Highest Key",
-    "Latest Key"
+    "Latest Key",
+    "Rest"
    ],
    "default": 0
   },
@@ -6312,7 +6318,8 @@
     "Sustain",
     "Lowest Key",
     "Highest Key",
-    "Latest Key"
+    "Latest Key",
+    "Rest"
    ],
    "default": 0
   }

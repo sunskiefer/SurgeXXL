@@ -129,6 +129,20 @@ def trigger(key, name):
             "bind": ["engine"]}
 
 
+# Pick mode's buttons and lists are steps of MPC's UNDO history (src/engine.cpp, undoableSet). UNDO sets a parameter back
+# to what MPC read before the tap, and sends nothing if that is what it reads now (a Force, 2026-12-02), so after a tap
+# the engine reports each at the other of two rests (UNDO_REST): a trigger 0 or 0.25, a list or mod_pick option 0 or
+# its last ("Rest", no cell or plate). These triggers are the engine's to report (not momentary: the wrapper would put
+# them back to 0).
+UNDO_REST = 0.25
+
+
+def pick_trigger(key, name):
+    p = trigger(key, name)
+    p["momentary"] = False
+    return p
+
+
 def readout(key, name):
     return {"key": key, "name": name, "min": 0.0, "max": 1.0, "default": 0.0, "display": "string", "type": "readout",
             "bind": ["engine"]}
@@ -231,7 +245,7 @@ P += [
     eng_num("mod_slot", "Mod Slot", 1, 64, 1, display="int", reset=False),
     eng_opts("mod_src", "Mod Source", MOD_SOURCES, 0),
     eng_num("mod_depth", "Mod Depth", -1.0, 1.0, 0.0),
-    trigger("mod_learn", "Mod Learn"), trigger("mod_clear", "Mod Clear"),
+    trigger("mod_learn", "Mod Learn"), pick_trigger("mod_clear", "Mod Clear"),
     readout("mod_target", "Mod Target"), readout("mod_info", "Mod Info"),
 ]
 # FX (the selected slot)
@@ -310,20 +324,20 @@ MOD_PICK_NAMES = (["Velocity", "Keytrack", "Poly AT", "Channel AT", "Pitch Bend"
 assert len(MOD_PICK_NAMES) == len(MOD_SOURCES)
 MARK_STATES = ["None", "Mod", "Source", "Can't", "Selected"]
 SRC_MARK_STATES = ["Off", "Other", "Here", "Pick", "Pick Other", "Pick Here"]
-P += [eng_opts("mod_pick_src", "Mod Pick Source", ["-"] + MOD_PICK_NAMES, 0),
+P += [eng_opts("mod_pick_src", "Mod Pick Source", ["-"] + MOD_PICK_NAMES + ["Rest"], 0),
       eng_opts("mod_mode", "Mod Pick Mode", ["Off", "On"]),
-      eng_opts("mod_pick", "Mod Pick Target", ["None"] + MOD_TARGETS),
-      trigger("mod_done", "Mod Pick Done"),
+      eng_opts("mod_pick", "Mod Pick Target", ["None"] + MOD_TARGETS + ["Rest"]),
+      pick_trigger("mod_done", "Mod Pick Done"),
       readout("mod_bar", "Mod Pick Prompt")]
 P += [eng_opts("mm_%s" % k, "Mod Mark %s" % next(p["name"] for p in P if p["key"] == k), MARK_STATES)
       for k in MOD_TARGETS]
 P += [eng_opts("mod_sel", "Mod Pick Selected", ["Off", "On"]),
       eng_opts("mod_has", "Mod Pick Has Routings", ["Off", "On"]),
-      trigger("mod_clear_all", "Mod Pick Clear All")]
+      pick_trigger("mod_clear_all", "Mod Pick Clear All")]
 P += [eng_opts("msrc_%d" % (i + 1), "Mod Source Mark %s" % n, SRC_MARK_STATES) for i, n in enumerate(MOD_PICK_NAMES)]
 P += [eng_opts("mod_ask", "Mod Pick Clear Ask", ["Off", "On"]),
-      trigger("mod_clear_here", "Mod Pick Clear Page"), trigger("mod_clear_every", "Mod Pick Clear Every"),
-      trigger("mod_ask_cancel", "Mod Pick Clear Cancel")]
+      pick_trigger("mod_clear_here", "Mod Pick Clear Page"), pick_trigger("mod_clear_every", "Mod Pick Clear Every"),
+      pick_trigger("mod_ask_cancel", "Mod Pick Clear Cancel")]
 # the page each target is on (panel.py checks it against the layout): the source list's "Here" marks
 MOD_PAGE_PREFIX = [("osc_p", 0), ("mix_", 1), ("fm_", 1), ("noise_", 1), ("osc_drift", 1), ("sc_", 1), ("f1_", 2),
                    ("f2_", 2), ("feedback", 2), ("f_balance", 2), ("highpass", 2), ("ws_", 2), ("aeg_", 3), ("feg_", 3),
@@ -341,7 +355,7 @@ def mod_list_key(t):
     return "mod_pick_src" if t == 0 else "mod_pick_src_%d" % t
 
 
-P += [eng_opts(mod_list_key(t), "Mod Pick Source %s" % MOD_PAGE_NAMES[t].title(), ["-"] + MOD_PICK_NAMES, 0)
+P += [eng_opts(mod_list_key(t), "Mod Pick Source %s" % MOD_PAGE_NAMES[t].title(), ["-"] + MOD_PICK_NAMES + ["Rest"], 0)
       for t in MOD_PAGES if t]
 MOD_LIST_KEYS = [mod_list_key(t) for t in MOD_PAGES]
 
@@ -387,6 +401,8 @@ def main():
         f.write("// the page (panel.py TABS) each target is on, and the source list's marks msrc_<n> (mod_pick_src's options 1..)\n")
         f.write("#define MOD_TARGET_PAGES {%s}\n" % ", ".join(str(t) for t in MOD_TARGET_PAGE))
         f.write("#define MOD_SOURCE_COUNT %d\n#define P_MSRC_FIRST P_MSRC_1\n" % len(MOD_PICK_NAMES))
+        f.write("// pick mode's second rest (UNDO_REST): a trigger's; a list's and mod_pick's is their last option, \"Rest\"\n")
+        f.write("#define UNDO_REST %gf\n" % UNDO_REST)
         f.write("// the sources' short names (the list's), for the bar's prompt\n#define MOD_SOURCE_NAMES {%s}\n" %
                 ", ".join('"%s"' % n for n in MOD_PICK_NAMES))
         f.write("// per page (panel.py TABS): its source list parameter (-1: no MOD triangle) and its name\n")

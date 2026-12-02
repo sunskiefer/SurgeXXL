@@ -280,7 +280,6 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   static constexpr const char *kSourceNames[MOD_SOURCE_COUNT] = MOD_SOURCE_NAMES;
   int pickPage = 0;                     // the page whose list the source was picked from (CLEAR ALL's "other pages")
   int listPage = -1;                    // the page whose source list is open (-1: none)
-  int pickSrcKey = -1;                  // the list a source was picked from, to report back at 0 (changed()); -1 done
   static constexpr int kSources = MOD_SOURCE_COUNT;
   static constexpr int kPages = MOD_PAGE_COUNT;
   static constexpr int kListParam[kPages] = MOD_LIST_PARAMS;   // each page's source list (-1: none)
@@ -311,8 +310,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   std::vector<Step> undoSteps, redoSteps;
   static constexpr size_t kMaxSteps = 64;
   static constexpr float kZeroDepth = 1e-5f;    // DEPTH 0: the least depth that keeps a routing (P_MOD_DEPTH)
-  static constexpr uint64_t kEchoFrames = 44100 * 3 / 4;   // a 0 this soon after one was reported is MPC's echo of it
-  uint64_t echoUntil[P_COUNT];
+  bool restB[P_COUNT];                  // an undoable parameter rests at its second rest (restValue), else at 0
+  bool restDue[P_COUNT];                // ... and is to be reported there (changed())
 
   float outL[BLOCK_SIZE], outR[BLOCK_SIZE];
   int outPos = BLOCK_SIZE;
@@ -449,7 +448,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     mapPictures();
     makeOrders();
     lim.Init();
-    for (int i = 0; i < P_COUNT; ++i) trigLast[i] = 0, trigAt[i] = 0, echoUntil[i] = 0;
+    for (int i = 0; i < P_COUNT; ++i) trigLast[i] = 0, trigAt[i] = 0, restB[i] = restDue[i] = false;
     for (int j = 0; j < kTargets; ++j) {
       targetParam[j] = keyIndex().at(kKeys[P_MM_FIRST + j].key + 3);   // "mm_<key>" -> <key>
       marks[j] = 0;
@@ -726,11 +725,12 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
 
   // mpc_engine_changed: the pop-over first, then the waveform's columns
   int changed(char *key, int len) {
-    if (pickSrcKey >= 0) {                      // a source picked: the list shows no cell lit
-      int i = pickSrcKey;
-      pickSrcKey = -1;
-      return snprintf(key, len, "%s", kKeys[i].key) > 0;
-    }
+    for (int i = 0; i < P_COUNT; ++i)          // a pick mode tap: back at a rest (a plate after its flash)
+      if (restDue[i] && !(i == P_MOD_PICK && pickShown && frames < pickUntil)) {
+        restDue[i] = false;
+        if (i == P_MOD_PICK) pickShown = 0;
+        return snprintf(key, len, "%s", kKeys[i].key) > 0;
+      }
     const unsigned char *sm = srcMarkStates();
     for (int n = 0; n < kSources; ++n)
       if (sm[n] != srcShown[n]) {
@@ -1063,7 +1063,6 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     pickPage = t;
     pickMsg.clear();
     pickUntil = frames;                         // a plate still lit goes out (changed())
-    pickSrcKey = i;                             // the list's cell goes out (changed())
     bump();
   }
 
@@ -1278,11 +1277,13 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   // ---- Undo ----
   // MPC's UNDO (a Force, 2026-12-02) undoes a parameter a tap or a Q-Link changed by setting it back to its value before;
   // what the plugin reports itself it doesn't record. Pick mode's taps (a source in a list, a plate, CLEAR, CL.ALL and
-  // its answers, DONE; the MOD page's CLEAR too) all rest at 0, reported back, so MPC's UNDO of one is a set of 0 and its
-  // REDO a set of the tap's value again. Each is a step here: the routings and pick mode's state before and after it.
-  // A 0 later than kEchoFrames after the one reported (not MPC's echo of it) takes back the last step if it was that
-  // parameter's; the tap's value again, with the routings as that step found them, redoes it (a new tap of the same
-  // thing would do the same). DEPTH is MPC's own: its UNDO sets the depth back, on the routing selected then, which the
+  // its answers, DONE; the MOD page's CLEAR too) are reported back at a rest after each tap, so MPC's UNDO of one sets
+  // it back to the rest it had before, and its REDO to the tap's value again. Each is a step here: the routings and pick
+  // mode's state before and after it. MPC sends an UNDO only if it changes the value (a Force, 2026-12-02: rests of 0
+  // every time, and UNDO never came), so the rests take turns: 0 and a second (restValue), the other one after each tap.
+  // A rest other than the one reported takes back the last step if it was that parameter's (the same one is an echo);
+  // the tap's value again, with the routings as that step found them, redoes it (a new tap of the same thing would do
+  // the same). DEPTH is MPC's own: its UNDO sets the depth back, on the routing selected then, which the
   // steps after it put back first.
   static bool undoable(int i) {
     switch (i) {
@@ -1335,15 +1336,32 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
 
   // a host set of an undoable parameter i: a tap (its step recorded), MPC's echo of the 0 reported (nothing), or MPC's
   // UNDO / REDO of a tap
+  // every set of a pick mode parameter goes to surgexxl.log (sxxl::Diag), to see on a device what MPC's UNDO and REDO
+  // send: the time, the parameter, the value, and what the engine made of it
+  void undoTrace(int i, float v, const char *what) {
+    sxxl::Diag::get().log("undo: %.3f s %s = %g: %s (steps %zu, redo %zu)", frames / 44100.0, kKeys[i].key, v, what,
+                          undoSteps.size(), redoSteps.size());
+  }
+  // an undoable parameter's second rest: a trigger's UNDO_REST, a list's or mod_pick's last option ("Rest")
+  static int restOpt(int i) { return i == P_MOD_PICK ? kTargets + 1 : kSources + 1; }
+  float restValue(int i) const { return restB[i] ? (isTrigger(i) ? UNDO_REST : (float)restOpt(i)) : 0.f; }
   void undoableSet(int i, float v) {
     int n = (int)lroundf(v);
     bool trig = isTrigger(i);
-    if (trig ? v < 0.5f : n == 0) {
+    if (trig ? v < 0.5f : (n == 0 || n == restOpt(i))) {
       if (trig) trigLast[i] = v;
-      if (frames >= echoUntil[i]) undoStep(i);
-      return;
+      bool b = trig ? v > 0.5f * UNDO_REST : n != 0;
+      if (b == restB[i]) return undoTrace(i, v, "echo");
+      restB[i] = b;
+      bool mine = !undoSteps.empty() && undoSteps.back().param == i;
+      undoStep(i);
+      return undoTrace(i, v, mine ? "UNDO" : "a rest, not the last step's");
     }
-    if (trig ? !fires(i, v) : (i == P_MOD_PICK ? n > kTargets : n > kSources)) return;
+    if (trig ? !fires(i, v) : (i == P_MOD_PICK ? n > kTargets : n > kSources)) {
+      restDue[i] = true;                         // MPC reads it at the tap's value: back to where it rests
+      return undoTrace(i, v, "no tap");
+    }
+    undoTrace(i, v, !redoSteps.empty() && redoSteps.back().param == i ? "tap or REDO" : "tap");
     if (!redoStep(i, n)) {
       Step s{i, n, routes(), {}, pickState(), {}};
       tap(i, n);
@@ -1352,9 +1370,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       if (undoSteps.size() > kMaxSteps) undoSteps.erase(undoSteps.begin());
       redoSteps.clear();
     }
-    // what reports this parameter back at 0: the wrapper's next look at a trigger, changed() after a plate's flash or a
-    // pick; MPC's echo of that comes before echoUntil
-    echoUntil[i] = (i == P_MOD_PICK ? std::max(frames, pickUntil) : frames) + kEchoFrames;
+    restB[i] = !restB[i], restDue[i] = true;     // changed() reports it at the other rest (a plate after its flash)
   }
   void tap(int i, int n) {
     if (i == P_MOD_PICK) {
@@ -1381,7 +1397,6 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     applyRoutes(s.before, s.after);
     setPickState(s.pa);
     if (i == P_MOD_PICK && s.pa.on) pickShown = n, pickUntil = frames + kFlashFrames;   // the plate flashes again
-    if (int t = listPageOf(i); t >= 0) pickSrcKey = i;
     undoSteps.push_back(std::move(s));
     redoSteps.pop_back();
     bump();
@@ -1641,7 +1656,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       }
       case P_MOD_INFO: return put(buf, len, modMsg);
       case P_MOD_MODE: return snprintf(buf, len, "%d", pickOn ? 1 : 0);
-      case P_MOD_PICK: return snprintf(buf, len, "%d", pickShown);
+      case P_MOD_PICK: return snprintf(buf, len, "%d", pickShown ? pickShown : (int)restValue(i));
       case P_MOD_BAR: return put(buf, len, pickPrompt());
       case P_MOD_SEL: {
         ModSlot m;
@@ -1690,8 +1705,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
           }
           return put(buf, len, n);
         }
-        if (listPageOf(i) >= 0) return disp ? put(buf, len, "-") : snprintf(buf, len, "0");   // a source list
-        return snprintf(buf, len, "0");     // triggers rest at 0
+        if (listPageOf(i) >= 0) return disp ? put(buf, len, "-") : snprintf(buf, len, "%d", (int)restValue(i));
+        return snprintf(buf, len, "%g", restValue(i));     // triggers rest at 0 (pick mode's: or UNDO_REST)
     }
   }
 

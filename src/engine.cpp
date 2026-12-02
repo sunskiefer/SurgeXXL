@@ -41,8 +41,11 @@
 // asks (mod_ask) whether to remove the source's routings to what this page shows or all of them. DONE ends it. The
 // marks mm_<key> (none, modulated, modulated by the picked source, can't be, selected) are worked out when display_rev changes, so the wrapper reports them with the
 // rest. The open list's marks msrc_<n> (wrapper/engine.h mpc_engine_popup() says which page's list is open) are
-// reported by changed() as the list opens and closes. MPC echoes what is reported as a set of the same value:
-// mod_mode, mod_pick 0, mod_pick_src 0 and the marks ignore host writes.
+// reported by changed() as the list opens and closes. Every page with targets has the triangle and its own list
+// (mod_pick_src on OSC, mod_pick_src_<t> on page t), so a pick says the page. MPC echoes what is reported as a set of
+// the same value: mod_mode, the marks and a 0 soon after mod_pick or a list went back to 0 ignore host writes.
+// Pick mode's undo: MPC's UNDO puts back what a tap changed (see Undo below), so each tap in pick mode is a step the
+// engine can take back: the routings and pick mode's state before and after it.
 //
 // FX: Spring Reverb is not built (tools/gen_params.py REMOVED_FX); a patch that uses it loads with that slot off.
 // Output: Surge's stereo out, through RMXXXL's brickwall limiter (-0.3 dBFS), to MPC's int16.
@@ -277,8 +280,11 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   static constexpr const char *kSourceNames[MOD_SOURCE_COUNT] = MOD_SOURCE_NAMES;
   int pickPage = 0;                     // the page whose list the source was picked from (CLEAR ALL's "other pages")
   int listPage = -1;                    // the page whose source list is open (-1: none)
-  bool pickSrcSent = true;              // mod_pick_src's 0 reported since the last pick
+  int pickSrcKey = -1;                  // the list a source was picked from, to report back at 0 (changed()); -1 done
   static constexpr int kSources = MOD_SOURCE_COUNT;
+  static constexpr int kPages = MOD_PAGE_COUNT;
+  static constexpr int kListParam[kPages] = MOD_LIST_PARAMS;   // each page's source list (-1: none)
+  static constexpr const char *kPageNames[kPages] = MOD_PAGE_NAMES;
   static constexpr int kTargetPage[kTargets] = MOD_TARGET_PAGES;
   unsigned char srcMarks[kSources], srcShown[kSources];   // msrc_<n>: worked out (srcMarkStates()), reported
   unsigned srcMarksRev = 0;
@@ -286,6 +292,27 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   int targetParam[kTargets];            // mod_pick option n's control: kKeys index of MOD_TARGETS[n - 1]
   unsigned char marks[kTargets];        // mm_<key>: 0 None, 1 Mod, 2 Source, 3 Can't (markStates())
   unsigned marksRev = 0;                // the display_rev they were worked out for
+  // Undo (pick mode's taps, see undoableSet())
+  struct Route {
+    ModSlot m;
+    float depth;
+  };
+  struct PickState {
+    bool on, picked, asking;
+    int src, page;
+    ModSlot sel;
+    std::string msg;
+  };
+  struct Step {
+    int param, value;
+    std::vector<Route> before, after;
+    PickState pb, pa;
+  };
+  std::vector<Step> undoSteps, redoSteps;
+  static constexpr size_t kMaxSteps = 64;
+  static constexpr float kZeroDepth = 1e-5f;    // DEPTH 0: the least depth that keeps a routing (P_MOD_DEPTH)
+  static constexpr uint64_t kEchoFrames = 44100 * 3 / 4;   // a 0 this soon after one was reported is MPC's echo of it
+  uint64_t echoUntil[P_COUNT];
 
   float outL[BLOCK_SIZE], outR[BLOCK_SIZE];
   int outPos = BLOCK_SIZE;
@@ -422,7 +449,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     mapPictures();
     makeOrders();
     lim.Init();
-    for (int i = 0; i < P_COUNT; ++i) trigLast[i] = 0, trigAt[i] = 0;
+    for (int i = 0; i < P_COUNT; ++i) trigLast[i] = 0, trigAt[i] = 0, echoUntil[i] = 0;
     for (int j = 0; j < kTargets; ++j) {
       targetParam[j] = keyIndex().at(kKeys[P_MM_FIRST + j].key + 3);   // "mm_<key>" -> <key>
       marks[j] = 0;
@@ -699,9 +726,10 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
 
   // mpc_engine_changed: the pop-over first, then the waveform's columns
   int changed(char *key, int len) {
-    if (!pickSrcSent) {                         // a source picked: the list shows no cell lit
-      pickSrcSent = true;
-      return snprintf(key, len, "%s", kKeys[P_MOD_PICK_SRC].key) > 0;
+    if (pickSrcKey >= 0) {                      // a source picked: the list shows no cell lit
+      int i = pickSrcKey;
+      pickSrcKey = -1;
+      return snprintf(key, len, "%s", kKeys[i].key) > 0;
     }
     const unsigned char *sm = srcMarkStates();
     for (int n = 0; n < kSources; ++n)
@@ -911,6 +939,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     modSlot = 0;
     learn = false;
     picked = asking = false, pickMsg.clear();
+    undoSteps.clear(), redoSteps.clear();      // MPC's history of the taps before is about another patch
     bump();
   }
 
@@ -1028,19 +1057,30 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   // the routing DEPTH and CLEAR act on: in pick mode only the one a plate's tap picked
   bool modLive(ModSlot &m) { return !(pickOn && !picked) && currentMod(m); }
 
-  void pickStart(int src) {
+  // source src picked from list parameter i (page t's)
+  void pickStart(int src, int i, int t) {
     pickSrc = src, pickOn = true, picked = false, learn = false, asking = false;
-    pickPage = listPage >= 0 ? listPage : pickPage;
+    pickPage = t;
     pickMsg.clear();
     pickUntil = frames;                         // a plate still lit goes out (changed())
-    pickSrcSent = false;                        // the list's cell goes out (changed())
+    pickSrcKey = i;                             // the list's cell goes out (changed())
     bump();
   }
 
-  // a page's source list opened or closed (mpc_engine_popup): mod_pick_src is page 0's (OSC), mod_pick_src_<t> page t's
+  // the page whose source list parameter i is (-1: not one)
+  static int listPageOf(int i) {
+    for (int t = 0; t < kPages; ++t)
+      if (kListParam[t] == i) return t;
+    return -1;
+  }
+
+  // a page's source list opened or closed (mpc_engine_popup): mod_pick_src is page 0's (OSC), mod_pick_src_<t> page t's.
+  // A list opened in pick mode says which page is up: CL.ALL's THIS PAGE is that one from then on.
   void popup(const char *key, int open) {
     if (strncmp(key, "mod_pick_src", 12)) return;
     listPage = !open ? -1 : key[12] == '_' ? atoi(key + 13) : 0;
+    if (listPage >= kPages) listPage = -1;
+    if (pickOn && listPage >= 0) pickPage = listPage;
   }
 
   // the Surge parameters page t's targets show now (the selected oscillator, LFO and FX slot)
@@ -1093,7 +1133,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       int here = 0;
       for (auto &m : v) here += onPage(m, page);
       asking = true;
-      pickMsg = "Clear " + srcName() + "?  " + std::to_string(here) + " on page, " + std::to_string(v.size()) + " in all";
+      pickMsg = "Clear " + srcName() + "?  " + std::to_string(here) + " on " + kPageNames[pickPage] + ", " +
+                std::to_string(v.size()) + " in all";
     }
     bump();
   }
@@ -1118,6 +1159,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   // (then it is selected); either way it becomes the one DEPTH and CLEAR act on, and the plate flashes
   void pickTarget(int n) {
     asking = false;
+    pickPage = kTargetPage[n - 1];              // the page that is up: CL.ALL's THIS PAGE
     pickShown = n, pickUntil = frames + kFlashFrames;
     Parameter *p = resolve(kKeys[targetParam[n - 1]]);
     if (!p || p->ctrltype == ct_none || !synth->isValidModulation(p->id, (modsources)pickSrc)) {
@@ -1233,6 +1275,119 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     }
   }
 
+  // ---- Undo ----
+  // MPC's UNDO (a Force, 2026-12-02) undoes a parameter a tap or a Q-Link changed by setting it back to its value before;
+  // what the plugin reports itself it doesn't record. Pick mode's taps (a source in a list, a plate, CLEAR, CL.ALL and
+  // its answers, DONE; the MOD page's CLEAR too) all rest at 0, reported back, so MPC's UNDO of one is a set of 0 and its
+  // REDO a set of the tap's value again. Each is a step here: the routings and pick mode's state before and after it.
+  // A 0 later than kEchoFrames after the one reported (not MPC's echo of it) takes back the last step if it was that
+  // parameter's; the tap's value again, with the routings as that step found them, redoes it (a new tap of the same
+  // thing would do the same). DEPTH is MPC's own: its UNDO sets the depth back, on the routing selected then, which the
+  // steps after it put back first.
+  static bool undoable(int i) {
+    switch (i) {
+      case P_MOD_PICK: case P_MOD_CLEAR: case P_MOD_CLEAR_ALL: case P_MOD_CLEAR_HERE: case P_MOD_CLEAR_EVERY:
+      case P_MOD_ASK_CANCEL: case P_MOD_DONE:
+        return true;
+      default:
+        return listPageOf(i) >= 0;
+    }
+  }
+
+  std::vector<Route> routes() {
+    std::vector<Route> out;
+    for (auto &m : modSlots()) out.push_back({m, synth->getModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index)});
+    return out;
+  }
+  static bool sameSlot(const ModSlot &a, const ModSlot &b) {
+    return a.ptag == b.ptag && a.src == b.src && a.srcScene == b.srcScene && a.index == b.index;
+  }
+  static bool sameRoutes(const std::vector<Route> &a, const std::vector<Route> &b) {
+    if (a.size() != b.size()) return false;
+    for (auto &r : a) {
+      auto it = std::find_if(b.begin(), b.end(), [&](const Route &q) { return sameSlot(q.m, r.m); });
+      if (it == b.end() || fabsf(it->depth - r.depth) > 1e-4f) return false;
+    }
+    return true;
+  }
+  // the routings from what step `from` left to what `to` had: those not in `to` cleared, the others at its depths
+  void applyRoutes(const std::vector<Route> &from, const std::vector<Route> &to) {
+    for (auto &r : from)
+      if (std::none_of(to.begin(), to.end(), [&](const Route &q) { return sameSlot(q.m, r.m); }))
+        synth->clearModulation(r.m.ptag, (modsources)r.m.src, r.m.srcScene, r.m.index, true);
+    for (auto &r : to) synth->setModDepth01(r.m.ptag, (modsources)r.m.src, r.m.srcScene, r.m.index, r.depth);
+  }
+  PickState pickState() {
+    PickState st{pickOn, false, asking, pickSrc, pickPage, {-1, 0, 0, 0}, pickMsg};
+    ModSlot m;
+    if (picked && currentMod(m)) st.picked = true, st.sel = m;
+    return st;
+  }
+  void setPickState(const PickState &st) {
+    pickOn = st.on, asking = st.asking, pickSrc = st.src, pickPage = st.page, pickMsg = st.msg, picked = false;
+    if (st.picked) {
+      auto v = modSlots();
+      for (size_t j = 0; j < v.size(); ++j)
+        if (sameSlot(v[j], st.sel)) modSlot = (int)j, picked = true;
+    }
+    pickUntil = frames;                         // no plate lit
+  }
+
+  // a host set of an undoable parameter i: a tap (its step recorded), MPC's echo of the 0 reported (nothing), or MPC's
+  // UNDO / REDO of a tap
+  void undoableSet(int i, float v) {
+    int n = (int)lroundf(v);
+    bool trig = isTrigger(i);
+    if (trig ? v < 0.5f : n == 0) {
+      if (trig) trigLast[i] = v;
+      if (frames >= echoUntil[i]) undoStep(i);
+      return;
+    }
+    if (trig ? !fires(i, v) : (i == P_MOD_PICK ? n > kTargets : n > kSources)) return;
+    if (!redoStep(i, n)) {
+      Step s{i, n, routes(), {}, pickState(), {}};
+      tap(i, n);
+      s.after = routes(), s.pa = pickState();
+      undoSteps.push_back(std::move(s));
+      if (undoSteps.size() > kMaxSteps) undoSteps.erase(undoSteps.begin());
+      redoSteps.clear();
+    }
+    // what reports this parameter back at 0: the wrapper's next look at a trigger, changed() after a plate's flash or a
+    // pick; MPC's echo of that comes before echoUntil
+    echoUntil[i] = (i == P_MOD_PICK ? std::max(frames, pickUntil) : frames) + kEchoFrames;
+  }
+  void tap(int i, int n) {
+    if (i == P_MOD_PICK) {
+      if (pickOn) pickTarget(n);
+    } else if (int t = listPageOf(i); t >= 0) {
+      pickStart(n, i, t);
+    } else {
+      action(i);
+    }
+  }
+  void undoStep(int i) {
+    if (undoSteps.empty() || undoSteps.back().param != i) return;
+    Step s = std::move(undoSteps.back());
+    undoSteps.pop_back();
+    applyRoutes(s.after, s.before);
+    setPickState(s.pb);
+    redoSteps.push_back(std::move(s));
+    bump();
+  }
+  bool redoStep(int i, int n) {
+    if (redoSteps.empty()) return false;
+    Step &s = redoSteps.back();
+    if (s.param != i || s.value != n || !sameRoutes(routes(), s.before)) return false;
+    applyRoutes(s.before, s.after);
+    setPickState(s.pa);
+    if (i == P_MOD_PICK && s.pa.on) pickShown = n, pickUntil = frames + kFlashFrames;   // the plate flashes again
+    if (int t = listPageOf(i); t >= 0) pickSrcKey = i;
+    undoSteps.push_back(std::move(s));
+    redoSteps.pop_back();
+    bump();
+    return true;
+  }
+
   // ---- set ----
   void set(const char *key, const char *val) {
     auto it = keyIndex().find(key);
@@ -1281,6 +1436,10 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       if (k.bind != B_CONT) bump();     // types, modes and the scene change what the pages show
       return;
     }
+    if (undoable(i)) {
+      undoableSet(i, v);
+      return;
+    }
     switch (i) {
       case P_OSC_SEL: osc = clampi((int)lroundf(v), 0, n_oscs - 1); bump(); break;
       case P_LFO_SEL: lfo = clampi((int)lroundf(v), 0, 5); bump(); break;
@@ -1317,21 +1476,17 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         bump();
         break;
       }
-      case P_MOD_PICK_SRC: {
-        int n = (int)lroundf(v);
-        if (n >= 1 && n <= kSources) pickStart(n);   // a list cell's tap; 0 (its echo going out) does nothing
-        break;
-      }
-      case P_MOD_PICK: {
-        int n = (int)lroundf(v);
-        if (pickOn && n >= 1 && n <= kTargets) pickTarget(n);   // a plate's tap; 0 (its echo going out) does nothing
-        break;
-      }
+
       case P_MOD_DEPTH: {
         ModSlot m;
         if (modLive(m)) {
           if (pickOn) disarm();
-          synth->setModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index, clampf(v, -1.f, 1.f));
+          // Surge deletes a routing set to depth 0: DEPTH turned through 0 (the data wheel, MPC's value overlay) lost the
+          // routing and with it the selection, and could never go negative (a Force, 2026-12-02). 0 is kZeroDepth
+          // instead, which shows as +0.0 % and is silent; only CLEAR removes a routing.
+          float d = clampf(v, -1.f, 1.f);
+          if (std::fabs(d) < kZeroDepth) d = std::signbit(d) ? -kZeroDepth : kZeroDepth;
+          synth->setModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index, d);
         }
         break;
       }
@@ -1485,7 +1640,6 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         return put(buf, len, currentMod(m) ? paramName(m.ptag) : std::string("(none: LEARN a target)"));
       }
       case P_MOD_INFO: return put(buf, len, modMsg);
-      case P_MOD_PICK_SRC: return disp ? put(buf, len, "-") : snprintf(buf, len, "0");
       case P_MOD_MODE: return snprintf(buf, len, "%d", pickOn ? 1 : 0);
       case P_MOD_PICK: return snprintf(buf, len, "%d", pickShown);
       case P_MOD_BAR: return put(buf, len, pickPrompt());
@@ -1536,6 +1690,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
           }
           return put(buf, len, n);
         }
+        if (listPageOf(i) >= 0) return disp ? put(buf, len, "-") : snprintf(buf, len, "0");   // a source list
         return snprintf(buf, len, "0");     // triggers rest at 0
     }
   }

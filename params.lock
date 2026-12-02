@@ -571,3 +571,8 @@ mod_ask
 mod_clear_here
 mod_clear_every
 mod_ask_cancel
+mod_pick_src_1
+mod_pick_src_2
+mod_pick_src_3
+mod_pick_src_6
+mod_pick_src_7

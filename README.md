@@ -59,7 +59,6 @@ shows that one.
 | FILTER | Filter configuration (8), waveshaper type and drive; Filter 1 and 2: type, subtype, cutoff, resonance, FEG amount, keytrack; Feedback, Balance, Highpass; Link Resonance, Filter 2 Offset Mode |
 | ENV / LFO | Amp EG and Filter EG: A, D, S, R, Digital / Analog, the three shapes; LFO 1-3 and S-LFO 1-3 (Surge's voice LFOs 1-3 and scene LFOs 1-3): shape, rate, phase, amplitude, deform, trigger, unipolar, and its envelope (delay, attack, hold, decay, sustain, release) |
 | STEP SEQ | The selected LFO's 16 steps (bipolar), loop start and end. The LFO plays them when its shape is Step Seq |
-| (OSC, prototype) | The orange triangle in the top right corner: modulate from the page (see [Modulation from a page](#modulation-from-a-page)) |
 | MOD | The scene's modulation routings: ROUTING (turn through them; past the last one: NEW), SOURCE, TARGET (LEARN, then touch or turn any control on any page), DEPTH, CLEAR |
 | FX | The 16 slots (A and B inserts, sends, globals 1-4); the selected slot's type, its twelve parameters (named for the type), On; the scene's four send levels and the four returns; FX Chain bypass |
 | PATCH | The patch browser (`<` `>`, `CAT`, PATCH on a Q-Link), LOAD, SAVE, the loaded patch's name; the 8 macros with the patch's own names; Scene A/B, Scene Mode, Play Mode, Poly Limit, Portamento, Bend Up / Down, Split Point, Volume, PANIC |
@@ -70,18 +69,29 @@ not edited here).
 
 ## Modulation from a page
 
-*A prototype, on the OSC page so far.* The orange triangle in the page's top right corner opens the modulation sources.
-A blue dot on a source means it already modulates something on this page; a blue ring, something on other pages only.
-Pick one, and a bar across the top asks you to tap a control: every control that source can modulate has a blue plate
-over it, and one it can't is hatched over. A tap on a plate routes the source to that control (at 25 %, or selects the
-routing if it's there already) and lights the plate for a moment; the selected control keeps a green frame. On the bar,
-**DEPTH** sets the selected routing's depth and polarity (a double tap: 0) and **CLEAR** removes it; both are dimmed
-until you select one. **CL.ALL** removes the source's routings: the bar counts them and asks, **THIS PAGE** or **ALL
-PAGES** (or **CANCEL**). **DONE** ends pick mode; until then you can tap more controls, and pick mode stays on when you
-change the oscillator or go to another page and back. To edit a source's routings later, pick it again: the list
-outlines the source you're editing. The plates take the tap, so the control's value doesn't move, and the Q-Links still
-turn the controls. A blue dot marks every modulated control, in and out of pick mode, a green one the picked source's
-targets. The MOD page lists all routings.
+On every page with something to modulate (all but STEP SEQ and MOD), the orange triangle in the top right corner opens
+the modulation sources. A blue dot on a source means it already modulates something on this page; a blue ring,
+something on other pages only. Pick one, and a bar across the top asks you to tap a control: every control that source
+can modulate has a blue plate over it, and one it can't is hatched over. A tap on a plate routes the source to that
+control (at 25 %, or selects the routing if it's there already) and lights the plate for a moment; the selected control
+keeps a green frame. On the bar, **DEPTH** sets the selected routing's depth and polarity (a double tap: 0; at 0 the
+routing stays, silent) and **CLEAR** removes it; both are dimmed until you select one. **CL.ALL** removes the source's routings: the bar counts
+them and asks, **THIS PAGE** (the page of the control you tapped last, or of the list you picked from) or **ALL PAGES**
+(or **CANCEL**). **DONE** ends pick mode; until then you can tap more controls, and pick mode stays on when you change
+the oscillator or go to another page. To edit a source's routings later, pick it again: the list outlines the source
+you're editing. The plates take the tap, so the control's value doesn't move, and the Q-Links still turn the controls.
+A blue dot marks every modulated control, in and out of pick mode, a green one the picked source's targets. The MOD
+page lists all routings.
+
+The bar covers a few controls that can't be modulation targets (ENV / LFO's LFO buttons, FX's slot buttons) while
+pick mode is on; DONE uncovers them.
+
+**The data wheel** turns the knob, slider, fader or option field you tapped last, which has an orange ring; pushing the
+wheel opens MPC's value overlay for it. Buttons and the MOD triangle don't take the wheel, so after tapping DEPTH you
+can tap CLEAR or a plate and the wheel still turns DEPTH.
+
+The Force's **UNDO** takes back each tap in pick mode, CL.ALL's included (its routings come back), and **REDO** does it
+again; DEPTH turns are undone as any knob's. UNDO also takes back a double-tap reset.
 
 ## The waveform display
 

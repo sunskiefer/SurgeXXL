@@ -573,7 +573,12 @@
 #define P_MOD_CLEAR_HERE 570
 #define P_MOD_CLEAR_EVERY 571
 #define P_MOD_ASK_CANCEL 572
-#define P_COUNT 573
+#define P_MOD_PICK_SRC_1 573
+#define P_MOD_PICK_SRC_2 574
+#define P_MOD_PICK_SRC_3 575
+#define P_MOD_PICK_SRC_6 576
+#define P_MOD_PICK_SRC_7 577
+#define P_COUNT 578
 // the modulation targets (MOD_TARGETS, mod_pick's options 1..): their marks mm_<key> are in the same order
 #define MOD_TARGET_COUNT 73
 #define P_MM_FIRST P_MM_OSC_P1
@@ -583,3 +588,7 @@
 #define P_MSRC_FIRST P_MSRC_1
 // the sources' short names (the list's), for the bar's prompt
 #define MOD_SOURCE_NAMES {"Velocity", "Keytrack", "Poly AT", "Channel AT", "Pitch Bend", "Mod Wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Amp EG", "Filter EG", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "LFO 5", "LFO 6", "S-LFO 1", "S-LFO 2", "S-LFO 3", "S-LFO 4", "S-LFO 5", "S-LFO 6", "Timbre", "Rel. Velocity", "Random Bi", "Random Uni", "Altern. Bi", "Altern. Uni", "Breath", "Expression", "Sustain", "Lowest Key", "Highest Key", "Latest Key"}
+// per page (panel.py TABS): its source list parameter (-1: no MOD triangle) and its name
+#define MOD_PAGE_COUNT 8
+#define MOD_LIST_PARAMS {P_MOD_PICK_SRC, P_MOD_PICK_SRC_1, P_MOD_PICK_SRC_2, P_MOD_PICK_SRC_3, -1, -1, P_MOD_PICK_SRC_6, P_MOD_PICK_SRC_7}
+#define MOD_PAGE_NAMES {"OSC", "MIXER", "FILTER", "ENV/LFO", "STEP SEQ", "MOD", "FX", "PATCH"}

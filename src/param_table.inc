@@ -573,3 +573,8 @@
 {"mod_clear_here", B_ENGINE, "", 0, {}, 0.0f, 1.0f},
 {"mod_clear_every", B_ENGINE, "", 0, {}, 0.0f, 1.0f},
 {"mod_ask_cancel", B_ENGINE, "", 0, {}, 0.0f, 1.0f},
+{"mod_pick_src_1", B_ENGINE, "", 0, {}, 0.0f, 40.0f},
+{"mod_pick_src_2", B_ENGINE, "", 0, {}, 0.0f, 40.0f},
+{"mod_pick_src_3", B_ENGINE, "", 0, {}, 0.0f, 40.0f},
+{"mod_pick_src_6", B_ENGINE, "", 0, {}, 0.0f, 40.0f},
+{"mod_pick_src_7", B_ENGINE, "", 0, {}, 0.0f, 40.0f},

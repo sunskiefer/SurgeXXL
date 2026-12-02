@@ -106,24 +106,32 @@ def popup(tab, key, x, y, w, h, **kw):
     return add(tab, "popup", key, x=x, y=y, w=w, h=h, **kw)
 
 
-# Pick mode: the MOD triangle in the page's top right corner opens the source list (MOD_LIST: 7 columns of 58 px tall
-# cells under their headings, over the whole page below the triangle); a source picked shows the bar across the top
-# (BAR): the prompt, then DEPTH, CLEAR and CL.ALL, and away from them DONE. DEPTH and CLEAR are shown while a routing is
-# selected (mod_sel), CL.ALL while the source has one (mod_has); otherwise the bar's picture has them dimmed (the
-# modbar's dims). CL.ALL's question (mod_ask) covers them (the modbar's ask) with THIS PAGE, ALL PAGES and CANCEL.
+# Pick mode: the MOD triangle in the top right corner of every page with modulation targets (gen_params.MOD_PAGES) opens
+# that page's source list (gen_params.mod_list_key: MOD_LIST, 7 columns of 58 px tall cells under their headings, over
+# the whole page below the triangle); a source picked shows the bar across the top (BAR): the prompt, then DEPTH, CLEAR
+# and CL.ALL, and away from them DONE. DEPTH and CLEAR are shown while a routing is selected (mod_sel), CL.ALL while the
+# source has one (mod_has); otherwise the bar's picture has them dimmed (the modbar's dims). CL.ALL's question (mod_ask)
+# covers them (the modbar's ask) with THIS PAGE, ALL PAGES and CANCEL. mod_corner() builds the same corner and bar on
+# every such page (after the page's own controls: main() checks that the bar and the triangle cover no modulation
+# target, which pick mode must be able to tap). The bar may cover other controls while pick mode is on (ENV / LFO's
+# LFO buttons, FX's slot buttons, MIXER's fader names): it starts at x 176, left of FILTER's Drive, so that its DEPTH
+# knob is MOD_DEPTH_S px, big enough to turn with a finger.
 MOD_LIST_GROUPS = [("MIDI", 6), ("MACROS", 8), ("ENVELOPES", 2), ("VOICE LFO", 6), ("SCENE LFO", 6),
                    ("RANDOM / MPE", 6), ("CC / KEYS", 6)]
 MOD_LIST = {"x": 13, "y": 60, "cw": 170, "rh": 58, "gap": 8, "vgap": 6, "pad": 8, "head": 40}
 MOD_BLUE = (0x4a, 0xa8, 0xff)
-BAR = (276, 2, 940, 70)
+MOD_BAR_H = 70
+MOD_TRI = 56
+MOD_DEPTH_S = 60
+BAR = (176, 2, 940, MOD_BAR_H)
 
 
 def mod_corner(tab):
     """the MOD triangle and pick mode's bar on page tab"""
-    popup(tab, "mod_pick_src", 1222, 0, 56, 56, tri=True)
+    popup(tab, gen_params.mod_list_key(tab), W - 2 - MOD_TRI, 0, MOD_TRI, MOD_TRI, tri=True)
     x, y, w, h = BAR
     by, bh = y + 9, h - 18                           # the buttons
-    knob_cx, knob_cy, knob_s = x + 484, y + h // 2, 60
+    knob_cx, knob_cy, knob_s = x + 484, y + h // 2, MOD_DEPTH_S
     clear = (x + 620, by, 88, bh)
     clear_all = (x + 716, by, 88, bh)
     done = (x + w - 96, by, 86, bh)
@@ -229,7 +237,6 @@ knob(T, "osc_pitch", 1124, 140, 130, "Pitch", fs=30, value_size=40)
 knob(T, "osc_octave", 1124, 404, 96, "", detents=True, value=False, sweep=135)
 dial_labels(T, P["osc_octave"], 1124, 404, 80, 135, options("osc_octave"), 26)
 text(T, 1064, 512, 120, "Octave", 30)
-mod_corner(T)
 
 # ---------------------------------------------------------------------------------------------------------- 1 MIXER
 # All pages are sized as the OSC page (tools/text_audit.py): lettering 22 px ALL CAPS or 24-26 px, values at MPC height
@@ -411,6 +418,10 @@ for i, (k, lab) in enumerate((("volume", "Volume"), ("bend_dn", "Bend Down"), ("
     knob(T, k, 872 + i * 156, 472, 70, lab, fs=26, value_size=38)
 button(T, "panic", 1010, 578, 220, 32, "PANIC", style="red", fs=24)
 
+# ---------------------------------------------------------------------------------------------------------- MOD corners
+for _t in gen_params.MOD_PAGES:
+    mod_corner(_t)
+
 # ---------------------------------------------------------------------------------------------------------- Q-Links
 # The first order of each page's knobs (16 per Q-Link page, two banks of 8); qlinks.json (the Q-Link Map) replaces it. "-": empty knob.
 DEFAULT_QLINKS = {
@@ -580,6 +591,20 @@ def check_mod_pages():
                 want = gen_params.MOD_TARGET_PAGE[gen_params.MOD_TARGETS.index(c["key"])]
                 if want != t:
                     raise SystemExit("panel: %s is on page %d, gen_params.MOD_PAGE_PREFIX says %d" % (c["key"], t, want))
+    names = [n.replace(" ", "") for n in gen_params.MOD_PAGE_NAMES]
+    if names != [n.replace(" ", "") for n in TABS]:
+        raise SystemExit("panel: gen_params.MOD_PAGE_NAMES %s are not the TABS" % gen_params.MOD_PAGE_NAMES)
+    # the bar and the triangle cover no modulation target (a covered one couldn't be tapped in pick mode); other
+    # controls they may cover
+    for t in gen_params.MOD_PAGES:
+        tri = next(touch_box(c) for c in controls(t) if c.get("tri"))
+        for c in controls(t):
+            if c["key"] not in gen_params.MOD_TARGETS or c.get("when"):
+                continue
+            for r in (c["rects"] if c["kind"] == "seg" else [touch_box(c)]):
+                for name, b in (("bar", BAR), ("MOD triangle", tri)):
+                    if r[0] < b[0] + b[2] and b[0] < r[0] + r[2] and r[1] < b[1] + b[3] and b[1] < r[1] + r[3]:
+                        raise SystemExit("panel: the pick mode %s covers %s on %s" % (name, c["key"], TABS[t]))
 
 
 def main():

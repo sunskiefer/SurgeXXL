@@ -1,24 +1,44 @@
 # Changelog
 
 ## Unreleased
-- **Modulation from the OSC page (a prototype), without going to MOD.** An orange triangle in the page's top right
-  corner opens every modulation source, in large cells grouped as MIDI, macros, envelopes, voice LFOs, scene LFOs,
-  random/MPE and CC/keys. A blue dot on a source's cell says it modulates something on this page, a blue ring that it
-  modulates something on other pages only. Picking one puts the page in pick mode: a bar across the top says "LFO 2:
-  tap a control", and every control the source could modulate gets a blue tap plate; one it can't modulate (an FX
-  parameter from a voice LFO, a slot the oscillator type doesn't use) is hatched over instead, and a tap there does
-  nothing. A tap on a plate makes the routing at 25 % (or selects it, if it is there already) and lights the plate for
-  a moment; the selected routing's control keeps a green frame. On the bar, DEPTH sets its depth and polarity and CLEAR
-  removes it; both are dimmed until a routing is selected. CL.ALL asks whether to remove the source's routings on THIS
-  PAGE or on ALL PAGES (the bar counts both), or CANCEL. DONE, apart at the right, ends pick mode. Pick mode can route
-  several targets in a row, and the source being edited has a green outline in the list; picking it, or any source in
-  use, again starts over with nothing selected. The plates take the tap, so the control's own value never moves, and
-  the Q-Links still turn the controls. Every modulated control has a blue dot, also outside pick mode, and the picked
-  source's targets a green one. The engine reports the marks with the rest of the page (`mm_<key>`, one per control
-  showing a continuous Surge parameter on any page, so the other pages can follow; `msrc_<n>`, one per source), and
-  learns which page's list is open from mpc-vst-plugins' new `mpc_engine_popup()`. Tried on a Force (2026-12-01) before
-  these changes: a marked source couldn't be picked (the mark, a picture over the cell, took the tap), now each marked
-  cell is a button of its own.
+- **Modulation from every page, without going to MOD.** An orange triangle in the top right corner of every page with
+  something to modulate (OSC, MIXER, FILTER, ENV / LFO, FX, PATCH) opens every modulation source, in large cells
+  grouped as MIDI, macros, envelopes, voice LFOs, scene LFOs, random/MPE and CC/keys. A blue dot on a source's cell says
+  it modulates something on this page, a blue ring that it modulates something on other pages only. Picking one puts
+  the page in pick mode: a bar across the top says "LFO 2: tap a control", and every control the source could modulate
+  gets a blue tap plate; one it can't modulate (an FX parameter from a voice LFO, a slot the oscillator type doesn't
+  use) is hatched over instead, and a tap there does nothing. A tap on a plate makes the routing at 25 % (or selects it,
+  if it is there already) and lights the plate for a moment; the selected routing's control keeps a green frame. On the
+  bar, DEPTH sets its depth and polarity and CLEAR removes it; both are dimmed until a routing is selected. CL.ALL asks
+  whether to remove the source's routings on this page or on all pages (the bar counts both, "2 on FILTER, 3 in all"),
+  or CANCEL. DONE, apart at the right, ends pick mode. Pick mode can route several targets in a row, on several pages,
+  and the source being edited has a green outline in the list; picking it, or any source in use, again starts over with
+  nothing selected. The plates take the tap, so the control's own value never moves, and the Q-Links still turn the
+  controls. Every modulated control has a blue dot, also outside pick mode, and the picked source's targets a green one.
+  The bar is 70 px tall with a 60 px DEPTH knob, and starts at x 176, left of FILTER's Drive. In pick mode it covers
+  some controls that aren't targets (ENV / LFO's LFO buttons, FX's slot buttons, MIXER's fader names) and takes the
+  taps there. One description (`tools/panel.py` `mod_corner()`) builds the triangle and the bar on every page, and the
+  build fails if they would cover a modulation target. The engine reports the marks with the rest of the page (`mm_<key>`, one per control
+  showing a continuous Surge parameter; `msrc_<n>`, one per source); each page's list is a parameter of its own
+  (`mod_pick_src`, `mod_pick_src_<page>`), and the engine learns which list is open from mpc-vst-plugins' new
+  `mpc_engine_popup()`. Tried on a Force (2026-12-01/02, the OSC page): a marked source couldn't be picked (the mark, a
+  picture over the cell, took the tap), now each marked cell is a button of its own.
+- **DEPTH can go through 0.** Surge deletes a routing whose depth is set to exactly 0, so DEPTH turned to 0 (the data
+  wheel, MPC's value overlay) lost the routing and its selection, and the overlay could never reach a negative depth
+  (seen on a Force, 2026-12-02). 0 now keeps the routing at a silent +0.0 %; only CLEAR removes one. On MOD too.
+- **The data wheel shows what it turns, and only turns knobs, sliders, faders and option fields.** A tap gives MPC's
+  focus to a control, which the data wheel then turns, but the skin's focus ring was transparent (the framework's spans
+  the whole slot, NOTES), and every button took the focus too: on a Force (2026-12-02) a push of the wheel after a tap
+  on the MOD triangle opened the list again, which the wheel can't step through. Now an orange ring around the
+  control's own art shows the focus, and buttons, the MOD triangle and the pick mode bar's buttons never take it, so a
+  tap on CLEAR or DONE leaves the wheel on DEPTH and a wheel turn never fires a button (`tools/panel_art.py`
+  `FOCUS_RING`).
+- **The Force's UNDO takes back pick mode's taps and a double-tap reset.** MPC's UNDO puts back what a tap or a Q-Link
+  changed, but not what the plugin changes itself (seen on a Force, 2026-12-02: UNDO of a double-tap reset left the
+  value at its default). Every tap in pick mode (a source, a plate, CLEAR, CL.ALL and its answers, DONE) is now a step
+  the plugin can take back: one UNDO brings an accidental CL.ALL's routings back, with the question and the selection as
+  they were, and REDO does it again. DEPTH was MPC's own already. The wrapper does the same for a double-tap reset:
+  UNDO brings the value from before it back. Tested offline; the device has the last word.
 - **Double tap a knob or slider to reset it**, to Surge's own default for that parameter (the one Surge's double click
   and a DAW's reset use): a cutoff, a level, an envelope stage, an FX parameter. MPC's value overlay, which a double
   tap opened until now, still opens with Enter; the wavetable, patch and mod routing numbers keep it on

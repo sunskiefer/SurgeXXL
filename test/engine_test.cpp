@@ -595,20 +595,31 @@ void testPick(void *s) {
   std::string other = get(s, "mod_slot_display");
   tap(s, "mod_clear");                                         // nothing picked now: CLEAR does nothing
   CHECK(get(s, "mod_slot_display") == other, "CLEAR with nothing picked removed a routing");
-  // CLEAR ALL: two routings; the first tap asks, a plate's tap in between asks again, the second tap removes both
+  // CL.ALL: two routings on this page (OSC) and one on FILTER; it asks, CANCEL leaves them, THIS PAGE removes the two,
+  // ALL PAGES the last one
   seti(s, "mod_pick", pitch);
   seti(s, "mod_pick", P_MM_OSC_P2 - P_MM_FIRST + 1);
+  seti(s, "mod_pick", P_MM_F1_CUTOFF - P_MM_FIRST + 1);
+  std::string three = modCount(s);
   tap(s, "mod_clear_all");
-  CHECK(get(s, "mod_bar").find("Remove all 2") == 0, "CLEAR ALL's question: %s", get(s, "mod_bar").c_str());
-  seti(s, "mod_pick", pitch);
+  CHECK(get(s, "mod_ask") == "1" && get(s, "mod_bar").find("2 on page, 3 in all") != std::string::npos,
+        "CL.ALL's question: %s", get(s, "mod_bar").c_str());
+  tap(s, "mod_ask_cancel");
+  CHECK(get(s, "mod_ask") == "0" && modCount(s) == three, "CANCEL: ask %s, %s routings", get(s, "mod_ask").c_str(),
+        modCount(s).c_str());
+  tap(s, "mod_clear_here");                                    // not asked: nothing
+  CHECK(modCount(s) == three, "THIS PAGE unasked removed routings");
   tap(s, "mod_clear_all");
-  CHECK(modCount(s) != before && get(s, "mod_bar").find("Remove all 2") == 0, "CLEAR ALL didn't ask again: %s",
+  tap(s, "mod_clear_here");
+  CHECK(get(s, "mod_bar").find("Removed 2") == 0 && get(s, "mod_ask") == "0", "THIS PAGE: %s",
         get(s, "mod_bar").c_str());
+  CHECK(get(s, "mm_f1_cutoff") == "2" && get(s, "mod_has") == "1", "THIS PAGE took FILTER's routing too");
   tap(s, "mod_clear_all");
-  CHECK(modCount(s) == before && get(s, "mod_bar").find("Removed 2") == 0, "CLEAR ALL: %s routings, %s",
+  tap(s, "mod_clear_every");
+  CHECK(modCount(s) == before && get(s, "mod_bar").find("Removed 1") == 0, "ALL PAGES: %s routings, %s",
         modCount(s).c_str(), get(s, "mod_bar").c_str());
   tap(s, "mod_done");
-  printf("ok   pick mode: LFO 2 -> Pitch made, depth, list marks, selected again, cleared, CLEAR ALL (%d targets can't"
+  printf("ok   pick mode: LFO 2 -> Pitch made, depth, list marks, selected again, cleared, CL.ALL page/all (%d targets can't"
          " take LFO 2)\n", cant);
 }
 

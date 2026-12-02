@@ -569,3 +569,7 @@
 {"msrc_38", B_ENGINE, "", 0, {}, 0.0f, 5.0f},
 {"msrc_39", B_ENGINE, "", 0, {}, 0.0f, 5.0f},
 {"msrc_40", B_ENGINE, "", 0, {}, 0.0f, 5.0f},
+{"mod_ask", B_ENGINE, "", 0, {}, 0.0f, 1.0f},
+{"mod_clear_here", B_ENGINE, "", 0, {}, 0.0f, 1.0f},
+{"mod_clear_every", B_ENGINE, "", 0, {}, 0.0f, 1.0f},
+{"mod_ask_cancel", B_ENGINE, "", 0, {}, 0.0f, 1.0f},

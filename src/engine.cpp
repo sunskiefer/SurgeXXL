@@ -37,9 +37,9 @@
 // plate over every control that can be a modulation target, so a tap reaches the plate, not the control (its value
 // doesn't move), while Q-Links still turn the controls. A plate's tap sets mod_pick to its target's number: the
 // routing from the source is made (or selected), the bar's DEPTH and CLEAR act on it (mod_sel: shown, else dimmed),
-// and mod_pick goes back to 0 after kFlashFrames (the plate lit meanwhile). CLEAR ALL, tapped twice, removes every
-// routing from the source (mod_has: it has one). DONE ends it. The marks mm_<key> (none, modulated, modulated by the
-// picked source, can't be, selected) are worked out when display_rev changes, so the wrapper reports them with the
+// and mod_pick goes back to 0 after kFlashFrames (the plate lit meanwhile). CL.ALL (mod_has: the source has a routing)
+// asks (mod_ask) whether to remove the source's routings to what this page shows or all of them. DONE ends it. The
+// marks mm_<key> (none, modulated, modulated by the picked source, can't be, selected) are worked out when display_rev changes, so the wrapper reports them with the
 // rest. The open list's marks msrc_<n> (wrapper/engine.h mpc_engine_popup() says which page's list is open) are
 // reported by changed() as the list opens and closes. MPC echoes what is reported as a set of the same value:
 // mod_mode, mod_pick 0, mod_pick_src 0 and the marks ignore host writes.
@@ -273,7 +273,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   int pickShown = 0;
   uint64_t pickUntil = 0;
   std::string pickMsg;
-  bool clearArmed = false;              // CLEAR ALL tapped once: the next tap removes them
+  bool asking = false;                  // CL.ALL tapped: THIS PAGE / ALL PAGES / CANCEL shown (mod_ask)
+  static constexpr const char *kSourceNames[MOD_SOURCE_COUNT] = MOD_SOURCE_NAMES;
   int pickPage = 0;                     // the page whose list the source was picked from (CLEAR ALL's "other pages")
   int listPage = -1;                    // the page whose source list is open (-1: none)
   bool pickSrcSent = true;              // mod_pick_src's 0 reported since the last pick
@@ -909,7 +910,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     }
     modSlot = 0;
     learn = false;
-    picked = clearArmed = false, pickMsg.clear();
+    picked = asking = false, pickMsg.clear();
     bump();
   }
 
@@ -1028,7 +1029,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   bool modLive(ModSlot &m) { return !(pickOn && !picked) && currentMod(m); }
 
   void pickStart(int src) {
-    pickSrc = src, pickOn = true, picked = false, learn = false, clearArmed = false;
+    pickSrc = src, pickOn = true, picked = false, learn = false, asking = false;
     pickPage = listPage >= 0 ? listPage : pickPage;
     pickMsg.clear();
     pickUntil = frames;                         // a plate still lit goes out (changed())
@@ -1077,39 +1078,50 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     return out;
   }
 
-  // CLEAR ALL: the first tap asks, the second removes every routing from the source (any other action asks again)
-  void clearAll() {
+  // CL.ALL asks (mod_ask) how much: the source's routings to what this page shows (THIS PAGE) or all of them (ALL
+  // PAGES), the prompt counting both; CANCEL, or anything else done in pick mode, leaves them
+  std::string srcName() { return pickSrc >= 1 && pickSrc <= kSources ? kSourceNames[pickSrc - 1] : "-"; }
+  bool onPage(const ModSlot &m, const std::vector<long> &page) {
+    return std::find(page.begin(), page.end(), m.ptag) != page.end();
+  }
+  void clearAsk() {
     auto v = pickRoutings();
-    std::string src = modsource_names[pickSrc];
     if (v.empty()) {
-      clearArmed = false, pickMsg = "No routings from " + src;
-    } else if (!clearArmed) {
-      auto here = pageParams(pickPage);
-      int away = 0;
-      for (auto &m : v) away += std::find(here.begin(), here.end(), m.ptag) == here.end();
-      clearArmed = true;
-      pickMsg = "Remove all " + std::to_string(v.size()) + " " + src + " routings" +
-                (away ? ", " + std::to_string(away) + " on other pages" : std::string("")) + "? Tap again";
+      asking = false, pickMsg = "No " + srcName() + " routings";
     } else {
-      for (auto &m : v) synth->clearModulation(m.ptag, (modsources)m.src, m.srcScene, m.index, true);
-      clearArmed = false, picked = false;
-      pickMsg = "Removed " + std::to_string(v.size()) + " " + src + (v.size() == 1 ? " routing" : " routings");
+      auto page = pageParams(pickPage);
+      int here = 0;
+      for (auto &m : v) here += onPage(m, page);
+      asking = true;
+      pickMsg = "Clear " + srcName() + "?  " + std::to_string(here) + " on page, " + std::to_string(v.size()) + " in all";
     }
     bump();
   }
+  void clearScope(bool every) {
+    if (!asking) return;
+    auto page = pageParams(pickPage);
+    int n = 0;
+    for (auto &m : pickRoutings())
+      if (every || onPage(m, page)) synth->clearModulation(m.ptag, (modsources)m.src, m.srcScene, m.index, true), ++n;
+    asking = false;
+    ModSlot sel;
+    picked = picked && currentMod(sel) && sel.src == pickSrc;   // the selected routing may have gone
+    pickMsg = "Removed " + std::to_string(n) + " " + srcName() + (n == 1 ? " routing" : " routings");
+    bump();
+  }
   void disarm() {
-    if (clearArmed) clearArmed = false, pickMsg.clear();
+    if (asking) asking = false, pickMsg.clear();
   }
   bool pickSelected(ModSlot &m) { return pickOn && picked && currentMod(m) && m.src == pickSrc; }
 
   // a tap on target n's plate: the routing from the picked source to it, made at kNewDepth unless there is one already
   // (then it is selected); either way it becomes the one DEPTH and CLEAR act on, and the plate flashes
   void pickTarget(int n) {
-    clearArmed = false;
+    asking = false;
     pickShown = n, pickUntil = frames + kFlashFrames;
     Parameter *p = resolve(kKeys[targetParam[n - 1]]);
     if (!p || p->ctrltype == ct_none || !synth->isValidModulation(p->id, (modsources)pickSrc)) {
-      pickMsg = std::string(modsource_names[pickSrc]) + " can't modulate " + (p ? p->get_full_name() : "this");
+      pickMsg = srcName() + " can't modulate " + (p ? p->get_full_name() : "this");
       picked = false;
       bump();
       return;
@@ -1135,8 +1147,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (!pickOn) return "";
     if (!pickMsg.empty()) return pickMsg;
     ModSlot m;
-    if (picked && currentMod(m)) return std::string(modsource_names[pickSrc]) + "  >  " + paramName(m.ptag);
-    return std::string(modsource_names[pickSrc]) + ": tap a control";
+    if (picked && currentMod(m)) return srcName() + "  >  " + paramName(m.ptag);
+    return srcName() + ": tap a control";
   }
 
   // what each target's mark shows, worked out again when the display changes (rev): the selected oscillator, LFO, FX
@@ -1171,7 +1183,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     switch (i) {
       case P_WT_PREV: case P_WT_NEXT: case P_WT_CAT_PREV: case P_WT_CAT_NEXT: case P_WT_RESCAN:
       case P_PATCH_PREV: case P_PATCH_NEXT: case P_CAT_PREV: case P_CAT_NEXT: case P_PATCH_LOAD: case P_PATCH_SAVE:
-      case P_PANIC: case P_MOD_LEARN: case P_MOD_CLEAR: case P_MOD_DONE: case P_MOD_CLEAR_ALL: case P_WAVE_TAP:
+      case P_PANIC: case P_MOD_LEARN: case P_MOD_CLEAR: case P_MOD_DONE: case P_MOD_CLEAR_ALL:
+      case P_MOD_CLEAR_HERE: case P_MOD_CLEAR_EVERY: case P_MOD_ASK_CANCEL: case P_WAVE_TAP:
         return true;
       default:
         return false;
@@ -1211,8 +1224,11 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         bump();
         break;
       }
-      case P_MOD_CLEAR_ALL: if (pickOn) clearAll(); break;
-      case P_MOD_DONE: pickOn = picked = clearArmed = false, pickMsg.clear(), pickUntil = frames; bump(); break;
+      case P_MOD_CLEAR_ALL: if (pickOn) clearAsk(); break;
+      case P_MOD_CLEAR_HERE: clearScope(false); break;
+      case P_MOD_CLEAR_EVERY: clearScope(true); break;
+      case P_MOD_ASK_CANCEL: disarm(); bump(); break;
+      case P_MOD_DONE: pickOn = picked = asking = false, pickMsg.clear(), pickUntil = frames; bump(); break;
       default: break;
     }
   }
@@ -1478,6 +1494,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         return snprintf(buf, len, "%d", pickSelected(m) ? 1 : 0);
       }
       case P_MOD_HAS: return snprintf(buf, len, "%d", pickOn && !pickRoutings().empty() ? 1 : 0);
+      case P_MOD_ASK: return snprintf(buf, len, "%d", pickOn && asking ? 1 : 0);
       case P_WAVE_INFO: return put(buf, len, waveInfo());
       case P_PATCH: {
         if (disp) {

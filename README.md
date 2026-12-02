@@ -73,14 +73,15 @@ not edited here).
 *A prototype, on the OSC page so far.* The orange triangle in the page's top right corner opens the modulation sources.
 A blue dot on a source means it already modulates something on this page; a blue ring, something on other pages only.
 Pick one, and a bar across the top asks you to tap a control: every control that source can modulate has a blue plate
-over it. A tap routes the source to that control (at 25 %, or selects the routing if it's there already) and lights the
-plate for a moment; the selected control keeps a green frame. On the bar's second row, **DEPTH** sets the selected
-routing's depth and polarity (a double tap: 0) and **CLEAR** removes it; both are dimmed until you select one.
-**CLEAR ALL** removes every routing from the source, on all pages: tap it twice (the bar asks first, with the count).
-**DONE** ends pick mode; until then you can tap more controls. To edit a source's routings later, pick it again: the
-list outlines the source you're editing. The plates take the tap, so the control's value doesn't move, and the Q-Links
-still turn the controls. A control the source can't modulate is dimmed. A blue dot marks every modulated control, in
-and out of pick mode, a green one the picked source's targets. The MOD page lists all routings.
+over it, and one it can't is hatched over. A tap on a plate routes the source to that control (at 25 %, or selects the
+routing if it's there already) and lights the plate for a moment; the selected control keeps a green frame. On the bar,
+**DEPTH** sets the selected routing's depth and polarity (a double tap: 0) and **CLEAR** removes it; both are dimmed
+until you select one. **CL.ALL** removes the source's routings: the bar counts them and asks, **THIS PAGE** or **ALL
+PAGES** (or **CANCEL**). **DONE** ends pick mode; until then you can tap more controls, and pick mode stays on when you
+change the oscillator or go to another page and back. To edit a source's routings later, pick it again: the list
+outlines the source you're editing. The plates take the tap, so the control's value doesn't move, and the Q-Links still
+turn the controls. A blue dot marks every modulated control, in and out of pick mode, a green one the picked source's
+targets. The MOD page lists all routings.
 
 ## The waveform display
 

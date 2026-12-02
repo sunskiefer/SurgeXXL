@@ -533,7 +533,7 @@ def find_sub(defn, ctype, name=None):
 # Modulation from a page (panel.mod_corner, src/engine.cpp Pick mode): the MOD triangle (the mod_pick_src popup's field,
 # drawn into the page), its source list laid out anew (MOD_LIST: bigger cells under group headings; option 0, no
 # source, has none) with a mark on each cell (msrc_<n>: a blue ring when the source has routings on other pages, a blue
-# dot when on this one, a green outline on pick mode's source), the bar shown in pick mode, and on every modulation
+# dot when on this one, a green outline on pick mode's source: a copy of the cell's button with the mark drawn in), the bar shown in pick mode, and on every modulation
 # target of the page a mark (mm_<key>: a dot when something modulates it, green when the picked source does, a green
 # frame round the selected routing's control, a veil when it can't) and a tap plate (a button of mod_pick's radio
 # group).
@@ -639,7 +639,7 @@ def mark_images(w, h):
     out = []
     for fill, ring, size in ((panel.MOD_BLUE, (17, 17, 17), MARK_DOT), (MOD_GREEN, (255, 255, 255), MARK_DOT + 6)):
         out.append((dot(fill, ring, size), w - size, 0))
-    out.append((Image.new("RGBA", (w, h), (0x12, 0x12, 0x12, 165)), 0, 0))
+    out.append((cant_veil(w, h), 0, 0))
     o = SEL_OUT
     fw, fh = w + 2 * o, h + 2 * o
     big = Image.new("RGBA", (fw * SS, fh * SS), (0, 0, 0, 0))
@@ -650,6 +650,18 @@ def mark_images(w, h):
     sel.alpha_composite(g, (fw - o - g.size[0], o))
     out.append((sel, -o, -o))
     return out
+
+
+def cant_veil(w, h):
+    """over a control the picked source can't modulate, and over its plate: nearly black, grey hatching, a grey rim, so
+    it doesn't read as a plate (and takes the tap: nothing happens)"""
+    img = Image.new("RGBA", (w * SS, h * SS), (0x12, 0x12, 0x12, 215))
+    d = ImageDraw.Draw(img)
+    step = 18 * SS
+    for k in range(-h * SS, w * SS, step):
+        d.line((k, h * SS, k + h * SS, 0), fill=(0x60, 0x60, 0x60, 150), width=2 * SS)
+    d.rounded_rectangle((0, 0, w * SS - 1, h * SS - 1), radius=6 * SS, outline=(0x6a, 0x6a, 0x6a, 255), width=2 * SS)
+    return img.resize((w, h), Image.LANCZOS)
 
 
 def src_mark_images(cw, ch):
@@ -700,14 +712,14 @@ def picture_def(sk, dk, img_name, w, h, touch):
 
 
 def mod_parts(sk, t, cs, page_bar):
-    """(marks, plates, bar) components for page t: the marks over the controls always, the plates and the bar only in
-    pick mode"""
+    """components for page t: (marks: over the controls, always; plates and veils (can't): in pick mode; bar: pick
+    mode's; ask: the panel over the bar's controls while CL.ALL asks; src_cells: the open source list's marked cells)"""
     import gen_params
     mode = "IndexedEnabling/1/2/Parameter %d" % sk.index["mod_mode"]
     targets = gen_params.MOD_TARGETS
     nopts = len(targets) + 1
     seg = next(dd for k2, dd in sk.defs.items() if k2.startswith("shSeg_"))
-    marks, plates, src_marks = [], [], []
+    marks, plates, veils, src_cells = [], [], [], []
     nstates = len(gen_params.MARK_STATES)
     for c in cs:
         if c["key"] not in targets or c.get("when"):
@@ -716,9 +728,11 @@ def mod_parts(sk, t, cs, page_bar):
         mk = "mm_" + c["key"]
         for state, (img, ox, oy) in enumerate(mark_images(w, h), 1):
             dk = "sx_%d_%s_%d" % (t, mk, state)
-            picture_def(sk, dk, sk.save(img, dk + ".png"), img.size[0], img.size[1], touch=False)
-            marks.append(placed_comp(dk, "%s mark %d" % (c["key"], state), x + ox, y + oy, img.size[0], img.size[1],
-                                     handles=["IndexedEnabling/%d/%d/Parameter %d" % (state, nstates, sk.index[mk])]))
+            cant = gen_params.MARK_STATES[state] == "Can't"     # over the plate, taking its tap
+            picture_def(sk, dk, sk.save(img, dk + ".png"), img.size[0], img.size[1], touch=cant)
+            (veils if cant else marks).append(
+                placed_comp(dk, "%s mark %d" % (c["key"], state), x + ox, y + oy, img.size[0], img.size[1],
+                            handles=["IndexedEnabling/%d/%d/Parameter %d" % (state, nstates, sk.index[mk])]))
         off, on = plate_images(w, h)
         dk = "sx_%d_plate_%s" % (t, c["key"])
         comps = copy.deepcopy(seg["value"]["componentsData"])
@@ -738,18 +752,37 @@ def mod_parts(sk, t, cs, page_bar):
         dk = "sx_%d_modbar_%d" % (t, r)
         picture_def(sk, dk, sk.save(down(crop(bar_img, (x, y, w, h)), w, h), dk + ".png"), w, h, touch=True)
         bar.append(placed_comp(dk, "Pick mode bar %d" % (r + 1), x, y, w, h, handles=[mode]))
-    # the open source list's cell marks (over the list: the engine has them Off while no list is open)
+    ax, ay, aw, ah = bc["ask"]
+    dk = "sx_%d_modask" % t
+    picture_def(sk, dk, sk.save(down(crop(page_bar, (ax, ay, aw, ah)), aw, ah), dk + ".png"), aw, ah, touch=True)
+    ask = [placed_comp(dk, "Pick mode question", ax, ay, aw, ah,
+                       handles=["IndexedEnabling/1/2/Parameter %d" % sk.index["mod_ask"]])]
+    # the open source list's marked cells, over its own (the engine has the marks Off while no list is open): each a
+    # button of the list's radio group, the cell with its mark drawn in, so a tap on it picks the source (a picture
+    # over the cell would take the tap: seen on a Force, 2026-12-02)
     _, rects, _ = mod_list_rects()
     cw, ch = rects[0][2], rects[0][3]
+    opts = panel.P["mod_pick_src"]["options"]
     nsrc = len(gen_params.SRC_MARK_STATES)
-    for state, img in enumerate(src_mark_images(cw, ch), 1):
-        dk = "sx_%d_msrc_%d" % (t, state)
-        picture_def(sk, dk, sk.save(img, dk + ".png"), cw, ch, touch=False)
-        for n, (rx, ry, _, _) in enumerate(rects, 1):
-            src_marks.append(placed_comp(dk, "source %d mark %d" % (n, state), rx, ry, cw, ch,
+    fs = popup_px(sk, "%d_mod_pick_src" % t, str(t), "mod_pick_src", cw, ch)
+    marks_img = src_mark_images(cw, ch)
+    for n, (rx, ry, _, _) in enumerate(rects, 1):
+        cell = button_image(cw, ch, opts[n], fs, SEG_OFF, INK_DIM).convert("RGBA")
+        for state, mark in enumerate(marks_img, 1):
+            img = cell.copy()
+            img.alpha_composite(mark)
+            dk = "sx_%d_msrc_%d_%d" % (t, n, state)
+            comps = copy.deepcopy(seg["value"]["componentsData"])
+            b = comps[0]["componentData"]["data"]
+            b["offImage"] = b["onImage"] = sk.save(img, dk + ".png")
+            b["buttonId"], b["numButtonsInGroup"] = n, len(opts)
+            sub_bounds(comps[0], 0, 0, cw, ch)
+            sk.add_def(dk, comps, seg)
+            src_cells.append(placed_comp(dk, "source %d mark %d" % (n, state), rx, ry, cw, ch,
+                                         data=sk.index["mod_pick_src"],
                                          handles=["IndexedEnabling/%d/%d/Parameter %d" %
                                                   (state, nsrc, sk.index["msrc_%d" % n])]))
-    return marks, plates, bar, src_marks
+    return marks, plates, veils, bar, ask, src_cells
 
 
 # ------------------------------------------------------------------------------------------------ main
@@ -1116,8 +1149,9 @@ def build_page(sk, t):
                              ["IndexedEnabling/%d/%d/Parameter %d" % (o, n, pidx)]))
     bg_name = sk.save(down(page, panel.W, panel.H), "sx_bg_%d.png" % t)
     has_mod = any(c["kind"] == "modbar" for c in cs)
-    marks, plates, bar, src_marks = mod_parts(sk, t, cs, page_bar) if has_mod else ([], [], [], [])
-    bar_hnds = tuple("Parameter %d" % sk.index[k] for k in ("mod_mode", "mod_sel", "mod_has"))
+    marks, plates, veils, bar, ask, src_cells = mod_parts(sk, t, cs, page_bar) if has_mod else ([],) * 6
+    bar_hnds = tuple("Parameter %d" % sk.index[k] for k in ("mod_mode", "mod_sel", "mod_has", "mod_ask"))
+    ask_hnd = "Parameter %d" % sk.index["mod_ask"]
     lrects = mod_list_rects() if has_mod else None
     # rewrite every sub-page of this page
     for tab_def in sk.tabs_of(t):
@@ -1223,19 +1257,23 @@ def build_page(sk, t):
                 out.append(child)
         # the per-option pictures go right after the background, under the controls
         pic_comps = [image_comp(*p) for p in pics] + copy.deepcopy(pics_after)
-        # from the bottom: the page, its controls, the marks, the plates, the value pop-overs, pick mode's bar and its
-        # controls, then any open popup list over all of it, and the source list's marks over that
+        # from the bottom: the page, its controls, the marks, the plates, the can't veils, the value pop-overs, pick
+        # mode's bar and its controls, CL.ALL's question and its buttons, then any open popup list over all of it, and
+        # the source list's marked cells over that
         def tier(c):
             ct = c["componentData"]["type"]
             if ct.startswith(("shPopPanel_", "shPopOpt_")):
-                return 2
+                return 3
             hs = c["bounds"].get("additionalInvalidatingHandles", [])
+            if any(h.endswith(ask_hnd) for h in hs):
+                return 2
             return 1 if any(h.endswith(bar_hnds) for h in hs) else 0
         rest = out[1:]
         tab_def["value"]["componentsData"] = (out[:1] + pic_comps + [c for c in rest if tier(c) == 0] +
-                                              copy.deepcopy(marks + plates + on_top + bar) +
-                                              [c for c in rest if tier(c) == 1] + [c for c in rest if tier(c) == 2] +
-                                              copy.deepcopy(src_marks))
+                                              copy.deepcopy(marks + plates + veils + on_top + bar) +
+                                              [c for c in rest if tier(c) == 1] + copy.deepcopy(ask) +
+                                              [c for c in rest if tier(c) == 2] + [c for c in rest if tier(c) == 3] +
+                                              copy.deepcopy(src_cells))
     return len(cs)
 
 

@@ -4,19 +4,21 @@
 - **Modulation from the OSC page (a prototype), without going to MOD.** An orange triangle in the page's top right
   corner opens every modulation source, in large cells grouped as MIDI, macros, envelopes, voice LFOs, scene LFOs,
   random/MPE and CC/keys. A blue dot on a source's cell says it modulates something on this page, a blue ring that it
-  modulates something on other pages only. Picking one puts the page in pick mode: a bar across the top says "Voice
-  LFO 2: tap a control", and every control the source could modulate gets a blue tap plate. A tap makes the routing at
-  25 % (or selects it, if it is there already) and lights the plate for a moment; the selected routing's control keeps
-  a green frame. On the bar's second row, DEPTH sets its depth and polarity and CLEAR removes it; both are dimmed until
-  a routing is selected. CLEAR ALL removes every routing from the source, on every page, after a second tap (the bar
-  first says how many, and how many are on other pages). DONE, on its own at the right, ends pick mode. Pick mode can
-  route several targets in a row, and the source being edited has a green outline in the list; picking the same source
-  again starts over with nothing selected. The plates take the tap, so the control's own value never moves, and the
-  Q-Links still turn the controls. Controls the source can't modulate (an FX parameter from a voice LFO, a slot the
-  oscillator type doesn't use) are dimmed. Every modulated control has a blue dot, also outside pick mode, and the
-  picked source's targets a green one. The engine reports the marks with the rest of the page (`mm_<key>`, one per
-  control showing a continuous Surge parameter on any page, so the other pages can follow; `msrc_<n>`, one per source),
-  and learns which page's list is open from mpc-vst-plugins' new `mpc_engine_popup()`. Not yet tried on a Force.
+  modulates something on other pages only. Picking one puts the page in pick mode: a bar across the top says "LFO 2:
+  tap a control", and every control the source could modulate gets a blue tap plate; one it can't modulate (an FX
+  parameter from a voice LFO, a slot the oscillator type doesn't use) is hatched over instead, and a tap there does
+  nothing. A tap on a plate makes the routing at 25 % (or selects it, if it is there already) and lights the plate for
+  a moment; the selected routing's control keeps a green frame. On the bar, DEPTH sets its depth and polarity and CLEAR
+  removes it; both are dimmed until a routing is selected. CL.ALL asks whether to remove the source's routings on THIS
+  PAGE or on ALL PAGES (the bar counts both), or CANCEL. DONE, apart at the right, ends pick mode. Pick mode can route
+  several targets in a row, and the source being edited has a green outline in the list; picking it, or any source in
+  use, again starts over with nothing selected. The plates take the tap, so the control's own value never moves, and
+  the Q-Links still turn the controls. Every modulated control has a blue dot, also outside pick mode, and the picked
+  source's targets a green one. The engine reports the marks with the rest of the page (`mm_<key>`, one per control
+  showing a continuous Surge parameter on any page, so the other pages can follow; `msrc_<n>`, one per source), and
+  learns which page's list is open from mpc-vst-plugins' new `mpc_engine_popup()`. Tried on a Force (2026-12-01) before
+  these changes: a marked source couldn't be picked (the mark, a picture over the cell, took the tap), now each marked
+  cell is a button of its own.
 - **Double tap a knob or slider to reset it**, to Surge's own default for that parameter (the one Surge's double click
   and a DAW's reset use): a cutoff, a level, an envelope stage, an FX parameter. MPC's value overlay, which a double
   tap opened until now, still opens with Enter; the wavetable, patch and mod routing numbers keep it on

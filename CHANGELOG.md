@@ -43,7 +43,9 @@
   plugin had reported each tap back at 0, the value UNDO would set. Now each tap leaves its button, list or plate at the
   other of two rests (0 and 0.25; a list or plate 0 and a last option with no cell), so UNDO always has a change to
   send; the wrapper's double-tap reset does the same. The pick mode buttons send one 1 per tap (the framework's Toggle
-  Switch action sent a second one, a second UNDO step). Tested offline.
+  Switch action sent a second one, a second UNDO step). UNDO of routings works on a Force (2026-12-02). The extra
+  option first made every other tap on a plate pick the next control (the plates' button group was still one short,
+  so MPC sent a value between two options); the build now checks every radio button group against its parameter.
 - **Double tap a knob or slider to reset it**, to Surge's own default for that parameter (the one Surge's double click
   and a DAW's reset use): a cutoff, a level, an envelope stage, an FX parameter. MPC's value overlay, which a double
   tap opened until now, still opens with Enter; the wavetable, patch and mod routing numbers keep it on

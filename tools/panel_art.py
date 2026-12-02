@@ -735,7 +735,7 @@ def mod_parts(sk, t, cs, page_bar):
     import gen_params
     mode = "IndexedEnabling/1/2/Parameter %d" % sk.index["mod_mode"]
     targets = gen_params.MOD_TARGETS
-    nopts = len(targets) + 1
+    nopts = len(panel.P["mod_pick"]["options"])       # (the parameter's own count: check_groups)
     seg = next(dd for k2, dd in sk.defs.items() if k2.startswith("shSeg_"))
     marks, plates, veils, src_cells = [], [], [], []
     nstates = len(gen_params.MARK_STATES)
@@ -1419,6 +1419,31 @@ def prune(sk):
     return removed
 
 
+def check_groups(sk):
+    """every radio Button's group is its parameter's option count: MPC sends buttonId / (numButtonsInGroup - 1), and a
+    group one short sent a value between two options, which the wrapper rounds toward the move (SurgeXXL's tap plates
+    after mod_pick gained its Rest option: every other tap picked the next control, a Force, 2026-12-02)"""
+    defs = {d["key"]: d for d in defs_list(sk.tui) + sk.new_defs}
+    bad = set()
+    def walk(comps, pi):
+        for c in comps:
+            p = child_param(c)
+            p = pi if p is None else p
+            d = defs.get(c["componentData"]["type"])
+            if d:
+                walk(d["value"].get("componentsData", []), p)
+            elif c["componentData"]["type"] == "Button" and p is not None and p < len(sk.order):
+                key = sk.order[p]
+                n = c["componentData"]["data"].get("numButtonsInGroup", 1)
+                opts = panel.P.get(key, {}).get("options")
+                if n > 1 and opts and n != len(opts):
+                    bad.add("%s: a group of %d, %d options" % (key, n, len(opts)))
+    for tab in sk.tui["pageData"]["tabs"]:
+        walk([{"componentData": {"type": tab["componentName"]}}], None)
+    if bad:
+        raise SystemExit("panel_art: radio buttons that don't match their parameter:\n  " + "\n  ".join(sorted(bad)))
+
+
 def main():
     skin = sys.argv[1]
     sk = Skin(skin)
@@ -1426,6 +1451,7 @@ def main():
     for t in range(len(panel.TABS)):
         n += build_page(sk, t)
     restyle_popups(sk)
+    check_groups(sk)
     write_fit_table()
     removed = prune(sk)
     json.dump(sk.tui, open(os.path.join(skin, "TUI.json"), "w"), indent=1)

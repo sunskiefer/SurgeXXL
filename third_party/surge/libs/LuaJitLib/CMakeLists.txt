@@ -261,6 +261,14 @@ else()
   IF(LUAJIT_DISABLE_JIT)
     LIST(APPEND TARGET_ARCH "LUAJIT_DISABLE_JIT")   # SurgeXXL: buildvm built for the host in a cross build
   ENDIF()
+  # SurgeXXL: the byte order, as LuaJIT's own Makefile passes it. vm_arm64.dasc picks a bytecode's operand offsets by
+  # ENDIAN_LE; without it a little-endian arm64 VM read them as big-endian and crashed in the first Formula LFO
+  LJ_TEST_ARCH_VALUE(LJ_LE 1)
+  IF(LJ_LE_1)
+    SET(DASM_FLAGS ${DASM_FLAGS} -D ENDIAN_LE)
+  ELSE()
+    SET(DASM_FLAGS ${DASM_FLAGS} -D ENDIAN_BE)
+  ENDIF()
   LJ_TEST_ARCH_VALUE(LJ_ARCH_BITS 64)
   IF(LJ_ARCH_BITS_64)
     SET(DASM_FLAGS ${DASM_FLAGS} -D P64)

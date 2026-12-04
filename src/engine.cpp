@@ -1230,14 +1230,21 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   }
 
   // ---- The MOD list ----
-  // The MOD page lists the routings modSlots() has (the edited scene's and the global ones it plays), sorted as the
-  // desktop's list is grouped, by target (Surge's parameter order, which is the pages' order), then source: a routing
-  // re-routed from another source stays among its target's. kRows rows show from mlTop; the selection is a routing,
+  // The MOD page lists the routings modSlots() has (the edited scene's and the global ones it plays), sorted by target,
+  // in the pages' order: Surge's control group (oscillators, mixer, filters, envelopes, LFOs, FX, then the global and
+  // scene-wide ones the PATCH page has; Surge numbers those first), within it Surge's parameter order, then by source:
+  // a routing re-routed from another source stays among its target's. kRows rows show from mlTop; the selection is a routing,
   // kept in view (paging moves it to the first row shown), and follows a touch of a row's source or depth.
+  int mlGroup(long ptag) {
+    if (ptag < 0 || ptag >= (long)patch().param_ptr.size()) return endCG;
+    int g = patch().param_ptr[ptag]->ctrlgroup;
+    return g == cg_GLOBAL ? endCG : g;           // PATCH's (the last page with targets) after FX
+  }
   std::vector<ModSlot> mlSlots() {
     auto v = modSlots();
-    std::stable_sort(v.begin(), v.end(), [](const ModSlot &a, const ModSlot &b) {
-      return a.ptag != b.ptag ? a.ptag < b.ptag : a.src != b.src ? a.src < b.src : a.index < b.index;
+    std::stable_sort(v.begin(), v.end(), [this](const ModSlot &a, const ModSlot &b) {
+      int ga = mlGroup(a.ptag), gb = mlGroup(b.ptag);
+      return ga != gb ? ga < gb : a.ptag != b.ptag ? a.ptag < b.ptag : a.src != b.src ? a.src < b.src : a.index < b.index;
     });
     return v;
   }

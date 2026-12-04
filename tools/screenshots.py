@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The README's pictures, rendered from the plugin itself: no Force needed, so they follow every change to the pages.
 
-    python3 tools/screenshots.py [all|osc|pages|anim|check]... [--out DIR] [--keep] [--rebuild] [--patch NAME]
+    python3 tools/screenshots.py [all|osc|pages|anim|mod|check]... [--out DIR] [--keep] [--rebuild] [--patch NAME]
                                                                                      (after ./build.sh --skin-only)
 
 The plugin (wrapper and engine, test/shot_host.c, built for this machine with the offline tests) is driven by a script,
@@ -14,14 +14,21 @@ around the plugin (the track and plugin bar above, the page tabs below) come fro
           docs/img/osc-force.png: the same in the Force's frame, the mockup of the capture (check compares the two)
   pages   docs/img/pages.png: the eight pages (2 x 4, half size), with a factory patch loaded
   anim    docs/img/waveform.gif: the OSC page while its controls turn, the live waveform redrawn as on the device
+  mod     docs/img/mod-pick.gif and mod-edit.gif: the MOD corner used step by step (a tap marker where the finger goes,
+          the step under the page): routing LFO 1 from the OSC page; editing and clearing routings on FILTER
   check   the OSC page rendered in the capture's state against the capture itself: the share of identical pixels, and
           a picture of the differences (build/screenshots/check_diff.png)
 
 What a rendering can't show: how often MPC repaints (on the device the waveform may arrive in fewer, larger steps), and
 the plugin's timing on the Force: the line under the waveform shows the capture's figures (DEVICE_TIMING), not this
 machine's. The pictures are mockups and are labelled as such in the README.
+
+pages.png has routings of its own (MOCK_MODS, made through pick mode as a hand would) besides the patch's, so the
+pages show their blue dots and the MOD page a list. Pick mode's buttons are set to 1 only, as the Force's touch sends
+them: a press and release (tap) would send the 0 MPC's UNDO sends, and undo the press.
 """
 import json
+import math
 import os
 import platform
 import re
@@ -29,10 +36,12 @@ import shutil
 import subprocess
 import sys
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_params  # noqa: E402
 import panel  # noqa: E402
+import panel_art  # noqa: E402
 import skin_preview as sp  # noqa: E402
 
 ROOT = panel.ROOT
@@ -69,6 +78,72 @@ tap patch_load
 wait
 run 600
 """
+
+
+# ---------------------------------------------------------------------------------------------------- pick mode
+# shot_host lines that do what a hand does in pick mode (src/engine.cpp, Pick mode). Values are normalized as MPC sends
+# them: an option n of N at n / (N - 1).
+def norm(key, n):
+    return n / float(len(panel.P[key]["options"]) - 1)
+
+
+def src_number(name):
+    return gen_params.MOD_PICK_NAMES.index(name) + 1
+
+
+def target_number(key):
+    return gen_params.MOD_TARGETS.index(key) + 1
+
+
+def press(key):
+    """a pick mode button: 1, once (the Force's Q-Link action), then a pause, so the next press counts (kGestureFrames)"""
+    return ["set %s 1" % key, "run 160"]
+
+
+def open_list(t):
+    lk = gen_params.mod_list_key(t)
+    return ["set %s__open 1" % lk, "run 4"]
+
+
+def pick_source(t, name):
+    """a source's cell tapped in page t's open list (the wrapper closes the list)"""
+    lk = gen_params.mod_list_key(t)
+    return ["set %s %.6f" % (lk, norm(lk, src_number(name))), "run 4"]
+
+
+def tap_plate(key):
+    return ["set mod_pick %.6f" % norm("mod_pick", target_number(key)), "run 100"]   # (the flash: a quarter second)
+
+
+def set_depth(d):
+    return ["set mod_depth %.6f" % ((d + 1) / 2), "run 2"]
+
+
+def route(t, name, targets):
+    """source `name` routed to each (target key, depth) through page t's list, then DONE"""
+    out = open_list(t) + pick_source(t, name)
+    for key, d in targets:
+        out += tap_plate(key) + set_depth(d)
+    return out + press("mod_done")
+
+
+# pages.png's routings, besides the patch's own: something on most pages (the targets as the pages show them: oscillator
+# 1, LFO 1, FX slot A1)
+MOCK_MODS = [
+    ("LFO 1", [("osc_pitch", 0.08), ("f1_cutoff", 0.35)]),
+    ("Filter EG", [("f2_cutoff", 0.45), ("osc_p1", -0.3)]),
+    ("Velocity", [("mix_o1", 0.3), ("aeg_a", -0.2)]),
+    ("Mod Wheel", [("lfo_rate", 0.5), ("ws_drive", 0.4)]),
+    ("S-LFO 1", [("sc_pan", 0.6), ("fx_p1", 0.25)]),
+    ("Macro 1", [("f1_res", 0.3), ("portamento", 0.5)]),
+]
+
+
+def mock_mods():
+    lines = []
+    for name, targets in MOCK_MODS:
+        lines += route(0, name, targets)
+    return "\n".join(lines) + "\n"
 
 
 def update(src, dst):
@@ -184,7 +259,7 @@ def do_osc(skin, out):
 
 
 def do_pages(skin, out, patch=PAGES_PATCH):
-    state = run_script(PAGES_STATE.format(patch=patch) + "snap pages\n")[0]
+    state = run_script(PAGES_STATE.format(patch=patch) + mock_mods() + "run 200\nsnap pages\n")[0]
     gap, w, h = 12, 640, 314
     sheet = Image.new("RGB", (2 * w + gap, 4 * h + 3 * gap), (24, 24, 24))
     for i, name in enumerate(panel.TABS):
@@ -252,6 +327,157 @@ def do_anim(skin, out, keep=False):
     print("%s (%d frames, %.1f s, %d kB)" % (path, len(states), len(states) / FPS, os.path.getsize(path) // 1024))
 
 
+# ------------------------------------------------------------------------------------------------ the MOD corner, step by step
+# A storyboard: steps of (caption, what happens). What happens: ("hold", s) the page as it is for s seconds; ("tap", where,
+# lines) a finger on `where` (a marker), then the lines (shot_host), the marker held a moment pressed; ("turn", where,
+# key, a, b, s) a control turned from a to b (normalized) over s seconds with the finger on it. `where`: a control's key
+# on the page, "tri" (the MOD triangle), ("src", name) (a source's cell in the open list).
+MOD_FPS = 12
+CAPTION_H = 64
+TAP_PRE, TAP_POST = 0.5, 0.35      # the finger: on the spot before the tap, pressed after it
+
+
+def osc_story():
+    t, page = 0, "OSC"
+    return page, "mod-pick.gif", [], [
+        ("The OSC page. The orange triangle in the top right corner is the MOD corner.", [("hold", 2.0)]),
+        ("1  Tap the triangle: every modulation source opens", [("tap", "tri", open_list(t)), ("hold", 1.6)]),
+        ("2  Pick a source, LFO 1: every control it can modulate gets a blue plate",
+         [("tap", ("src", "LFO 1"), pick_source(t, "LFO 1")), ("hold", 2.4)]),
+        ("3  Tap a control: Pitch is modulated by LFO 1, at 25 %", [("tap", "osc_pitch", tap_plate("osc_pitch")),
+                                                                     ("hold", 1.6)]),
+        ("4  DEPTH sets how much, and which way (below 0: the opposite)",
+         [("turn", "mod_depth", "mod_depth", 0.625, 0.8, 1.6), ("hold", 1.0)]),
+        ("5  Tap more controls to route the same source to them", [("tap", "osc_p1", tap_plate("osc_p1")),
+                                                                   ("hold", 1.6)]),
+        ("6  DONE: a blue dot marks every modulated control", [("tap", "mod_done", press("mod_done")), ("hold", 2.4)]),
+    ]
+
+
+def filter_story():
+    t, page = 2, "FILTER"
+    before = (["pick f1_type LP 24 dB", "pick f2_type HP 12 dB", "set f1_cutoff 0.55", "set f1_res 0.35"] +
+              route(t, "LFO 1", [("f1_cutoff", 0.4), ("f1_res", 0.2), ("f2_cutoff", 0.3)]) +
+              route(0, "LFO 1", [("osc_pitch", 0.05)]))
+    return page, "mod-edit.gif", before, [
+        ("The FILTER page: the blue dots mark the controls already modulated", [("hold", 2.0)]),
+        ("1  Open the sources: a blue dot on LFO 1 says it modulates something on this page",
+         [("tap", "tri", open_list(t)), ("hold", 2.0)]),
+        ("2  Pick LFO 1 again: its targets have green dots", [("tap", ("src", "LFO 1"), pick_source(t, "LFO 1")),
+                                                               ("hold", 1.8)]),
+        ("3  Tap one to select it: a green frame, and DEPTH and CLEAR act on it",
+         [("tap", "f1_cutoff", tap_plate("f1_cutoff")), ("hold", 1.6)]),
+        ("4  Turn DEPTH below 0: the cutoff now goes down as LFO 1 goes up",
+         [("turn", "mod_depth", "mod_depth", 0.7, 0.3, 1.6), ("hold", 1.0)]),
+        ("5  Select Resonance, and CLEAR removes its routing", [("tap", "f1_res", tap_plate("f1_res")), ("hold", 0.6),
+                                                                ("tap", "mod_clear", press("mod_clear")), ("hold", 1.4)]),
+        ("6  CL.ALL counts LFO 1's routings and asks: on this page, or on all pages?",
+         [("tap", "mod_clear_all", press("mod_clear_all")), ("hold", 2.2)]),
+        ("7  THIS PAGE removes those on FILTER; the one on OSC stays",
+         [("tap", "mod_clear_here", press("mod_clear_here")), ("hold", 1.8)]),
+        ("8  DONE. (The Force's UNDO takes back each of these taps.)", [("tap", "mod_done", press("mod_done")),
+                                                                        ("hold", 2.2)]),
+    ]
+
+
+def where_xy(t, where):
+    """the page px a finger goes to"""
+    if where == "tri":
+        c = next(c for c in panel.controls(t) if c.get("tri"))
+    elif isinstance(where, tuple) and where[0] == "src":
+        x, y, w, h = panel_art.mod_list_rects()[1][src_number(where[1]) - 1]
+        return x + w / 2, y + h / 2
+    else:
+        c = next(c for c in panel.controls(t) if c["key"] == where)
+    x, y, w, h = panel.touch_box(c)
+    if c.get("tri"):
+        return x + w * 0.68, y + h * 0.32       # the triangle's own part of its box
+    return x + w / 2, y + h / 2
+
+
+def story_script(story):
+    """the shot_host script, a snap per frame, and per frame (caption, finger: None or (x, y, pressed))"""
+    page, _, before, steps = story
+    t = panel.TABS.index(page)
+    lines = ["wait"] + before + ["run 300"]
+    frames = []
+    clock = {"t": 0.0, "blocks": 0}
+
+    def frame(caption, finger):
+        clock["t"] += 1.0 / MOD_FPS
+        due = int(round(clock["t"] / BLOCK_S))
+        lines.append("run %d" % max(1, due - clock["blocks"]))
+        clock["blocks"] = max(due, clock["blocks"] + 1)
+        lines.append("snap f%04d" % len(frames))
+        frames.append((caption, finger))
+
+    for caption, acts in steps:
+        for act in acts:
+            if act[0] == "hold":
+                for _ in range(int(round(act[1] * MOD_FPS))):
+                    frame(caption, None)
+            elif act[0] == "tap":
+                x, y = where_xy(t, act[1])
+                for _ in range(int(round(TAP_PRE * MOD_FPS))):
+                    frame(caption, (x, y, False))
+                lines.extend(l for l in act[2] if not l.startswith("run "))
+                for _ in range(int(round(TAP_POST * MOD_FPS))):
+                    frame(caption, (x, y, True))
+            elif act[0] == "turn":
+                _, w, key, a, b, secs = act
+                x, y = where_xy(t, w)
+                n = int(round(secs * MOD_FPS))
+                for k in range(n):
+                    lines.append("set %s %.6f" % (key, a + (b - a) * (k + 1) / n))
+                    frame(caption, (x, y, True))
+    return "\n".join(lines) + "\n", frames
+
+
+def finger(img, x, y, pressed):
+    """where the finger is: a ring (on the spot), filled (pressed)"""
+    r = 30
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, 120 if pressed else 50),
+              outline=(255, 255, 255, 255), width=5)
+    d.ellipse((x - r - 3, y - r - 3, x + r + 3, y + r + 3), outline=(17, 17, 17, 200), width=2)
+    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+
+
+def with_caption(img, caption):
+    out = Image.new("RGB", (img.size[0], img.size[1] + CAPTION_H), (0x16, 0x16, 0x16))
+    out.paste(img, (0, 0))
+    d = ImageDraw.Draw(out)
+    f = ImageFont.truetype(panel_art.FONT, 32)
+    d.rectangle((0, img.size[1], img.size[0], img.size[1] + 2), fill=panel.MOD_BLUE)
+    d.text((24, img.size[1] + CAPTION_H / 2 + 1), caption, font=f, fill=(255, 255, 255), anchor="lm")
+    return out
+
+
+def do_mod(skin, out, keep=False):
+    for story in (osc_story(), filter_story()):
+        page, name = story[0], story[1]
+        script, frames = story_script(story)
+        states = run_script(script)
+        assert len(states) == len(frames), (len(states), len(frames))
+        fdir = os.path.join(WORK, "frames_" + name.split(".")[0])
+        shutil.rmtree(fdir, ignore_errors=True)
+        os.makedirs(fdir)
+        for i, (st, (caption, fing)) in enumerate(zip(states, frames)):
+            img = skin.page(page, st)
+            if fing:
+                img = finger(img, *fing)
+            with_caption(img, caption).save(os.path.join(fdir, "f%04d.png" % i), compress_level=1)
+        path = os.path.join(out, name)
+        subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(MOD_FPS), "-i",
+                               os.path.join(fdir, "f%04d.png"), "-vf",
+                               "split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];"
+                               "[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", path])
+        if not keep:
+            shutil.rmtree(fdir)
+        print("%s (%d frames, %.1f s, %d kB)" % (path, len(frames), len(frames) / MOD_FPS, os.path.getsize(path) // 1024))
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(ROOT, "docs", "img")
@@ -267,7 +493,7 @@ def main():
     keep = "--keep" in args
     what = [a for a in args if not a.startswith("--")] or ["all"]
     if "all" in what:
-        what = ["osc", "pages", "anim", "check"]
+        what = ["osc", "pages", "anim", "mod", "check"]
     if not os.path.exists(os.path.join(sp.SKIN, "TUI.json")):
         sys.exit("no skin: ./build.sh --skin-only first")
     build_driver()
@@ -279,6 +505,8 @@ def main():
         do_pages(skin, out, patch)
     if "anim" in what:
         do_anim(skin, out, keep)
+    if "mod" in what:
+        do_mod(skin, out, keep)
     if "check" in what:
         do_check(skin)
 

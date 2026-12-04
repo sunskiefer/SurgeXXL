@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **The README shows pick mode step by step.** `tools/screenshots.py mod` renders two animations from the plugin, with
+  a caption per step and a white circle where the finger taps: `docs/img/mod-pick.gif` (routing LFO 1 to Pitch and
+  Shape from the OSC page, DEPTH, DONE) and `docs/img/mod-edit.gif` (on FILTER: LFO 1 picked again, a routing selected
+  and turned negative, CLEAR, CL.ALL's question, THIS PAGE). `pages.png` now has a dozen routings besides the patch's
+  (`MOCK_MODS`, made through pick mode as a hand would), so the pages show their blue dots and MOD a full list.
+- **The MOD list is in page order.** Surge numbers its global and FX parameters first, so a list sorted by parameter
+  number started with FX and Portamento; it is now sorted by Surge's control group (oscillators, mixer, filters,
+  envelopes, LFOs, FX, then PATCH's), then parameter.
 - **The MOD page is a modulation list.** Routings are now made from the pages themselves, so MOD lists the edited
   scene's routings, like the desktop Surge XT's list, seven rows at a time, sorted by target (page order), then source.
   Each row: its number, SOURCE (an option field that opens the source list; a pick re-routes the row at the same depth

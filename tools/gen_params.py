@@ -358,7 +358,7 @@ def mod_list_key(t):
 P += [eng_opts(mod_list_key(t), "Mod Pick Source %s" % MOD_PAGE_NAMES[t].title(), ["-"] + MOD_PICK_NAMES + ["Rest"], 0)
       for t in MOD_PAGES if t]
 # The MOD page as a list of the edited scene's routings (src/engine.cpp, The MOD list), as the desktop Surge XT's
-# modulation list: ML_ROWS rows at a time, sorted by target (Surge's parameter order: the pages' order), then source.
+# modulation list: ML_ROWS rows at a time, sorted by target in the pages' order (src/engine.cpp mlSlots), then source.
 # Per row r: ml_row_r (the row has a routing: its controls shown), ml_num_r (its number in the list), ml_src_r (its
 # source: a popup of MOD_PICK_NAMES whose field shows the source; a pick re-routes it from that source, keeping target
 # and depth; the value rests as a pick mode list's does, so each pick is a step of MPC's UNDO), ml_tgt_r (the target's

@@ -624,7 +624,45 @@
 #define P_ML_ASK 621
 #define P_ML_YES 622
 #define P_ML_NO 623
-#define P_COUNT 624
+#define P_VP_OPEN 624
+#define P_VP_CLOSE 625
+#define P_VP_PAGE 626
+#define P_VP_VIEW 627
+#define P_VP_SHOWN 628
+#define P_VP_BACK 629
+#define P_VP_REVERT 630
+#define P_PBS_1 631
+#define P_PBS_2 632
+#define P_PBS_3 633
+#define P_PBS_4 634
+#define P_PBS_5 635
+#define P_PBS_6 636
+#define P_PBS_7 637
+#define P_PBS_SEL 638
+#define P_PBS_UP 639
+#define P_PBS_DN 640
+#define P_PBT_1 641
+#define P_PBT_2 642
+#define P_PBT_3 643
+#define P_PBT_4 644
+#define P_PBT_5 645
+#define P_PBT_6 646
+#define P_PBT_7 647
+#define P_PBT_SEL 648
+#define P_PBT_UP 649
+#define P_PBT_DN 650
+#define P_PBP_1 651
+#define P_PBP_2 652
+#define P_PBP_3 653
+#define P_PBP_4 654
+#define P_PBP_5 655
+#define P_PBP_6 656
+#define P_PBP_7 657
+#define P_PBP_SEL 658
+#define P_PBP_UP 659
+#define P_PBP_DN 660
+#define P_PB_POS 661
+#define P_COUNT 662
 // the modulation targets (MOD_TARGETS, mod_pick's options 1..): their marks mm_<key> are in the same order
 #define MOD_TARGET_COUNT 73
 #define P_MM_FIRST P_MM_OSC_P1
@@ -636,6 +674,8 @@
 #define ML_ROWS 7
 // pick mode's second rest (UNDO_REST): a trigger's; a list's and mod_pick's is their last option, "Rest"
 #define UNDO_REST 0.25f
+// the pop-over's browser: rows per list
+#define PB_ROWS 7
 // the sources' short names (the list's), for the bar's prompt
 #define MOD_SOURCE_NAMES {"Velocity", "Keytrack", "Poly AT", "Channel AT", "Pitch Bend", "Mod Wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Amp EG", "Filter EG", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "LFO 5", "LFO 6", "S-LFO 1", "S-LFO 2", "S-LFO 3", "S-LFO 4", "S-LFO 5", "S-LFO 6", "Timbre", "Rel. Velocity", "Random Bi", "Random Uni", "Altern. Bi", "Altern. Uni", "Breath", "Expression", "Sustain", "Lowest Key", "Highest Key", "Latest Key"}
 // per page (panel.py TABS): its source list parameter (-1: none; MOD's is NEW) and its name

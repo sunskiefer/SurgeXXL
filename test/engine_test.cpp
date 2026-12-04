@@ -477,6 +477,8 @@ void testState(void *s, const char *dataDir) {
     if (!strncmp(k.key, "ml_src_", 7) || !strncmp(k.key, "ml_clear", 8) || !strcmp(k.key, "ml_yes") ||
         !strcmp(k.key, "ml_no") || !strcmp(k.key, "ml_sel") || !strcmp(k.key, "ml_info"))
       continue;
+    // the pop-over and what its browser lists show are the instance's view, not part of the sound
+    if (!strncmp(k.key, "vp_", 3) || !strncmp(k.key, "pb", 2)) continue;
     std::string a = get(s, k.key), b = get(t, k.key);
     if (a != b && !(k.bind == B_CONT && fabs(atof(a.c_str()) - atof(b.c_str())) < 1e-4)) {
       ++diff;
@@ -863,6 +865,89 @@ void testModList(void *s) {
 // until it says none is left (main() sets display.conf's interval to 2 ms, so a change is drawn at once). Returns the
 // values reported; *maxPerBlock the most in one block, *order false when the beam went backwards within a block (it
 // goes round: one wrap to the left edge is allowed).
+// The VOICE / PATCH pop-over: opened and closed from its corner, its sub-pages; the browser's three lists (SOURCE,
+// TYPE, patches): a tap on a row, the data wheel walking past the rows shown (Up / Down) and its row reported back,
+// paging, a patch loading once the selection rests, REVERT
+std::string row(void *s, char x, int r) { return get(s, ("pb" + std::string(1, x) + "_" + std::to_string(r)).c_str()); }
+int rowOf(void *s, char x, const std::string &text) {
+  for (int r = 1; r <= 7; ++r)
+    if (row(s, x, r) == text) return r;
+  return 0;
+}
+void wheel(void *s, const char *k, int dir) {   // a wheel click on a focused row: MPC's read-back plus one option
+  int n = atoi(get(s, k).c_str()) + dir;
+  seti(s, k, n);
+  reportedKeys(s, 2);
+}
+void testPopover(void *s) {
+  CHECK(get(s, "vp_view") == "0" && get(s, "vp_shown") == "0", "pop-over: closed at first");
+  tap(s, "vp_open");
+  CHECK(get(s, "vp_view") == "1" && get(s, "vp_shown") == "1", "pop-over: open on BROWSE (%s)", get(s, "vp_view").c_str());
+  seti(s, "vp_page", 1);
+  CHECK(get(s, "vp_view") == "2", "pop-over: VOICE (%s)", get(s, "vp_view").c_str());
+  tap(s, "vp_close");
+  CHECK(get(s, "vp_view") == "0", "pop-over: CLOSE");
+  tap(s, "vp_open");
+  CHECK(get(s, "vp_view") == "2", "pop-over: opens on the sub-page last shown");
+  seti(s, "vp_page", 0);
+  // the lists open on the browsed patch's source and type
+  CHECK(row(s, 's', 1) == "All" && row(s, 's', 2) == "Factory", "browser: sources %s, %s", row(s, 's', 1).c_str(),
+        row(s, 's', 2).c_str());
+  // SOURCE: Factory; TYPE: Leads
+  int r = rowOf(s, 's', "Factory");
+  CHECK(r > 0, "browser: Factory in SOURCE");
+  seti(s, "pbs_sel", r);
+  CHECK(get(s, "pbs_sel") == std::to_string(r), "browser: Factory selected (%s)", get(s, "pbs_sel").c_str());
+  CHECK(row(s, 't', 1) == "All", "browser: TYPE starts with All");
+  for (int i = 0; i < 6 && !rowOf(s, 't', "Leads"); ++i) tap(s, "pbt_dn");
+  r = rowOf(s, 't', "Leads");
+  CHECK(r > 0, "browser: Leads in Factory's types");
+  seti(s, "pbt_sel", r);
+  CHECK(get(s, "pb_pos") == "1-7 / 131", "browser: Factory Leads are 131 (%s)", get(s, "pb_pos").c_str());
+  // nothing here is selected yet unless the browsed patch is a factory lead: tap row 2, it loads once it rests
+  std::string name = row(s, 'p', 2), before = get(s, "patch_name");
+  auto keys = reportedKeys(s, 1);
+  seti(s, "pbp_sel", 2);
+  CHECK(has(reportedKeys(s, 1), "pbp_sel"), "browser: the row reported back after a tap");
+  CHECK(get(s, "pbp_sel") == "2", "browser: row 2 selected (%s)", get(s, "pbp_sel").c_str());
+  CHECK(get(s, "patch_name") == before, "browser: nothing loaded before the selection rests");
+  render(s, 44100 / 2);
+  waitLoaded(s);
+  CHECK(get(s, "patch_name") == name, "browser: %s loaded (%s)", name.c_str(), get(s, "patch_name").c_str());
+  CHECK(get(s, "vp_back") == "1", "browser: REVERT shown after a load");
+  // the wheel: rows 3..7, then past row 7 (Down): the list scrolls, the selection stays on the last row
+  for (int i = 0; i < 6; ++i) wheel(s, "pbp_sel", 1);
+  CHECK(get(s, "pbp_sel") == "7" && get(s, "pb_pos") == "2-8 / 131", "browser: the wheel past the last row scrolls (%s, %s)",
+        get(s, "pbp_sel").c_str(), get(s, "pb_pos").c_str());
+  std::string eighth = row(s, 'p', 7);
+  echo(s, "pbp_sel");                            // MPC's echo of the row reported: nothing
+  CHECK(row(s, 'p', 7) == eighth && get(s, "pb_pos") == "2-8 / 131", "browser: an echo moves nothing");
+  for (int i = 0; i < 7; ++i) wheel(s, "pbp_sel", -1);
+  CHECK(get(s, "pbp_sel") == "1" && get(s, "pb_pos") == "1-7 / 131", "browser: the wheel back past the first row (%s, %s)",
+        get(s, "pbp_sel").c_str(), get(s, "pb_pos").c_str());
+  render(s, 44100 / 2);
+  waitLoaded(s);
+  CHECK(get(s, "patch_name") == row(s, 'p', 1), "browser: only where the wheel stopped loads (%s)", get(s, "patch_name").c_str());
+  // paging: the selection out of sight reads Up / Down (no row lit)
+  tap(s, "pbp_dn");
+  CHECK(get(s, "pb_pos") == "8-14 / 131" && get(s, "pbp_sel") == "0", "browser: DOWN pages (%s, row %s)",
+        get(s, "pb_pos").c_str(), get(s, "pbp_sel").c_str());
+  wheel(s, "pbp_sel", 1);                       // from Up: the first row shown
+  CHECK(get(s, "pbp_sel") == "1" && get(s, "pb_pos") == "8-14 / 131", "browser: the wheel from Up selects the first row");
+  tap(s, "pbp_up");
+  // REVERT: the sound from before the first load
+  tap(s, "vp_revert");
+  CHECK(get(s, "patch_name") == before, "browser: REVERT back to %s (%s)", before.c_str(), get(s, "patch_name").c_str());
+  CHECK(get(s, "vp_back") == "0", "browser: REVERT once");
+  // a source with no such type: TYPE back to All
+  r = rowOf(s, 's', "All");
+  seti(s, "pbs_sel", r);
+  CHECK(atoi(get(s, "pb_pos").c_str() + get(s, "pb_pos").find('/') + 1) > 131, "browser: All sources' Leads");
+  tap(s, "vp_open");
+  CHECK(get(s, "vp_view") == "0", "pop-over: the corner closes it");
+  printf("ok   the VOICE / PATCH pop-over\n");
+}
+
 int waveRun(void *s, int blocks, int *maxPerBlock, bool *order) {
   int total = 0;
   char key[64];
@@ -1113,12 +1198,17 @@ int main(int argc, char **argv) {
          get(s, "test_num_patches").c_str(), get(s, "test_num_wt").c_str(), get(s, "test_user_dir").c_str());
   testLibrary(s);
   render(s, 4410);
+  std::string init = get(s, "state");
   testParams(s);
   testRoundTrips(s);
   testDefaults(s);
   testLoadWhileHostReads(s, stride > 1 ? stride * 7 : 97);
   if (stride > 0) testPatches(s, stride);
   if (fx) testFx(s);
+  // the loads above leave a patch loaded that depends on their stride (its routings, its sound): the tests after them
+  // start from the new instance's sound (Init)
+  set(s, "state", init.c_str());
+  render(s, 4410);
   testWavetables(s, stage);
   testWave(s);
   testPop(s);
@@ -1126,6 +1216,7 @@ int main(int argc, char **argv) {
   testMod(s);
   testPick(s);
   testModList(s);
+  testPopover(s);
   testState(s, data.c_str());
   testAudioIn(s);
   E->destroy(s);

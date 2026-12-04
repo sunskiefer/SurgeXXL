@@ -13,6 +13,7 @@ around the plugin (the track and plugin bar above, the page tabs below) come fro
   osc     docs/img/osc.png: the OSC page (1280x628, the catalog's shape), in the state of the capture, and
           docs/img/osc-force.png: the same in the Force's frame, the mockup of the capture (check compares the two)
   pages   docs/img/pages.png: the eight pages (2 x 4, half size), with a factory patch loaded
+  popover docs/img/popover.png: the VOICE / PATCH pop-over's BROWSE and VOICE over the OSC page (half size)
   anim    docs/img/waveform.gif: the OSC page while its controls turn, the live waveform redrawn as on the device
   mod     docs/img/mod-pick.gif and mod-edit.gif: the MOD corner used step by step (a tap marker where the finger goes,
           the step under the page): routing LFO 1 from the OSC page; editing and clearing routings on FILTER
@@ -270,6 +271,37 @@ def do_pages(skin, out, patch=PAGES_PATCH):
     print(path)
 
 
+# popover.png: the VOICE / PATCH pop-over over the OSC page, BROWSE (opened on the loaded patch's source and type) above
+# VOICE, as one picture at half size
+POPOVER_STATE = """
+wait
+pick patch {patch}
+tap patch_load
+wait
+run 100
+tap vp_open
+run 10
+snap browse
+set vp_page 1
+run 10
+snap voice
+"""
+
+
+def do_popover(skin, out, patch=PAGES_PATCH):
+    states = run_script(POPOVER_STATE.format(patch=patch))
+    gap, w, h = 12, 640, 314
+    sheet = Image.new("RGB", (w, 2 * h + gap), (24, 24, 24))
+    for i, st in enumerate(states):
+        sheet.paste(skin.page("OSC", st).resize((w, h), Image.LANCZOS), (0, i * (h + gap)))
+    path = os.path.join(out, "popover.png")
+    sheet.save(path, optimize=True)
+    if "--keep" in sys.argv:          # full size, to look at closely
+        for name, st in zip(("browse", "voice"), states):
+            skin.page("OSC", st).save(os.path.join(WORK, "popover-%s.png" % name))
+    print(path)
+
+
 # The animation: (seconds, script for that stretch, commands split by ';'). Each stretch is cut into frames at FPS; a
 # "turn" moves a control steadily over the stretch, as a hand on a Q-Link does.
 ANIM = [
@@ -493,7 +525,7 @@ def main():
     keep = "--keep" in args
     what = [a for a in args if not a.startswith("--")] or ["all"]
     if "all" in what:
-        what = ["osc", "pages", "anim", "mod", "check"]
+        what = ["osc", "pages", "popover", "anim", "mod", "check"]
     if not os.path.exists(os.path.join(sp.SKIN, "TUI.json")):
         sys.exit("no skin: ./build.sh --skin-only first")
     build_driver()
@@ -503,6 +535,9 @@ def main():
         do_osc(skin, out)
     if "pages" in what:
         do_pages(skin, out, patch)
+    if "popover" in what:
+        os.makedirs(WORK, exist_ok=True)
+        do_popover(skin, out, patch)
     if "anim" in what:
         do_anim(skin, out, keep)
     if "mod" in what:

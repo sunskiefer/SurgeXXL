@@ -454,6 +454,83 @@ button(T, "panic", 1010, 578, 220, 32, "PANIC", style="red", fs=24)
 for _t in gen_params.MOD_PAGES:
     mod_corner(_t)
 
+# ---------------------------------------------------------------------------------------------------------- VOICE / PATCH
+# The pop-over (src/engine.cpp, The pop-over): the triangle in every page's top left corner (vp_open) opens it over the
+# whole page; panel_art draws its two pictures (VP_ART: the header and macro strip of both, then BROWSE's or VOICE's own
+# parts), shown by vp_view, which take every touch the pop-over's controls don't. Its controls are on every page, with
+# vp=True (panel_art: drawn over the pop-over's picture, not the page, shared by all pages) and view: "browse", "voice"
+# or None (both). The header (vp_shown): the sub-page tabs (vp_page), the loaded patch, REVERT (vp_back; dimmed in the
+# picture otherwise) and CLOSE. BROWSE: SOURCE, TYPE and the patches, VP_ROWS rows each, a page up / down in each title
+# row; the rows' selection a radio group (pb<x>_sel, options 1..VP_ROWS: option 0 and the last are the data wheel's,
+# no button) that takes the data wheel. VOICE: the scenes and play mode (PATCH's VOICE frame). Both: the 8 macros.
+VP_TRI = 56
+VP_HEAD = 60                  # the header's height
+VP_ROWS = gen_params.PB_ROWS
+VP_COLS = {"s": (12, 286, "SOURCE"), "t": (308, 270, "TYPE"), "p": (588, 680, "PATCHES")}
+VP_ROW_Y, VP_ROW_P, VP_ROW_H = 114, 55, 51
+VP_MACRO_Y = 500              # the macro strip: from here to the bottom
+VP_REVERT = (868, 8, 150, 44)
+VP_ART = {"head": [], "browse": [], "voice": []}
+VP_VIEW_WHEN = {"browse": "vp_view:Browse", "voice": "vp_view:Voice", None: "vp_shown:On"}
+
+
+def vp_corner(tab):
+    """the VOICE / PATCH pop-over on page tab"""
+    def vp(c, view=None, when=True):
+        c.update(vp=True, view=view)
+        if when:
+            c["when"] = VP_VIEW_WHEN[view]
+        return c
+
+    vp(button(tab, "vp_open", 2, 0, VP_TRI, VP_TRI, "", style="clear"), when=False)
+    vp(seg(tab, "vp_page", [(70, 6, 180, 48), (256, 6, 180, 48)], ["BROWSE", "VOICE"], fs=28))
+    vp(readout(tab, "patch_name", 452, 4, 404, VP_HEAD - 8, size=40, colour="ffffff"))
+    vp(button(tab, "vp_revert", *VP_REVERT, "REVERT", style="red", fs=26)).update(when="vp_back:On")
+    vp(button(tab, "vp_close", 1136, 6, 132, 48, "CLOSE", style="orange", fs=28))
+    for x, (cx0, cw, title) in VP_COLS.items():
+        by, bh = 64, 44
+        vp(button(tab, "pb%s_up" % x, cx0 + cw - 132, by, 64, bh, "UP", fs=22), "browse")
+        vp(button(tab, "pb%s_dn" % x, cx0 + cw - 64, by, 64, bh, "DOWN", fs=22), "browse")
+        rects = [(cx0, VP_ROW_Y + r * VP_ROW_P, cw, VP_ROW_H) for r in range(VP_ROWS)]
+        for r, (rx, ry, rw, rh) in enumerate(rects):
+            vp(readout(tab, "pb%s_%d" % (x, r + 1), rx + 12, ry, rw - 24, rh, size=36 if x == "p" else 34,
+                       colour="ffffff" if x == "p" else "e8e8e8"), "browse")
+        # (after the rows' text: the topmost takes the tap)
+        vp(add(tab, "seg", "pb%s_sel" % x, rects=rects, texts=[""] * VP_ROWS, fs=22, look="select", first=1,
+               focus=True), "browse")
+    vp(readout(tab, "pb_pos", 742, 64, 180, 44, size=30, colour="cfcfcf", align="right"), "browse")
+    # the macros, both sub-pages: the patch's name for each over it, the knob, its value beside it
+    for i in range(8):
+        x0 = 12 + i * 157
+        vp(readout(tab, "macro_%d_name" % (i + 1), x0 + 4, VP_MACRO_Y + 8, 149, 32, size=30, colour="ffffff",
+                   align="center"))
+        vp(knob(tab, "macro_%d" % (i + 1), x0 + 40, VP_MACRO_Y + 74, 60, "", value=True, value_side="right", vw=86,
+                value_size=32))
+    # VOICE: the scenes, play mode (as PATCH's VOICE frame)
+    vp(seg(tab, "scene", [(32, 134, 120, 60), (160, 134, 120, 60)], fs=36), "voice")
+    vp(knob(tab, "split_key", 368, 160, 64, "Split Point", fs=24, value_size=32), "voice")
+    vp(seg(tab, "scene_mode", grid(32, 298, 194, 52, 2, 4), ["Single", "Key Split", "Dual", "Ch. Split"], fs=28),
+       "voice")
+    vp(seg(tab, "play_mode", grid(472, 136, 252, 48, 3, 6), fs=28), "voice")
+    for i, (k, lab) in enumerate((("poly_limit", "Poly Limit"), ("portamento", "Portamento"), ("bend_up", "Bend Up"),
+                                  ("bend_dn", "Bend Down"), ("volume", "Volume"))):
+        vp(knob(tab, k, 548 + i * 150, 318, 68, lab, fs=26, value_size=36), "voice")
+    vp(button(tab, "panic", 1084, 436, 166, 46, "PANIC", style="red", fs=26), "voice")
+
+
+# the pop-over's pictures (panel_art draws them under its controls)
+VP_ART["head"] += [("line", 0, VP_HEAD, W, 2, (0x4a, 0x4a, 0x4a)), ("line", 0, VP_MACRO_Y - 2, W, 2, (0x4a, 0x4a, 0x4a))]
+for _x, (_cx, _cw, _title) in VP_COLS.items():
+    VP_ART["browse"].append(("text", _cx + 4, 72, 200, _title, 24, (0xcf, 0xcf, 0xcf), "left"))
+    for _r in range(VP_ROWS):
+        VP_ART["browse"].append(("band", _cx, VP_ROW_Y + _r * VP_ROW_P, _cw, VP_ROW_H))
+VP_ART["voice"] += [("frame", 12, 76, 424, 414, "SCENE"), ("frame", 452, 76, 816, 414, "PLAY"),
+                    ("header", 32, 96, 248, "EDIT SCENE"), ("header", 32, 262, 388, "SCENE MODE"),
+                    ("header", 472, 98, 776, "PLAY MODE")]
+
+for _t in range(len(TABS)):
+    vp_corner(_t)
+
 # ---------------------------------------------------------------------------------------------------------- Q-Links
 # The first order of each page's knobs (16 per Q-Link page, two banks of 8); qlinks.json (the Q-Link Map) replaces it. "-": empty knob.
 DEFAULT_QLINKS = {
@@ -592,6 +669,8 @@ def layout_lines():
                 y1 = max(r[1] + r[3] for r in c["rects"])
                 L.append('enum_h cx=%d cy=%d w=%d h=%d label="" key=%s' % ((x0 + x1) // 2, (y0 + y1) // 2 + Y0,
                                                                          x1 - x0, y1 - y0, c["key"]))
+                if c.get("vp"):          # (the pop-over's: hidden with it; MOD's row selection never had its when=)
+                    L[-1] += " when=%s" % c["when"]
                 continue
             x, y, w, h = touch_box(c)
             cx, cy = x + w // 2, y + h // 2 + Y0
@@ -621,7 +700,7 @@ def check_mod_pages():
     """gen_params.MOD_TARGET_PAGE (the engine's: which page each target is on) against where the layout puts them"""
     for t in range(len(TABS)):
         for c in controls(t):
-            if c["key"] in gen_params.MOD_TARGETS:
+            if c["key"] in gen_params.MOD_TARGETS and not c.get("vp"):   # (the pop-over's are on every page)
                 want = gen_params.MOD_TARGET_PAGE[gen_params.MOD_TARGETS.index(c["key"])]
                 if want != t:
                     raise SystemExit("panel: %s is on page %d, gen_params.MOD_PAGE_PREFIX says %d" % (c["key"], t, want))
@@ -633,7 +712,7 @@ def check_mod_pages():
     for t in gen_params.MOD_PAGES:
         tri = next(touch_box(c) for c in controls(t) if c.get("tri"))
         for c in controls(t):
-            if c["key"] not in gen_params.MOD_TARGETS or c.get("when"):
+            if c["key"] not in gen_params.MOD_TARGETS or c.get("when") or c.get("vp"):
                 continue
             for r in (c["rects"] if c["kind"] == "seg" else [touch_box(c)]):
                 for name, b in (("bar", BAR), ("MOD triangle", tri)):
@@ -641,8 +720,21 @@ def check_mod_pages():
                         raise SystemExit("panel: the pick mode %s covers %s on %s" % (name, c["key"], TABS[t]))
 
 
+def check_vp_corner():
+    """the pop-over's triangle covers no control of any page (it is on top of them all)"""
+    for t in range(len(TABS)):
+        tri = next(touch_box(c) for c in controls(t) if c["key"] == "vp_open")
+        for c in controls(t):
+            if c.get("vp"):
+                continue
+            for r in (c["rects"] if c["kind"] == "seg" else [touch_box(c)] if c["kind"] not in ("pop", "modbar") else []):
+                if r[0] < tri[0] + tri[2] and tri[0] < r[0] + r[2] and r[1] < tri[1] + tri[3] and tri[1] < r[1] + r[3]:
+                    raise SystemExit("panel: the VOICE / PATCH triangle covers %s on %s" % (c["key"], TABS[t]))
+
+
 def main():
     check_mod_pages()
+    check_vp_corner()
     if "--qlinks-json" in sys.argv:       # write qlinks.json from the present order (first time, or to reset it)
         json.dump(qlink_map_json(), open(QLINK_FILE, "w"), indent=1)
         print("panel: qlinks.json written")

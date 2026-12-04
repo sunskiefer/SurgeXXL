@@ -388,6 +388,33 @@ P += [eng_opts("ml_sel", "Mod List Selected", [str(r) for r in range(1, ML_ROWS 
 ML_SRC_KEYS = ["ml_src_%d" % r for r in range(1, ML_ROWS + 1)]
 # the popups drawn as the MOD source list (panel_art: MOD_LIST's grid, its group headings, option 0 and Rest no cell)
 GRID_LIST_KEYS = MOD_LIST_KEYS + ML_SRC_KEYS
+# The VOICE / PATCH pop-over (src/engine.cpp, The pop-over), over every page from the triangle in its top left corner
+# (vp_open, a tap opens or closes it; CLOSE: vp_close). Its sub-pages (vp_page, the tabs in its header): BROWSE, the
+# patch browser, and VOICE, the scenes and play mode. vp_view (Closed or the sub-page shown), vp_shown (open at all) and
+# vp_back (REVERT can take the sound back) the engine sets and reports; the skin shows the pop-over's parts by them.
+# The browser: three lists side by side, PB_ROWS rows each: SOURCE (All, Factory, User, the third-party authors), TYPE
+# (All and the types the source has: the patch folders' names) and the patches of that source and type. Per list x in
+# s, t, p: pb<x>_<r> the row's text, pb<x>_sel the selected row (a radio group over the rows; option 0 "Up" and the last
+# "Down" have no button: they are the data wheel stepping past the first or last row shown, so the wheel walks the whole
+# list), pb<x>_up / pb<x>_dn a page of rows up / down. A patch tapped (or reached with the wheel) loads once the
+# selection has rested kAuditionFrames; REVERT (vp_revert) puts back the sound from before the first one since the
+# pop-over opened. pb_pos: the patch rows shown ("8-14 / 131").
+PB_ROWS = 7
+PB_LISTS = ("s", "t", "p")
+VP_VIEWS = ["Closed", "Browse", "Voice"]
+P += [trigger("vp_open", "Voice Patch Pop-over"), trigger("vp_close", "Voice Patch Close"),
+      eng_opts("vp_page", "Voice Patch Sub-page", VP_VIEWS[1:]),
+      eng_opts("vp_view", "Voice Patch View", VP_VIEWS),
+      eng_opts("vp_shown", "Voice Patch Shown", ["Off", "On"]),
+      eng_opts("vp_back", "Voice Patch Can Revert", ["Off", "On"]),
+      trigger("vp_revert", "Patch Revert")]
+for x, name in zip(PB_LISTS, ("Source", "Type", "Patch")):
+    P += [readout("pb%s_%d" % (x, r), "Browser %s %d" % (name, r)) for r in range(1, PB_ROWS + 1)]
+    P += [eng_opts("pb%s_sel" % x, "Browser %s Row" % name, ["Up"] + [str(r) for r in range(1, PB_ROWS + 1)] + ["Down"],
+                   1, reset=False),
+          trigger("pb%s_up" % x, "Browser %s Up" % name), trigger("pb%s_dn" % x, "Browser %s Down" % name)]
+P += [readout("pb_pos", "Browser Position")]
+PB_SEL_KEYS = ["pb%s_sel" % x for x in PB_LISTS]
 
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]
@@ -434,6 +461,7 @@ def main():
         f.write("// the MOD list's rows on the page\n#define ML_ROWS %d\n" % ML_ROWS)
         f.write("// pick mode's second rest (UNDO_REST): a trigger's; a list's and mod_pick's is their last option, \"Rest\"\n")
         f.write("#define UNDO_REST %gf\n" % UNDO_REST)
+        f.write("// the pop-over's browser: rows per list\n#define PB_ROWS %d\n" % PB_ROWS)
         f.write("// the sources' short names (the list's), for the bar's prompt\n#define MOD_SOURCE_NAMES {%s}\n" %
                 ", ".join('"%s"' % n for n in MOD_PICK_NAMES))
         f.write("// per page (panel.py TABS): its source list parameter (-1: none; MOD's is NEW) and its name\n")

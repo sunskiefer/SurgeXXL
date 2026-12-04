@@ -1,6 +1,8 @@
-# SurgeXXL v0.2.0
 
-![SurgeXXL's OSC page on a Force](docs/img/CAPTURE_20261128_162437.png)
+![SurgeXXL's OSC page on a Force](docs/img/osc-force.png)
+![The waveform view updates](docs/img/waveform.gif)
+
+# SurgeXXL
 
 **Surge XT, the Surge Synth Team's open-source hybrid synthesizer, as a native instrument for the Akai Force (MPC OS
 3.x, VST2 through [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins)).**
@@ -61,11 +63,30 @@ shows that one.
 | STEP SEQ | The selected LFO's 16 steps (bipolar), loop start and end. The LFO plays them when its shape is Step Seq |
 | MOD | The scene's modulation routings as a list, seven rows at a time: number, SOURCE (change it in place), TARGET (a tap selects the row), DEPTH (a slider, value beside it); NEW, CLEAR, CLEAR ALL, UP / DOWN (see [The MOD page](#the-mod-page)) |
 | FX | The 16 slots (A and B inserts, sends, globals 1-4); the selected slot's type, its twelve parameters (named for the type), On; the scene's four send levels and the four returns; FX Chain bypass |
-| PATCH | The patch browser (`<` `>`, `CAT`, PATCH on a Q-Link), LOAD, SAVE, the loaded patch's name; the 8 macros with the patch's own names; Scene A/B, Scene Mode, Play Mode, Poly Limit, Portamento, Bend Up / Down, Split Point, Volume, PANIC |
+| PATCH | The patch browser (`<` `>`, `CAT`, PATCH on a Q-Link; the pop-over's BROWSE is the bigger one), LOAD, SAVE, the loaded patch's name; the 8 macros with the patch's own names; Scene A/B, Scene Mode, Play Mode, Poly Limit, Portamento, Bend Up / Down, Split Point, Volume, PANIC |
 
 The other six voice LFOs and scene LFOs (Surge's 4-6) still run as the patches use them; the pages show 1-3 of each
 because the Force's own automation covers the rest. MSEG and Formula LFOs play as the patch made them (they are
 not edited here).
+
+## The VOICE / PATCH pop-over
+
+![The pop-over's BROWSE and VOICE over the OSC page](docs/img/popover.png)
+
+*Rendered by `tools/screenshots.py popover` from the plugin, with the factory patch Harmonic Sweep loaded.*
+
+The orange triangle in the top left corner of every page opens the VOICE / PATCH pop-over over the whole page; the
+triangle again, or **CLOSE**, closes it. It stays open when you go to another page. Its tabs show:
+- **BROWSE**, the patch browser: **SOURCE** (All, Factory, User, each third-party author), **TYPE** (All, then the
+  types that source has: Basses, Leads, Pads...) and the **PATCHES** of both, seven rows each, with UP / DOWN. It opens
+  on the loaded patch's source and type. A tap on a patch loads it a moment later. After a tap on a row of a list, the
+  data wheel steps through that list (the rows scroll), and a patch loads only where the wheel stops. **REVERT** puts
+  back the sound you had before the first patch you loaded since opening the pop-over.
+- **VOICE**: the edited scene (A / B), Scene Mode, Split Point, Play Mode, Poly Limit, Portamento, Bend Up / Down,
+  Volume and PANIC.
+
+Both have the patch's 8 macros along the bottom. The page's Q-Links stay the page's while the pop-over is open (MPC
+fixes them per page); the PATCH page has the same controls on its Q-Links.
 
 ## Modulation from a page
 

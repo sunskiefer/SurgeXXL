@@ -578,6 +578,8 @@ class Skin:
         self.index = {k: i for i, k in enumerate(self.order)}
         self.new_defs = []
         self.written = set()
+        self.wheel = set()          # the definitions that take the data wheel (build_page)
+        self.vp_done = {}           # the pop-over's controls made so far (the same on every page): their placements
 
     def save(self, img, name):
         img.save(os.path.join(self.skin, name), optimize=True)
@@ -980,6 +982,53 @@ def write_fit_table():
             fh.write(text)
 
 
+# ------------------------------------------------------------------------------------------------ VOICE / PATCH
+# The pop-over (panel.vp_corner): its triangle, drawn into every page and into the pop-over's pictures (the triangle's
+# clear button is over everything), and its two pictures, one per sub-page, the whole plugin area each: the header and
+# the macro strip (the same in both, so a control shown on both sub-pages is cut from either), REVERT dimmed (the button
+# covers it while there is something to revert to), then BROWSE's column titles and row bands or VOICE's frames, and the
+# names under its knobs. A picture takes the touches its controls don't (the page under it gets none).
+def draw_vp_triangle(d, x, y, s):
+    """an orange right triangle in the box's top left corner, with three dark lines in it (a list)"""
+    d.polygon([((x + 2) * SS, (y + 2) * SS), ((x + s - 2) * SS, (y + 2) * SS), ((x + 2) * SS, (y + s - 2) * SS)],
+              fill=ORANGE)
+    for i, w in enumerate((22, 16, 10)):
+        ly = y + 10 + i * 7
+        d.line(((x + 8) * SS, ly * SS, (x + 8 + w) * SS, ly * SS), fill=(17, 17, 17), width=3 * SS)
+
+
+def vp_pictures(sk):
+    """the pop-over's two pictures (SS), drawn, saved and defined once"""
+    if getattr(sk, "vp", None):
+        return sk.vp
+    sk.vp = {}
+    page0 = PAGE[0]
+    for view in ("browse", "voice"):
+        PAGE[0] = "pop-over " + view
+        img = Image.new("RGBA", (panel.W * SS, panel.H * SS), BG + (255,))
+        d = ImageDraw.Draw(img)
+        items = panel.VP_ART["head"] + panel.VP_ART[view]
+        for item in items:
+            if item[0] in ("frame", "lcd", "line", "band"):
+                draw_art(d, item)
+        for item in items:
+            if item[0] in ("header", "text", "ink"):
+                draw_art(d, item)
+        d.rectangle((0, 0, panel.W * SS - 1, panel.H * SS - 1), outline=ORANGE, width=2 * SS)
+        draw_vp_triangle(d, 2, 0, panel.VP_TRI)
+        rx, ry, rw, rh = panel.VP_REVERT
+        dim = button_image(rw, rh, "REVERT", 26, DIM_FILL, DIM_INK).convert("RGBA")
+        paste(img, dim.resize((rw * SS, rh * SS), Image.LANCZOS), rx * SS, ry * SS)
+        for c in panel.controls(0):
+            if c.get("vp") and c.get("view") in (view, None) and c["kind"] == "knob" and c.get("label"):
+                text_at(d, c["cx"] - 80, c["cy"] + c["s"] / 2 + 4, 160, c["label"], c["fs"], INK, kind="control name")
+        sk.vp[view] = img
+        dk = "sx_vp_%s" % view
+        picture_def(sk, dk, sk.save(down(img, panel.W, panel.H), dk + ".png"), panel.W, panel.H, touch=True)
+    PAGE[0] = page0
+    return sk.vp
+
+
 def build_page(sk, t):
     PAGE[0] = t
     cs = panel.controls(t)
@@ -989,6 +1038,8 @@ def build_page(sk, t):
         if item[0] in ("frame", "lcd", "line", "band"):
             draw_art(d, item)
     for c in cs:
+        if c.get("vp"):
+            continue                                     # (the pop-over's: drawn in its picture, vp_pictures)
         if c["kind"] == "slider":
             draw_slider_slot(page, c)
         elif c["kind"] == "fader":
@@ -1008,8 +1059,12 @@ def build_page(sk, t):
     for item in panel.ART[t]:
         if item[0] in ("header", "text", "ink"):
             draw_art(d, item)
+    draw_vp_triangle(d, 2, 0, panel.VP_TRI)
+    vp_pics = vp_pictures(sk)
     # static names under sliders and knobs
     for c in cs:
+        if c.get("vp"):
+            continue
         if c["kind"] == "slider" and c.get("label"):
             bw, bh, _, _, _ = slider_geom(c)
             text_at(d, c["x"] - 30, c["y"] + bh + 6, bw + 60, c["label"], c["fs"], INK, kind="control name")
@@ -1021,9 +1076,16 @@ def build_page(sk, t):
         if c["kind"] == "modbar":
             page_bar = page.copy()
             draw_mod_bar(page_bar, c)
-    # placements: key -> (defn key, outer bounds)
+    # placements: key -> [(control, placement)]: a key can be on the page and in the pop-over
     placed = {}
-    wheel = set()             # the definitions that take the data wheel (FOCUS_RING): the film controls, option fields
+
+    def put(c, entry):
+        placed.setdefault(c["key"], []).append((c, entry))
+
+    def pfx(c):
+        """a definition's and image's name: the page's own, or the pop-over's (the same on every page, made once)"""
+        return "sx_vp" if c.get("vp") else "sx_%d" % t
+    wheel = sk.wheel          # the definitions that take the data wheel (FOCUS_RING): the film controls, option fields
     pics = []          # Image components added to every sub-page: (image, x, y, w, h, handles)
     pics_after = []    # components added to every sub-page as they are (the live waveform's columns)
     on_top = []        # components added last to every sub-page, over everything (the value pop-overs)
@@ -1041,7 +1103,8 @@ def build_page(sk, t):
         """the value text's width: up to the default, never reaching the next control on the same row"""
         cx, best = centre_x(c), 10000
         for o in cs:
-            if o is c or o["kind"] not in ("slider", "knob") or not o.get("value", True):
+            if o is c or o["kind"] not in ("slider", "knob") or not o.get("value", True) or \
+                    bool(o.get("vp")) != bool(c.get("vp")):         # (the pop-over and the page don't share a row)
                 continue
             if abs(row_y(o) - row_y(c)) < 40:
                 best = min(best, abs(centre_x(o) - cx))
@@ -1078,7 +1141,7 @@ def build_page(sk, t):
         return next(dd for k2, dd in sk.defs.items() if k2.startswith(("shKnob", "shSlider")))
 
     def place_film(c, box, frames, numframes, value, orient="Vertical"):
-        name = sk.save(strip(frames), "sx_%d_%s.png" % (t, c["key"]))
+        name = sk.save(strip(frames), "%s_%s.png" % (pfx(c), c["key"]))
         x, y, w, h = box
         vr = value
         m = FOCUS_MARGIN                           # the ring, under the art, shows around it
@@ -1101,9 +1164,9 @@ def build_page(sk, t):
                 "horizontallyCentred verticallyCentred"
             comps.append(label_comp("Value", vr[0] - ox0, vr[1] - oy0, vr[2], vr[3], colour, c.get("value_size", 17),
                                     just))
-        key = "sx_%d_%s" % (t, c["key"])
+        key = "%s_%s" % (pfx(c), c["key"])
         sk.add_def(key, comps, tmpl)
-        placed[c["key"]] = (key, (ox0, oy0, ox1 - ox0, oy1 - oy0))
+        put(c, (key, (ox0, oy0, ox1 - ox0, oy1 - oy0)))
         wheel.add(key)
 
     def place_buttons(c, rects, images):
@@ -1113,25 +1176,35 @@ def build_page(sk, t):
             if k2.startswith("shSeg_"):
                 tmpl = dd
                 break
-        keys = []
-        for i, (r, (off, on)) in enumerate(zip(rects, images)):
-            noff = sk.save(off, "sx_%d_%s_%d_off.png" % (t, c["key"], i))
-            non = sk.save(on, "sx_%d_%s_%d_on.png" % (t, c["key"], i))
+        keys = {}
+        first = c.get("first", 0)                  # option `first` is the first button (the ones before have none)
+        nopts = len(panel.P[c["key"]]["options"])
+        for i, (r, (off, on)) in enumerate(zip(rects, images), first):
+            noff = sk.save(off, "%s_%s_%d_off.png" % (pfx(c), c["key"], i))
+            non = sk.save(on, "%s_%s_%d_on.png" % (pfx(c), c["key"], i))
             comps = copy.deepcopy(tmpl["value"]["componentsData"])
             b = comps[0]["componentData"]["data"]
             b["onImage"], b["offImage"] = non, noff
-            b["buttonId"], b["numButtonsInGroup"] = i, len(rects)
+            b["buttonId"], b["numButtonsInGroup"] = i, nopts
             sub_bounds(comps[0], 0, 0, r[2], r[3])
-            key = "sx_%d_%s_%d" % (t, c["key"], i)
+            key = "%s_%s_%d" % (pfx(c), c["key"], i)
             sk.add_def(key, comps, tmpl)
-            keys.append((key, r))
-        placed[c["key"]] = ("seg", keys)
+            keys[i] = (key, r)
+            if c.get("focus"):
+                wheel.add(key)                     # the browser's rows take the data wheel (gen_params PB_SEL_KEYS)
+        put(c, ("seg", keys))
 
     for c in cs:
+        vp_id = (c["key"], c["kind"], c.get("view")) if c.get("vp") else None
+        if vp_id in sk.vp_done:              # the pop-over's control, made on an earlier page
+            put(c, sk.vp_done[vp_id])
+            continue
+        if vp_id:
+            n_before = len(placed.get(c["key"], []))
         k = c["kind"]
         p = panel.P[c["key"]]
         nopts = len(p.get("options", [])) or 2
-        bg_img = page_bar if c.get("when") else page
+        bg_img = vp_pics[c.get("view") or "browse"] if c.get("vp") else page_bar if c.get("when") else page
         if k == "slider":
             box, frames = slider_frames(bg_img, c)
             vrects[c["key"]] = value_rect(c, box)
@@ -1158,8 +1231,8 @@ def build_page(sk, t):
             place_film(c, box, frames, len(frames), vr)
         elif k in ("ckss", "lit"):
             box, (off, on) = ckss_images(page, c) if k == "ckss" else lit_images(page, c)
-            placed[c["key"]] = ("switch", (sk.save(off, "sx_%d_%s_off.png" % (t, c["key"])),
-                                           sk.save(on, "sx_%d_%s_on.png" % (t, c["key"]))), box)
+            put(c, ("switch", (sk.save(off, "sx_%d_%s_off.png" % (t, c["key"])),
+                               sk.save(on, "sx_%d_%s_on.png" % (t, c["key"]))), box))
         elif k == "seg" and c.get("look") == "select":
             place_buttons(c, c["rects"], [select_images(r[2], r[3]) for r in c["rects"]])
         elif k == "seg":
@@ -1171,16 +1244,16 @@ def build_page(sk, t):
             place_buttons(c, c["rects"], imgs)
         elif k == "button" and c["style"] == "clear":   # a tap zone over something else: nothing of its own to show
             off = on = Image.new("RGBA", (c["w"], c["h"]), (0, 0, 0, 0))
-            placed[c["key"]] = ("trig", (sk.save(off, "sx_%d_%s_off.png" % (t, c["key"])),
-                                         sk.save(on, "sx_%d_%s_on.png" % (t, c["key"]))), (c["x"], c["y"], c["w"], c["h"]))
+            put(c, ("trig", (sk.save(off, "%s_%s_off.png" % (pfx(c), c["key"])),
+                             sk.save(on, "%s_%s_on.png" % (pfx(c), c["key"]))), (c["x"], c["y"], c["w"], c["h"])))
         elif k == "button":
             log_text("button", c["text"], c["fs"], "center", c["x"] + c["w"] / 2, c["y"] + c["h"] / 2,
                      [c["x"], c["y"], c["w"], c["h"]])
             fill, ink, fill_on, ink_on = STYLES[c["style"]]
             off = button_image(c["w"], c["h"], c["text"], c["fs"], fill, ink)
             on = button_image(c["w"], c["h"], c["text"], c["fs"], fill_on, ink_on)
-            placed[c["key"]] = ("trig", (sk.save(off, "sx_%d_%s_off.png" % (t, c["key"])),
-                                         sk.save(on, "sx_%d_%s_on.png" % (t, c["key"]))), (c["x"], c["y"], c["w"], c["h"]))
+            put(c, ("trig", (sk.save(off, "%s_%s_off.png" % (pfx(c), c["key"])),
+                             sk.save(on, "%s_%s_on.png" % (pfx(c), c["key"]))), (c["x"], c["y"], c["w"], c["h"])))
         elif k == "wave":
             levels = int(p["max"]) + 1
             imgs = wave_strips(c["col_w"], c["h"], levels)
@@ -1214,9 +1287,9 @@ def build_page(sk, t):
         elif k == "modbar":
             pass
         elif k == "readout":
-            placed[c["key"]] = ("readout", c)
+            put(c, ("readout", c))
         elif k == "popup":
-            placed[c["key"]] = ("popup", c)
+            put(c, ("popup", c))
         elif k == "picture":
             if WT_PICTURES:
                 import wt_art
@@ -1226,6 +1299,8 @@ def build_page(sk, t):
                     name = sk.save(img, "sx_wt_%d.png" % i)
                     pics.append((name, c["x"], c["y"], c["w"], c["h"],
                                  ["IndexedEnabling/%d/%d/Parameter %d" % (i, n, sk.index[c["key"]])]))
+        if vp_id and len(placed.get(c["key"], [])) > n_before:
+            sk.vp_done[vp_id] = placed[c["key"]][-1][1]
     # per-type name strips
     for by, labels, groups in (("osc_type", osc_labels, None), ("fx_type", fx_labels, None)):
         group = [c for c in cs if c.get("labels_by") == by]
@@ -1265,11 +1340,29 @@ def build_page(sk, t):
     ml_hnds = tuple("Parameter %d" % sk.index[k] for k in
                     ["ml_row_%d" % (r + 1) for r in range(gen_params.ML_ROWS)] + ["ml_ask"])
     ask_hnd = "Parameter %d" % sk.index["mod_ask"]
+    vp_hnds = tuple("Parameter %d" % sk.index[k] for k in ("vp_view", "vp_shown", "vp_back"))
     lrects = mod_list_rects() if grids else None
+    # the pop-over's pictures, over the page and pick mode's bar, under its controls; they take every other touch
+    nviews = len(gen_params.VP_VIEWS)
+    vp_comps = [placed_comp("sx_vp_%s" % v, "Pop-over %s" % v, 0, 0, panel.W, panel.H,
+                            handles=["IndexedEnabling/%d/%d/Parameter %d" % (gen_params.VP_VIEWS.index(v.title()), nviews,
+                                                                             sk.index["vp_view"])])
+                for v in ("browse", "voice")]
+
+    def placement(key, child, occ):
+        """the placement of key this child of the framework's is: a key on the page and in the pop-over has a child (a
+        button per option) for each, in layout order (the page's controls first), so the n-th of its kind is the n-th"""
+        cands = placed[key]
+        ct = child["componentData"]["type"]
+        kind = ("seg", ct.rsplit("_", 1)[1]) if ct.startswith("shSeg_") else ct[:6]
+        n = occ.get((key, kind), 0)
+        occ[(key, kind)] = n + 1
+        return cands[min(n, len(cands) - 1)]
     # rewrite every sub-page of this page
     for tab_def in sk.tabs_of(t):
         comps = tab_def["value"]["componentsData"]
         out = []
+        occ = {}
         for child in comps:
             cd = child["componentData"]
             if cd["type"] == "Image" and cd["name"] == "Background":
@@ -1282,6 +1375,9 @@ def build_page(sk, t):
             if cd["type"] == "Image" and cd["name"] == "Mode" and \
                     any(h.endswith(bar_hnds + ml_hnds) for h in child["bounds"]["additionalInvalidatingHandles"]):
                 continue                 # the framework's art for the bar's controls: the bar image has its own
+            if cd["type"] == "Image" and cd["name"] == "Mode" and \
+                    any(h.endswith(vp_hnds) for h in child["bounds"]["additionalInvalidatingHandles"]):
+                continue                 # ... and for the pop-over's: its pictures have their own
             text_of = next((m["value"] for m in child["handle remapping"]["map"] if m["key"] == "Text"), None)
             row_field = next((k for k in gen_params.ML_SRC_KEYS if k in grids and
                               text_of == "Parameter %d" % sk.index[k]), None)
@@ -1337,12 +1433,14 @@ def build_page(sk, t):
             if key is None or key not in placed:
                 out.append(child)        # popup panels/options, anything we don't restyle
                 continue
-            pl = placed[key]
+            pc, pl = placement(key, child, occ)
             if pl[0] == "seg":
                 if not ctype.startswith("shSeg_"):
                     out.append(child)
                     continue
                 i = int(ctype.rsplit("_", 1)[1])
+                if i not in pl[1]:
+                    continue             # an option with no button (the browser's rows: the wheel's Up and Down)
                 dk, r = pl[1][i]
                 child["componentData"]["type"] = dk
                 child["bounds"]["bounds"] = bstr(*r)
@@ -1352,7 +1450,7 @@ def build_page(sk, t):
                     out.append(child)
                     continue
                 tdef = copy.deepcopy(sk.defs[ctype])
-                tdef["key"] = "sx_%d_%s_btn" % (t, key)
+                tdef["key"] = "%s_%s_btn" % (pfx(pc), key)
                 if panel.P[key].get("type") == "trigger" and not panel.P[key].get("momentary"):
                     # pick mode's buttons (gen_params.pick_trigger): the Button alone sets 1, once per tap, as a plate
                     # does. The framework's Toggle Switch action set it a second time (two "mod_done = 1" a fifth of a
@@ -1374,7 +1472,7 @@ def build_page(sk, t):
             elif pl[0] == "readout":
                 c = pl[1]
                 rdef = copy.deepcopy(sk.defs[ctype])
-                rdef["key"] = "sx_%d_%s_txt" % (t, key)
+                rdef["key"] = "%s_%s_txt" % (pfx(pc), key)
                 lab = find_sub(rdef, "Label")
                 ts = lab["componentData"]["data"]["textStyle"]
                 ts["font"]["height"] = float(c["size"])
@@ -1405,9 +1503,13 @@ def build_page(sk, t):
         # the source list's marked cells over that
         def tier(c):
             ct = c["componentData"]["type"]
+            if child_param(c) == sk.index["vp_open"]:
+                return 5                 # the pop-over's triangle: over everything, open or not
             if ct.startswith(("shPopPanel_", "shPopOpt_")):
                 return 3
             hs = c["bounds"].get("additionalInvalidatingHandles", [])
+            if any(h.endswith(vp_hnds) for h in hs):
+                return 4
             if any(h.endswith(ask_hnd) for h in hs):
                 return 2
             return 1 if any(h.endswith(bar_hnds) for h in hs) else 0
@@ -1415,8 +1517,9 @@ def build_page(sk, t):
         tab_def["value"]["componentsData"] = (out[:1] + pic_comps + [c for c in rest if tier(c) == 0] +
                                               copy.deepcopy(marks + plates + veils + on_top + bar) +
                                               [c for c in rest if tier(c) == 1] + copy.deepcopy(ask) +
-                                              [c for c in rest if tier(c) == 2] + [c for c in rest if tier(c) == 3] +
-                                              copy.deepcopy(src_cells))
+                                              [c for c in rest if tier(c) == 2] + copy.deepcopy(vp_comps) +
+                                              [c for c in rest if tier(c) == 4] + [c for c in rest if tier(c) == 3] +
+                                              copy.deepcopy(src_cells) + [c for c in rest if tier(c) == 5])
         for c in tab_def["value"]["componentsData"]:
             ct = c["componentData"]["type"]
             c["bounds"]["acceptsHWFocus"] = "Yes" if ct in wheel or ct.startswith("shPopField_") else "No"

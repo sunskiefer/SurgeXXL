@@ -322,6 +322,22 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   std::string mlMsg;
   bool restB[P_COUNT];                  // an undoable parameter rests at its second rest (restValue), else at 0
   bool restDue[P_COUNT];                // ... and is to be reported there (changed())
+  // The pop-over (see "The pop-over" below): the sub-page shown (0: closed, 1 BROWSE, 2 VOICE), the one its tabs chose
+  static constexpr int kPbRows = PB_ROWS;
+  static constexpr uint64_t kAuditionFrames = 44100 * 3 / 10;
+  int vpView = 0, vpPage = 1;
+  // the browser: every patch's source and type (per patchOrder position), the lists, what is selected and shown
+  std::vector<std::string> pbSources, pbTypeNames;
+  std::vector<int> posSource, posType;
+  std::vector<int> pbTypes;             // the selected source's types: -1 (All), then indices into pbTypeNames
+  std::vector<int> pbList;              // the patches of the selected source and type (patchOrder positions)
+  int pbSrc = 0, pbType = 0;            // the selected rows of SOURCE (pbSources) and TYPE (pbTypes)
+  int pbTop[3] = {0, 0, 0};             // each list's first row shown
+  bool pbFresh = true;                  // no source or type chosen yet: the browsed patch's, when the pop-over opens
+  bool auditionDue = false;             // a patch was selected: load it at auditionAt (once the selection rests)
+  uint64_t auditionAt = 0;
+  std::string revertState;              // the sound before the first patch the browser loaded (REVERT)
+  bool haveRevert = false, revertArmed = false;
 
   float outL[BLOCK_SIZE], outR[BLOCK_SIZE];
   int outPos = BLOCK_SIZE;
@@ -829,6 +845,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       if (st.wt_list[id].category >= st.firstUserWTCategory) wtOrder.push_back(id);
     for (int id : st.wtOrdering)
       if (st.wt_list[id].category < st.firstUserWTCategory) wtOrder.push_back(id);
+    pbBuild();
   }
   int numPatches() { return (int)patchOrder.size(); }
   int patchAt(int pos) {
@@ -951,6 +968,244 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     picked = asking = false, pickMsg.clear();
     undoSteps.clear(), redoSteps.clear();      // MPC's history of the taps before is about another patch
     bump();
+  }
+
+  // ---- The pop-over ----
+  // The VOICE / PATCH pop-over covers any page from the triangle in its top left corner (vp_open; CLOSE). Its tabs
+  // (vp_page) show BROWSE, the patch browser, or VOICE (the scenes, play mode; both have the macros). The engine reports
+  // vp_view (Closed, Browse, Voice), vp_shown and vp_back, which the skin's parts are shown by; MPC can't tell the plugin
+  // a page change, so the pop-over stays open over the next page as pick mode's bar does.
+  // The browser: SOURCE (All, Factory, User, each third-party author), TYPE (All, then the patch folders' names the
+  // source has: Basses, Leads...) and the patches of both, in Surge's order, each list kPbRows rows at a time. A list's
+  // selected row is pb<x>_sel, 1..kPbRows; its options 0 (Up) and kPbRows + 1 (Down) have no button: the data wheel on a
+  // focused row sends the row above the first or below the last, and the engine takes that as one step past the edge, so
+  // the wheel walks the whole list. After every set the engine reports the row back (restDue), so MPC's next step starts
+  // from the row the selection is on. The PATCH list's selection is the browse position (the PATCH page's too): a patch
+  // selected loads once the selection has rested kAuditionFrames (the wheel can run through a list loading only where it
+  // stops). The first load since the pop-over opened keeps the sound before it (revertState), which REVERT puts back.
+  static bool lessNoCase(const std::string &a, const std::string &b) {
+    return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
+                                        [](char x, char y) { return tolower((unsigned char)x) < tolower((unsigned char)y); });
+  }
+  // a patch category's source and type: a factory category is its type ("Basses"; "Tutorials/Formula Modulator":
+  // Tutorials), a third-party one "<author>/<type>", a user one the folder under the user's Patches
+  void sourceAndType(int cat, std::string &src, std::string &type) {
+    auto &st = synth->storage;
+    std::string name = cat >= 0 && cat < (int)st.patch_category.size() ? st.patch_category[cat].name : "";
+    std::string first = name.substr(0, name.find('/')), rest;
+    if (name.find('/') != std::string::npos) rest = name.substr(name.find('/') + 1), rest = rest.substr(0, rest.find('/'));
+    if (cat >= st.firstUserCategory) src = "User", type = first;
+    else if (cat >= st.firstThirdPartyCategory) src = first, type = rest;
+    else src = "Factory", type = first;
+    if (type.empty() || type == "_Unsorted") type = "Unsorted";
+    if (type == "Bass") type = "Basses";       // one author's single "Bass" among 30 "Basses"
+  }
+  // every patch's source and type, the lists anew (after a rescan, a SAVE): the same source and type stay selected
+  void pbBuild() {
+    std::string keepS = pbSrc < (int)pbSources.size() ? pbSources[pbSrc] : "", keepT = pbTypeName(pbType);
+    auto &pl = synth->storage.patch_list;
+    std::vector<std::string> authors, types;
+    bool user = false;
+    std::vector<std::string> ps(numPatches()), pt(numPatches());
+    for (int pos = 0; pos < numPatches(); ++pos) {
+      sourceAndType(pl[patchAt(pos)].category, ps[pos], pt[pos]);
+      if (ps[pos] == "User") user = true;
+      else if (ps[pos] != "Factory" && std::find(authors.begin(), authors.end(), ps[pos]) == authors.end()) authors.push_back(ps[pos]);
+      if (std::find(types.begin(), types.end(), pt[pos]) == types.end()) types.push_back(pt[pos]);
+    }
+    std::sort(authors.begin(), authors.end(), lessNoCase);
+    std::sort(types.begin(), types.end(), lessNoCase);
+    pbSources = {"All", "Factory"};
+    if (user) pbSources.push_back("User");
+    pbSources.insert(pbSources.end(), authors.begin(), authors.end());
+    pbTypeNames = types;
+    posSource.assign(numPatches(), 0), posType.assign(numPatches(), 0);
+    for (int pos = 0; pos < numPatches(); ++pos) {
+      posSource[pos] = (int)(std::find(pbSources.begin(), pbSources.end(), ps[pos]) - pbSources.begin());
+      posType[pos] = (int)(std::find(types.begin(), types.end(), pt[pos]) - types.begin());
+    }
+    auto s = std::find(pbSources.begin(), pbSources.end(), keepS);
+    pbSrc = s == pbSources.end() ? 0 : (int)(s - pbSources.begin());
+    pbFilter(keepT);
+  }
+  std::string pbTypeName(int t) {
+    if (t < 0 || t >= (int)pbTypes.size()) return "";
+    return pbTypes[t] < 0 ? "All" : pbTypeNames[pbTypes[t]];
+  }
+  // the selected source's types and the patches of its selected type (keepType still selected if the source has it)
+  void pbFilter(const std::string &keepType) {
+    std::vector<int> ts;
+    for (int pos = 0; pos < numPatches(); ++pos)
+      if ((pbSrc == 0 || posSource[pos] == pbSrc) && std::find(ts.begin(), ts.end(), posType[pos]) == ts.end())
+        ts.push_back(posType[pos]);
+    std::sort(ts.begin(), ts.end());           // (pbTypeNames is sorted)
+    pbTypes = {-1};
+    pbTypes.insert(pbTypes.end(), ts.begin(), ts.end());
+    pbType = 0;
+    for (int t = 0; t < (int)pbTypes.size(); ++t)
+      if (pbTypeName(t) == keepType) pbType = t;
+    pbList.clear();
+    for (int pos = 0; pos < numPatches(); ++pos)
+      if ((pbSrc == 0 || posSource[pos] == pbSrc) && (pbTypes[pbType] < 0 || posType[pos] == pbTypes[pbType]))
+        pbList.push_back(pos);
+    for (int l = 0; l < 3; ++l) pbTop[l] = clampi(pbTop[l], 0, std::max(0, pbCount(l) - kPbRows));
+    int sel = pbSel(2);                        // the patch list from the browsed patch, else from its start
+    pbTop[2] = sel >= 0 ? clampi(sel - 1, 0, std::max(0, pbCount(2) - kPbRows)) : 0;
+    pbShow(0), pbShow(1);
+  }
+  // the browsed patch's source and type selected (the pop-over opening on a patch the lists don't have)
+  void pbFromBrowse() {
+    if (browse < 0 || browse >= numPatches()) return;
+    pbSrc = posSource[browse];
+    pbFilter(pbTypeNames[posType[browse]]);
+    pbFresh = false;
+  }
+  int pbCount(int l) { return l == 0 ? (int)pbSources.size() : l == 1 ? (int)pbTypes.size() : (int)pbList.size(); }
+  int pbSel(int l) {
+    if (l == 0) return pbSrc;
+    if (l == 1) return pbType;
+    auto it = std::find(pbList.begin(), pbList.end(), browse);
+    return it == pbList.end() ? -1 : (int)(it - pbList.begin());
+  }
+  // the row reported for list l: the selection's (1..kPbRows), Up (0) if it is above the rows shown (or not in the
+  // list), Down if below
+  int pbRow(int l) {
+    int sel = pbSel(l);
+    if (sel < pbTop[l]) return 0;
+    return sel >= pbTop[l] + kPbRows ? kPbRows + 1 : sel - pbTop[l] + 1;
+  }
+  void pbShow(int l) {                         // the rows shown so that the selection is among them
+    int sel = pbSel(l);
+    if (sel < 0) return;
+    if (sel < pbTop[l]) pbTop[l] = sel;
+    else if (sel >= pbTop[l] + kPbRows) pbTop[l] = sel - kPbRows + 1;
+  }
+  static int pbSelParam(int l) { return l == 0 ? P_PBS_SEL : l == 1 ? P_PBT_SEL : P_PBP_SEL; }
+  static int pbListOf(int i) {
+    if (i >= P_PBS_1 && i <= P_PBS_DN) return 0;
+    if (i >= P_PBT_1 && i <= P_PBT_DN) return 1;
+    if (i >= P_PBP_1 && i <= P_PBP_DN) return 2;
+    return -1;
+  }
+  // a host set of list l's row: a tap on row n, the wheel one row on (past the first or last shown: Up, Down), or MPC's
+  // echo of the row reported (nothing)
+  void pbSetRow(int l, int n) {
+    int sel = pbSel(l), cnt = pbCount(l), idx = -1;
+    if (n != pbRow(l)) {
+      if (n >= 1 && n <= kPbRows) idx = pbTop[l] + n - 1;
+      else if (n <= 0) idx = sel > 0 ? sel - 1 : -1;
+      else idx = sel < 0 ? pbTop[l] : sel + 1;
+      if (idx >= 0 && idx < cnt) pbSelect(l, idx);
+    }
+    restDue[pbSelParam(l)] = true;             // MPC reads the row the selection is on now (its next step starts there)
+  }
+  void pbSelect(int l, int idx) {
+    if (l == 0) {
+      pbSrc = idx;
+      pbFilter(pbTypeName(pbType));
+    } else if (l == 1) {
+      pbType = idx;
+      pbFilter(pbTypeName(pbType));
+    } else {
+      browse = pbList[idx];
+      auditionDue = true, auditionAt = frames + kAuditionFrames;
+    }
+    pbShow(l);
+    bump();
+  }
+  void pbPage(int l, int dir) {
+    pbTop[l] = clampi(pbTop[l] + dir * kPbRows, 0, std::max(0, pbCount(l) - kPbRows));
+    restDue[pbSelParam(l)] = true;
+    bump();
+  }
+  std::string pbRowText(int l, int r) {
+    int idx = pbTop[l] + r;
+    if (idx < 0 || idx >= pbCount(l)) return "";
+    if (l == 0) return pbSources[idx];
+    if (l == 1) return pbTypeName(idx);
+    int id = patchAt(pbList[idx]);
+    return id >= 0 ? synth->storage.patch_list[id].name : "";
+  }
+  std::string pbPos() {
+    int n = pbCount(2);
+    char t[48];
+    if (!n) return "none";
+    snprintf(t, sizeof t, "%d-%d / %d", pbTop[2] + 1, std::min(n, pbTop[2] + kPbRows), n);
+    return t;
+  }
+  void vpToggle(bool open) {
+    if (open == (vpView != 0)) return;
+    vpView = open ? vpPage : 0;
+    if (open) {
+      revertArmed = true;                      // the next patch loaded keeps the sound before it
+      if (pbFresh || pbSel(2) < 0) pbFromBrowse();
+      pbShow(2);
+    }
+    bump();
+  }
+  // after each block: the selected patch loads once the selection has rested
+  void auditionTick() {
+    if (!auditionDue || loading || frames < auditionAt) return;
+    auditionDue = false;
+    int id = patchAt(browse);
+    if (id < 0 || synth->storage.patch_list[id].path.generic_string() == loadedPath) return;
+    if (revertArmed) {
+      revertState = stateString();
+      haveRevert = !revertState.empty(), revertArmed = false;
+    }
+    loadBrowsed();
+  }
+  void revert() {
+    if (!haveRevert) return;
+    auditionDue = false;
+    finishLoad(true);
+    setState(revertState.c_str());
+    haveRevert = false, revertArmed = true, loadedPath.clear();
+    pbShow(2);
+    sxxl::Diag::get().log("REVERT: %s", loadedName.c_str());
+    bump();
+  }
+  // a host set of the pop-over's parameters (also while a patch loads: they don't touch the synth, but REVERT waits)
+  bool vpSet(int i, float v) {
+    int n = (int)lroundf(v);
+    switch (i) {
+      case P_VP_OPEN: if (fires(i, v)) vpToggle(vpView == 0); return true;
+      case P_VP_CLOSE: if (fires(i, v)) vpToggle(false); return true;
+      case P_VP_PAGE:
+        vpPage = clampi(n + 1, 1, 2);
+        if (vpView) vpView = vpPage;
+        bump();
+        return true;
+      case P_VP_VIEW: case P_VP_SHOWN: case P_VP_BACK: case P_PB_POS: return true;   // the engine's to report
+      case P_VP_REVERT: if (fires(i, v)) revert(); return true;
+      default: break;
+    }
+    int l = pbListOf(i);
+    if (l < 0) return false;
+    if (i == pbSelParam(l)) pbSetRow(l, n);
+    else if (i == pbSelParam(l) + 1 && fires(i, v)) pbPage(l, -1);
+    else if (i == pbSelParam(l) + 2 && fires(i, v)) pbPage(l, 1);
+    return true;
+  }
+  // what the pop-over's parameters read (-1: not one of them)
+  int vpGet(int i, bool disp, char *buf, int len) {
+    switch (i) {
+      case P_VP_PAGE: return snprintf(buf, len, "%d", vpPage - 1);
+      case P_VP_VIEW: return snprintf(buf, len, "%d", vpView);
+      case P_VP_SHOWN: return snprintf(buf, len, "%d", vpView ? 1 : 0);
+      case P_VP_BACK: return snprintf(buf, len, "%d", vpView && haveRevert ? 1 : 0);
+      case P_PB_POS: return put(buf, len, pbPos());
+      case P_VP_OPEN: case P_VP_CLOSE: case P_VP_REVERT: return snprintf(buf, len, "0");
+      default: break;
+    }
+    int l = pbListOf(i);
+    if (l < 0) return -1;
+    if (i == pbSelParam(l)) {
+      if (disp) return put(buf, len, pbRowText(l, pbSel(l) - pbTop[l]));
+      return snprintf(buf, len, "%d", pbRow(l));
+    }
+    if (i > pbSelParam(l)) return snprintf(buf, len, "0");      // up, down
+    return put(buf, len, pbRowText(l, i - (pbSelParam(l) - kPbRows)));
   }
 
   // ---- wavetables ----
@@ -1546,6 +1801,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       finishLoad(true);
       sxxl::Diag::get().log("state: restoring %d bytes", (int)strlen(val));
       setState(val);
+      haveRevert = auditionDue = false, pbFresh = true;
       sxxl::Diag::get().log("state: restored (%s)", loadedName.c_str());
       return;
     }
@@ -1554,9 +1810,10 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       *z = 1;
     }
     finishLoad(false);
+    auto it = keyIndex().find(key);
+    if (it != keyIndex().end() && vpSet(it->second, (float)atof(val))) return;   // (also while a patch loads)
     if (loading) return;                       // the load owns the synth (a Q-Link moved meanwhile is dropped)
     if (!strcmp(key, "lfo_bpm")) return;
-    auto it = keyIndex().find(key);
     if (it == keyIndex().end()) return;
     int i = it->second;
     const KeyDef &k = kKeys[i];
@@ -1666,7 +1923,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (!strcmp(key, "display_rev")) return snprintf(buf, len, "%u", rev);
     if (!strcmp(key, "state")) return getState(buf, len);
     finishLoad(false);
-    if (loading) {                             // the last answers, until the load is done
+    if (loading && strncmp(key, "pb", 2) && strncmp(key, "vp_", 3)) {   // the last answers, until the load is done
       if (!strncmp(key, "patch_name", 10)) return put(buf, len, "Loading...");
       auto c = textCache.find(key);
       return c == textCache.end() ? 0 : put(buf, len, c->second);
@@ -1738,6 +1995,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         default: return 0;
       }
     }
+    if (int n = vpGet(i, disp, buf, len); n >= 0) return n;
     auto &st = synth->storage;
     switch (i) {
       case P_OSC_SEL: return snprintf(buf, len, "%d", osc);
@@ -1885,6 +2143,12 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   int getState(char *buf, int len) {
     finishLoad(false);
     if (loading) return 0;
+    std::string s = stateString();
+    if (s.empty() || (int)s.size() + 1 > len) return 0;     // never a cut state: the host keeps the last good one
+    memcpy(buf, s.c_str(), s.size() + 1);
+    return (int)s.size();
+  }
+  std::string stateString() {
     void *data = nullptr;
     unsigned n = synth->saveRaw(&data);
     char head[96];
@@ -1901,10 +2165,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         snprintf(t, sizeof t, " %d %d %.6g %llu", q.loop_start, q.loop_end, q.shuffle, (unsigned long long)q.trigmask);
         steps += t;
       }
-    std::string s = std::string(head) + b64enc((const unsigned char *)data, n) + " " + steps;
-    if ((int)s.size() + 1 > len) return 0;     // never a cut state: the host keeps the last good one
-    memcpy(buf, s.c_str(), s.size() + 1);
-    return (int)s.size();
+    return std::string(head) + b64enc((const unsigned char *)data, n) + " " + steps;
   }
   void setState(const char *s) {
     int o, l, f, b, ms, mn, used = 0;
@@ -2002,6 +2263,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     ScopedDenormalDisable ftz;
     if ((int)bufL.size() < n) bufL.resize(n), bufR.resize(n);
     finishLoad(false);
+    auditionTick();
     if (loading) {                             // silence while the patch loads
       memset(out, 0, sizeof(int16_t) * 2 * n);
       frames += n;

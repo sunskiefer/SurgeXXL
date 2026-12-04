@@ -1,6 +1,30 @@
 # Changelog
 
 ## Unreleased
+- **The VOICE / PATCH pop-over, from every page.** An orange triangle in the top left corner of every page opens a
+  pop-over over the whole page (the triangle or CLOSE closes it). Its header has two tabs, the loaded patch's name,
+  REVERT and CLOSE; the 8 macros (the patch's names for them, knob, value) are along the bottom of both sub-pages.
+  **BROWSE** is a patch browser in three lists, seven rows each: SOURCE (All, Factory, User, and each of the 32
+  third-party authors), TYPE (All, then the types that source has, from Surge's patch folders: Basses, Leads, Pads...)
+  and the patches of that source and type, with "22-28 / 65" and UP / DOWN per list. It opens on the loaded patch's
+  source and type. A tap on a patch selects it and loads it once the selection has rested 0.3 s; the data wheel steps
+  through a list after a tap on one of its rows, past the rows shown too (they scroll), and loads only where it stops.
+  REVERT puts back the sound from before the first patch loaded since the pop-over opened. **VOICE** has the edited
+  scene (A / B), Scene Mode, Split Point, Play Mode, Poly Limit, Portamento, Bend Up / Down, Volume and PANIC. The
+  PATCH page stays as it was. The pop-over stays open over the next page (the plugin can't tell a page change), and the
+  page's Q-Links stay the page's: MPC binds them when the instance is inserted (TODO: a MACROS Q-Link page). New
+  parameters (appended): `vp_open`, `vp_close`, `vp_page`, `vp_view`, `vp_shown`, `vp_back`, `vp_revert`, per list
+  `pbs_`/`pbt_`/`pbp_<row>`, `_sel`, `_up`, `_dn`, and `pb_pos`. `tools/panel.py` `vp_corner()` puts it on every page;
+  `tools/panel_art.py` draws its two pictures once and shares its controls' images and definitions between the pages,
+  and tells a key on the page from the same key in the pop-over (PATCH's macros, scene, play mode) by layout order.
+  `tools/screenshots.py popover` renders `docs/img/popover.png`. Not yet tried on a device: whether a tap on a browser
+  row gives it the data wheel (the rows are radio buttons that take MPC's focus).
+- **Formula LFO patches no longer crash an aarch64 build.** Surge's LuaJIT CMake didn't pass DynASM the byte order, so
+  LuaJIT's aarch64 interpreter decoded every bytecode's operands as big-endian and crashed in the first Formula LFO:
+  the offline tests on an aarch64 machine every time, and the 64-bit MPCs' build (`build/arm64`) as well. The Force's
+  32-bit ARM interpreter doesn't depend on it. Fixed as LuaJIT's own Makefile does it (src/VENDORED.md, change 5).
+- **The offline tests after the patch loads start from Init.** They ran on whatever patch the load tests' stride left
+  loaded, and failed after `--patches 10` (that patch's own routings and sound).
 - **The README shows pick mode step by step.** `tools/screenshots.py mod` renders two animations from the plugin, with
   a caption per step and a white circle where the finger taps: `docs/img/mod-pick.gif` (routing LFO 1 to Pitch and
   Shape from the OSC page, DEPTH, DONE) and `docs/img/mod-edit.gif` (on FILTER: LFO 1 picked again, a routing selected

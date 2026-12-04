@@ -127,7 +127,7 @@ def page_image(tui, tab_key, order, defs, state=None):
         for comp in d["value"]["componentsData"]:
             t = comp["componentData"]["type"]
             data = comp["componentData"]["data"]
-            if field and t != "Label":
+            if field and t not in ("Label", "Image"):    # (a field's Image: its box, the MOD list's rows)
                 continue
             x, y, w, h = bounds(comp)
             x, y = cx + x, cy + y

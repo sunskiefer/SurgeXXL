@@ -979,32 +979,56 @@
      "qlinkPage": 1,
      "bank": 1,
      "knob": 1,
-     "key": "mod_depth",
-     "name": "Mod Depth"
+     "key": "ml_depth_1",
+     "name": "Mod List Depth 1"
     },
     {
      "n": 2,
      "qlinkPage": 1,
      "bank": 1,
      "knob": 2,
-     "key": "mod_slot",
-     "name": "Mod Slot"
+     "key": "ml_depth_2",
+     "name": "Mod List Depth 2"
     },
     {
      "n": 3,
      "qlinkPage": 1,
      "bank": 1,
      "knob": 3,
-     "key": "mod_src",
-     "name": "Mod Source"
+     "key": "ml_depth_3",
+     "name": "Mod List Depth 3"
     },
     {
      "n": 4,
      "qlinkPage": 1,
      "bank": 1,
      "knob": 4,
-     "key": "scene",
-     "name": "Edit Scene"
+     "key": "ml_depth_4",
+     "name": "Mod List Depth 4"
+    },
+    {
+     "n": 5,
+     "qlinkPage": 1,
+     "bank": 1,
+     "knob": 5,
+     "key": "ml_depth_5",
+     "name": "Mod List Depth 5"
+    },
+    {
+     "n": 6,
+     "qlinkPage": 1,
+     "bank": 1,
+     "knob": 6,
+     "key": "ml_depth_6",
+     "name": "Mod List Depth 6"
+    },
+    {
+     "n": 7,
+     "qlinkPage": 1,
+     "bank": 1,
+     "knob": 7,
+     "key": "ml_depth_7",
+     "name": "Mod List Depth 7"
     }
    ]
   },

@@ -473,6 +473,10 @@ void testState(void *s, const char *dataDir) {
     if (!strncmp(k.key, "mod_pick", 8) || !strncmp(k.key, "mod_clear", 9) || !strcmp(k.key, "mod_done") ||
         !strcmp(k.key, "mod_ask_cancel"))
       continue;
+    // the MOD list's taps and source lists rest likewise; its selection and info are the instance's
+    if (!strncmp(k.key, "ml_src_", 7) || !strncmp(k.key, "ml_clear", 8) || !strcmp(k.key, "ml_yes") ||
+        !strcmp(k.key, "ml_no") || !strcmp(k.key, "ml_sel") || !strcmp(k.key, "ml_info"))
+      continue;
     std::string a = get(s, k.key), b = get(t, k.key);
     if (a != b && !(k.bind == B_CONT && fabs(atof(a.c_str()) - atof(b.c_str())) < 1e-4)) {
       ++diff;
@@ -723,6 +727,136 @@ void testPick(void *s) {
   ptap(s, "mod_done");
   printf("ok   pick mode: LFO 2 -> Pitch made, depth, list marks, selected again, cleared, CL.ALL page/all, UNDO/REDO,"
          " FILTER's list (%d targets can't take LFO 2)\n", cant);
+}
+
+// The MOD list (the MOD page): NEW (the MOD page's source list) starts pick mode, whose plates make the routings; the
+// rows show them sorted by target, each row's depth and source can be changed in place (a source pick is a step of
+// MPC's UNDO, as pick mode's taps), CLEAR removes the selected row, CLEAR ALL asks first; UP / DOWN page the rows.
+int mlCount(void *s) {                                         // "a-b / n" or "none"
+  std::string p = get(s, "ml_pos");
+  size_t at = p.find('/');
+  return at == std::string::npos ? 0 : atoi(p.c_str() + at + 1);
+}
+// the row (1..) whose target's name has `target` and whose source is one of `sources` (the patch has routings of its own)
+int mlRowOf(void *s, const char *target, std::vector<std::string> sources = {"LFO 2", "Velocity"}) {
+  for (int r = 1; r <= ML_ROWS; ++r) {
+    std::string n = std::to_string(r);
+    if (get(s, ("ml_row_" + n).c_str()) == "1" && get(s, ("ml_tgt_" + n).c_str()).find(target) != std::string::npos &&
+        std::find(sources.begin(), sources.end(), get(s, ("ml_src_" + n + "_display").c_str())) != sources.end())
+      return r;
+  }
+  return 0;
+}
+// ... on whichever page it is: UP to the first page, then DOWN until it shows (0: on none)
+int mlFind(void *s, const char *target, std::vector<std::string> sources = {"LFO 2", "Velocity"}) {
+  for (int k = 0; k < 10; ++k) tap(s, "ml_up");
+  for (int k = 0; k < 10; ++k) {
+    if (int r = mlRowOf(s, target, sources)) return r;
+    tap(s, "ml_down");
+  }
+  return 0;
+}
+void testModList(void *s) {
+  const int lfo2 = 18, velocity = 1;
+  const int pitch = P_MM_OSC_PITCH - P_MM_FIRST + 1, cutoff = P_MM_F1_CUTOFF - P_MM_FIRST + 1;
+  mpcUndo.clear(), mpcRedo.clear();
+  int before = mlCount(s);
+  CHECK(get(s, "ml_ask") == "0", "CLEAR ALL's question up at start");
+  // NEW: the MOD page's list starts pick mode; the target is tapped on another page (here: Cutoff, then Pitch)
+  mpc_engine_popup(s, "mod_pick_src_5", 1);
+  mpcSeti(s, "mod_pick_src_5", lfo2);
+  mpc_engine_popup(s, "mod_pick_src_5", 0);
+  reportedKeys(s, 2);
+  CHECK(get(s, "mod_mode") == "1" && get(s, "ml_info").find("any page") != std::string::npos,
+        "NEW: mode %s, info %s", get(s, "mod_mode").c_str(), get(s, "ml_info").c_str());
+  for (int n : {cutoff, pitch}) mpcSeti(s, "mod_pick", n), reportedKeys(s, 130);
+  ptap(s, "mod_done");
+  CHECK(mlCount(s) == before + 2, "NEW made %d routings, not 2", mlCount(s) - before);
+  int rc = mlFind(s, "Cutoff"), nc = atoi(get(s, ("ml_num_" + std::to_string(rc)).c_str()).c_str());
+  int rp = mlFind(s, "Pitch"), np = atoi(get(s, ("ml_num_" + std::to_string(rp)).c_str()).c_str());
+  CHECK(rp > 0 && rc > 0 && nc > np, "rows by target: Pitch %d, Cutoff %d", np, nc);
+  std::string rs = std::to_string(rp);
+  CHECK(get(s, ("ml_src_" + rs + "_display").c_str()) == "LFO 2", "row %d's source: %s", rp,
+        get(s, ("ml_src_" + rs + "_display").c_str()).c_str());
+  // depth in place: through 0 the routing stays (silent), as DEPTH's
+  std::string dk = "ml_depth_" + rs;
+  setf(s, dk.c_str(), -0.5);
+  CHECK(fabs(atof(get(s, dk.c_str()).c_str()) + 0.5) < 1e-3 && get(s, (dk + "_display").c_str()) == "-50.0 %",
+        "row depth -0.5 reads %s (%s)", get(s, dk.c_str()).c_str(), get(s, (dk + "_display").c_str()).c_str());
+  CHECK(get(s, "ml_sel") == std::to_string(rp - 1), "a depth touch didn't select row %d: %s", rp,
+        get(s, "ml_sel").c_str());
+  setf(s, dk.c_str(), 0.0);
+  CHECK(mlRowOf(s, "Pitch") == rp && get(s, (dk + "_display").c_str()) == "+0.0 %", "row depth 0 removed the routing");
+  setf(s, dk.c_str(), -0.5);
+  // the source in place: Velocity instead, the same depth; the value rests (reported), UNDO puts LFO 2 back
+  mpcSeti(s, ("ml_src_" + rs).c_str(), velocity);
+  auto rep = reportedKeys(s, 2);
+  rp = mlRowOf(s, "Pitch"), rs = std::to_string(rp), dk = "ml_depth_" + rs;
+  CHECK(get(s, ("ml_src_" + rs + "_display").c_str()) == "Velocity" && fabs(atof(get(s, dk.c_str()).c_str()) + 0.5) < 1e-3,
+        "re-routed: %s at %s", get(s, ("ml_src_" + rs + "_display").c_str()).c_str(), get(s, dk.c_str()).c_str());
+  CHECK(has(rep, ("ml_src_" + rs).c_str()) && get(s, ("ml_src_" + rs).c_str()) != std::to_string(velocity),
+        "the source list's value didn't go to a rest: %s", get(s, ("ml_src_" + rs).c_str()).c_str());
+  CHECK(mpcUndoPress(s), "UNDO of a source pick sent nothing");
+  rp = mlRowOf(s, "Pitch"), rs = std::to_string(rp);
+  CHECK(get(s, ("ml_src_" + rs + "_display").c_str()) == "LFO 2", "UNDO of the source: %s",
+        get(s, ("ml_src_" + rs + "_display").c_str()).c_str());
+  CHECK(mpcRedoPress(s) && get(s, ("ml_src_" + rs + "_display").c_str()) == "Velocity", "REDO of the source: %s",
+        get(s, ("ml_src_" + rs + "_display").c_str()).c_str());
+  // CLEAR: the selected row
+  rc = mlFind(s, "Cutoff");
+  seti(s, "ml_sel", rc - 1);
+  ptap(s, "ml_clear");
+  CHECK(mlFind(s, "Cutoff") == 0 && mlCount(s) == before + 1 && get(s, "ml_info") == "Removed LFO 2 > " +
+        std::string("Filter 1 Cutoff"), "CLEAR: %d routings, %s", mlCount(s), get(s, "ml_info").c_str());
+  CHECK(mpcUndoPress(s) && mlFind(s, "Cutoff") > 0, "UNDO of CLEAR left Cutoff out");
+  // CLEAR ALL asks; CANCEL leaves them, YES removes them all, UNDO puts them back
+  int all = mlCount(s);
+  ptap(s, "ml_clear_all");
+  CHECK(get(s, "ml_ask") == "1" && get(s, "ml_info") == "Clear all " + std::to_string(all) + " routings?",
+        "CLEAR ALL's question: %s %s", get(s, "ml_ask").c_str(), get(s, "ml_info").c_str());
+  ptap(s, "ml_no");
+  CHECK(get(s, "ml_ask") == "0" && mlCount(s) == all, "CANCEL: ask %s, %d routings", get(s, "ml_ask").c_str(), mlCount(s));
+  ptap(s, "ml_yes");                                          // not asked: nothing
+  CHECK(mlCount(s) == all, "YES unasked removed routings");
+  ptap(s, "ml_clear_all");
+  ptap(s, "ml_yes");
+  CHECK(mlCount(s) == 0 && get(s, "ml_pos") == "none" && get(s, "ml_row_1") == "0", "YES left %d routings", mlCount(s));
+  CHECK(mpcUndoPress(s) && mlCount(s) == all && get(s, "ml_ask") == "1", "UNDO of YES: %d routings, ask %s",
+        mlCount(s), get(s, "ml_ask").c_str());
+  ptap(s, "ml_no");
+  // more routings than rows: DOWN shows the next page, the selection moves into it; UP back
+  mpc_engine_popup(s, "mod_pick_src_5", 1);
+  mpcSeti(s, "mod_pick_src_5", lfo2);
+  mpc_engine_popup(s, "mod_pick_src_5", 0);
+  for (int k = 0; k < 7; ++k) mpcSeti(s, "mod_pick", P_MM_OSC_P1 - P_MM_FIRST + 1 + k), reportedKeys(s, 130);
+  ptap(s, "mod_done");
+  int n = mlCount(s);
+  CHECK(n > ML_ROWS, "%d routings, not more than a page", n);
+  CHECK(get(s, "ml_pos") == "1-" + std::to_string(ML_ROWS) + " / " + std::to_string(n), "first page: %s",
+        get(s, "ml_pos").c_str());
+  tap(s, "ml_down");
+  CHECK(get(s, "ml_pos").find(std::to_string(ML_ROWS + 1) + "-") == 0 && get(s, "ml_sel") == "0" &&
+        get(s, "ml_num_1") == std::to_string(ML_ROWS + 1), "DOWN: %s, selected %s, row 1 is %s", get(s, "ml_pos").c_str(),
+        get(s, "ml_sel").c_str(), get(s, "ml_num_1").c_str());
+  const int last = (n - 1) / ML_ROWS * ML_ROWS + 1;           // the last page's first number
+  for (int k = 0; k < 10; ++k) tap(s, "ml_down");             // past the last page: it stays
+  const int shown = n - last + 1;                              // the rows the last page fills; the rest are hidden
+  CHECK(get(s, "ml_pos") == std::to_string(last) + "-" + std::to_string(n) + " / " + std::to_string(n) &&
+        get(s, ("ml_row_" + std::to_string(shown)).c_str()) == "1" &&
+        (shown == ML_ROWS || get(s, ("ml_row_" + std::to_string(shown + 1)).c_str()) == "0"),
+        "DOWN to the end: %s", get(s, "ml_pos").c_str());
+  tap(s, "ml_up");
+  CHECK(get(s, "ml_pos").find(std::to_string(last - ML_ROWS) + "-") == 0, "UP: %s", get(s, "ml_pos").c_str());
+  for (int k = 0; k < 10; ++k) tap(s, "ml_up");
+  CHECK(get(s, "ml_pos").find("1-") == 0, "UP to the top: %s", get(s, "ml_pos").c_str());
+  // a host write to a display-only one (MPC's echo) changes nothing
+  echo(s, "ml_row_1"), echo(s, "ml_ask");
+  CHECK(mlCount(s) == n, "an echo changed the list");
+  ptap(s, "ml_clear_all");
+  ptap(s, "ml_yes");
+  CHECK(mlCount(s) == 0, "the list isn't empty after CLEAR ALL: %d", mlCount(s));
+  printf("ok   MOD list: NEW, rows by target, depth and source in place (UNDO/REDO), CLEAR, CLEAR ALL asks (UNDO), "
+         "%d routings paged by %d\n", n, ML_ROWS);
 }
 
 // The OSC page's waveform (wf_1..wf_128): blocks as the wrapper runs them, each followed by mpc_engine_changed()
@@ -991,6 +1125,7 @@ int main(int argc, char **argv) {
   testSave(s);
   testMod(s);
   testPick(s);
+  testModList(s);
   testState(s, data.c_str());
   testAudioIn(s);
   E->destroy(s);

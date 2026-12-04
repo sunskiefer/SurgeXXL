@@ -50,6 +50,7 @@ INK = (255, 255, 255)
 INK_DIM = (0xcf, 0xcf, 0xcf)
 VALUE_COLOUR = "ffcfcfcf"
 LCD_FILL = (0x12, 0x12, 0x12)
+BAND_FILL = (0x31, 0x31, 0x31)      # the MOD list's rows
 WAVE_FILL = (0x5a, 0x37, 0x0c)       # the live waveform: between the curve and zero, the curve, the zero line
 WAVE_TIP = (0xfb, 0x90, 0x13)
 WAVE_ZERO = (0x34, 0x34, 0x34)
@@ -153,6 +154,9 @@ def draw_art(d, item):
         l, t, r, b = d.textbbox((0, 0), s, font=f, anchor="ls")
         log_text("text", s, size, "center", cx, cy)
         d.text((cx * SS - (l + r) / 2, cy * SS - (t + b) / 2), s, font=f, fill=colour, anchor="ls")
+    elif kind == "band":                 # a row of the MOD list
+        _, x, y, w, h = item
+        d.rounded_rectangle((x * SS, y * SS, (x + w) * SS, (y + h) * SS), radius=4 * SS, fill=BAND_FILL)
     elif kind == "lcd":
         _, x, y, w, h = item
         d.rounded_rectangle((x * SS, y * SS, (x + w) * SS, (y + h) * SS), radius=4 * SS, fill=LCD_FILL,
@@ -302,6 +306,59 @@ def lit_images(page_img, c):
         cell.alpha_composite(layer)
         out.append(down(cell, sz, sz))
     return box, out
+
+
+# The MOD list's DEPTH (kind "hslider"): a groove across the row, a tick at its middle (0), the depth filled blue from
+# the middle to the handle (left: negative), the handle an orange bar. HSLIDER_FRAMES is odd, so a frame is at 0.
+HSLIDER_FRAMES = 129
+HSLIDER_PAD = 14
+
+
+def hslider_frames(page_img, c):
+    x, y, w, h = c["x"], c["y"], c["w"], c["h"]
+    box = (x, y, w, h)
+    base = crop(page_img, box).convert("RGBA")
+    x0, x1, cy = HSLIDER_PAD, w - HSLIDER_PAD, h / 2
+    gh, hw, hh = 12, 16, h - 16
+    frames = []
+    for i in range(HSLIDER_FRAMES):
+        v = i / float(HSLIDER_FRAMES - 1)
+        cell = base.copy()
+        d = ImageDraw.Draw(cell)
+        d.rounded_rectangle((x0 * SS, (cy - gh / 2) * SS, x1 * SS, (cy + gh / 2) * SS), radius=gh / 2 * SS,
+                            fill=LCD_FILL, outline=(0x0a, 0x0a, 0x0a), width=SS)
+        mid, hx = (x0 + x1) / 2, x0 + (x1 - x0) * v
+        if abs(hx - mid) > 0.5:
+            a, b = sorted((mid, hx))
+            d.rectangle((a * SS, (cy - gh / 2 + 2) * SS, b * SS, (cy + gh / 2 - 2) * SS), fill=panel.MOD_BLUE)
+        d.rectangle(((mid - 1.5) * SS, (cy - gh / 2 - 7) * SS, (mid + 1.5) * SS, (cy + gh / 2 + 7) * SS), fill=INK_DIM)
+        hx = min(max(hx, x0 + hw / 2), x1 - hw / 2)
+        d.rounded_rectangle(((hx - hw / 2) * SS, (cy - hh / 2) * SS, (hx + hw / 2) * SS, (cy + hh / 2) * SS),
+                            radius=3 * SS, fill=ORANGE, outline=(0x11, 0x11, 0x11), width=2 * SS)
+        d.rectangle(((hx - 1) * SS, (cy - hh / 2 + 6) * SS, (hx + 1) * SS, (cy + hh / 2 - 6) * SS), fill=(0x11, 0x11, 0x11))
+        frames.append(down(cell, w, h))
+    return box, frames
+
+
+def select_images(w, h):
+    """a radio button over a list row's cell (look="select"): off nothing, on an orange frame with a faint tint"""
+    off = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    ImageDraw.Draw(big).rounded_rectangle((SS, SS, w * SS - SS - 1, h * SS - SS - 1), radius=5 * SS,
+                                          fill=ORANGE + (40,), outline=ORANGE + (255,), width=4 * SS)
+    return off, big.resize((w, h), Image.LANCZOS)
+
+
+def field_image(w, h):
+    """an option field's box with its arrow (drawn into the page for a field always shown; a part of the field's own
+    definition for one shown only sometimes: field="row")"""
+    img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w * SS - 1, h * SS - 1), radius=4 * SS, fill=LCD_FILL, outline=(0x5a, 0x5a, 0x5a),
+                        width=2 * SS)
+    mx, my = w - 20, h / 2
+    d.polygon([((mx - 7) * SS, (my - 4) * SS), ((mx + 7) * SS, (my - 4) * SS), (mx * SS, (my + 5) * SS)], fill=ORANGE)
+    return img.resize((w, h), Image.LANCZOS)
 
 
 def button_image(w, h, s, fs, fill, ink, radius=3):
@@ -782,9 +839,16 @@ def mod_parts(sk, t, cs, page_bar):
     picture_def(sk, dk, sk.save(down(crop(ask_img, (ax, ay, aw, ah)), aw, ah), dk + ".png"), aw, ah, touch=True)
     ask = [placed_comp(dk, "Pick mode question", ax, ay, aw, ah,
                        handles=["IndexedEnabling/1/2/Parameter %d" % sk.index["mod_ask"]])]
-    # the open source list's marked cells, over its own (the engine has the marks Off while no list is open): each a
-    # button of the list's radio group, the cell with its mark drawn in, so a tap on it picks the source (a picture
-    # over the cell would take the tap: seen on a Force, 2026-12-02)
+    return marks, plates, veils, bar, ask, list_cells(sk, t)
+
+
+def list_cells(sk, t):
+    """the open source list's marked cells, over its own (the engine has the marks Off while no list is open): each a
+    button of the list's radio group, the cell with its mark drawn in, so a tap on it picks the source (a picture over
+    the cell would take the tap: seen on a Force, 2026-12-02)"""
+    import gen_params
+    seg = next(dd for k2, dd in sk.defs.items() if k2.startswith("shSeg_"))
+    src_cells = []
     _, rects, _ = mod_list_rects()
     cw, ch = rects[0][2], rects[0][3]
     opts = panel.P["mod_pick_src"]["options"]
@@ -808,7 +872,7 @@ def mod_parts(sk, t, cs, page_bar):
                                          data=sk.index[lk],
                                          handles=["IndexedEnabling/%d/%d/Parameter %d" %
                                                   (state, nsrc, sk.index["msrc_%d" % n])]))
-    return marks, plates, veils, bar, ask, src_cells
+    return src_cells
 
 
 # ------------------------------------------------------------------------------------------------ main
@@ -922,7 +986,7 @@ def build_page(sk, t):
     page = Image.new("RGBA", (panel.W * SS, panel.H * SS), BG + (255,))
     d = ImageDraw.Draw(page)
     for item in panel.ART[t]:
-        if item[0] in ("frame", "lcd", "line"):
+        if item[0] in ("frame", "lcd", "line", "band"):
             draw_art(d, item)
     for c in cs:
         if c["kind"] == "slider":
@@ -931,13 +995,16 @@ def build_page(sk, t):
             draw_fader_box(page, c)
         elif c["kind"] == "popup" and c.get("tri"):
             draw_mod_triangle(d, c)
+        elif c["kind"] == "popup" and c.get("face"):    # a popup that looks like a button (the MOD list's NEW)
+            log_text("button", c["face"], 28, "center", c["x"] + c["w"] / 2, c["y"] + c["h"] / 2,
+                     [c["x"], c["y"], c["w"], c["h"]])
+            face = button_image(c["w"], c["h"], c["face"], 28, ORANGE, (17, 17, 17)).convert("RGBA")
+            paste(page, face.resize((c["w"] * SS, c["h"] * SS), Image.LANCZOS), c["x"] * SS, c["y"] * SS)
+        elif c["kind"] == "popup" and c.get("field") == "row":
+            pass                                         # its box is part of its definition (shown with the row)
         elif c["kind"] == "popup":
             x, y, w, h = c["x"], c["y"], c["w"], c["h"]
-            d.rounded_rectangle((x * SS, y * SS, (x + w) * SS, (y + h) * SS), radius=4 * SS, fill=LCD_FILL,
-                                outline=(0x5a, 0x5a, 0x5a), width=2 * SS)
-            mx, my = x + w - 20, y + h / 2
-            d.polygon([((mx - 7) * SS, (my - 4) * SS), ((mx + 7) * SS, (my - 4) * SS), (mx * SS, (my + 5) * SS)],
-                      fill=ORANGE)
+            paste(page, field_image(w, h).resize((w * SS, h * SS), Image.LANCZOS), x * SS, y * SS)
     for item in panel.ART[t]:
         if item[0] in ("header", "text", "ink"):
             draw_art(d, item)
@@ -1010,7 +1077,7 @@ def build_page(sk, t):
                     return sk.defs[ctype]
         return next(dd for k2, dd in sk.defs.items() if k2.startswith(("shKnob", "shSlider")))
 
-    def place_film(c, box, frames, numframes, value):
+    def place_film(c, box, frames, numframes, value, orient="Vertical"):
         name = sk.save(strip(frames), "sx_%d_%s.png" % (t, c["key"]))
         x, y, w, h = box
         vr = value
@@ -1025,12 +1092,13 @@ def build_page(sk, t):
         film = copy.deepcopy(find_sub(tmpl, "Knob"))
         film["componentData"]["data"]["filmStrip"] = name
         film["componentData"]["data"]["numFrames"] = numframes
-        film["componentData"]["data"]["dragOrientation"] = "Vertical"
+        film["componentData"]["data"]["dragOrientation"] = orient
         sub_bounds(film, x - ox0, y - oy0, w, h)
         comps.append(film)
         if vr:
             colour = c.get("value_colour", VALUE_COLOUR)
-            just = "centredLeft" if c.get("value_side") == "right" else "horizontallyCentred verticallyCentred"
+            just = "centredLeft" if c.get("value_side") == "right" or c["kind"] == "hslider" else \
+                "horizontallyCentred verticallyCentred"
             comps.append(label_comp("Value", vr[0] - ox0, vr[1] - oy0, vr[2], vr[3], colour, c.get("value_size", 17),
                                     just))
         key = "sx_%d_%s" % (t, c["key"])
@@ -1076,6 +1144,11 @@ def build_page(sk, t):
             nf = len(frames) - 1 if len(frames) == 128 and not c.get("detents") else len(frames)
             vrects[c["key"]] = value_rect(c, box)
             place_film(c, box, frames, nf, vrects[c["key"]])
+        elif k == "hslider":
+            box, frames = hslider_frames(bg_img, c)
+            vr = c["value_rect"]
+            vrects[c["key"]] = vr
+            place_film(c, box, frames, len(frames), vr, "Horizontal")
         elif k == "fader":
             box, frames = fader_frames(page, c)
             vr = None
@@ -1087,6 +1160,8 @@ def build_page(sk, t):
             box, (off, on) = ckss_images(page, c) if k == "ckss" else lit_images(page, c)
             placed[c["key"]] = ("switch", (sk.save(off, "sx_%d_%s_off.png" % (t, c["key"])),
                                            sk.save(on, "sx_%d_%s_on.png" % (t, c["key"]))), box)
+        elif k == "seg" and c.get("look") == "select":
+            place_buttons(c, c["rects"], [select_images(r[2], r[3]) for r in c["rects"]])
         elif k == "seg":
             imgs = []
             for r, s in zip(c["rects"], c["texts"]):
@@ -1180,9 +1255,17 @@ def build_page(sk, t):
     bg_name = sk.save(down(page, panel.W, panel.H), "sx_bg_%d.png" % t)
     has_mod = any(c["kind"] == "modbar" for c in cs)
     marks, plates, veils, bar, ask, src_cells = mod_parts(sk, t, cs, page_bar) if has_mod else ([],) * 6
+    # the popups drawn as the MOD source list: the page's own (MOD triangle, NEW) and the MOD list's rows' sources
+    grids = set(c["key"] for c in cs if c["kind"] == "popup" and c["key"] in gen_params.GRID_LIST_KEYS)
+    own_list = gen_params.mod_list_key(t) if gen_params.mod_list_key(t) in grids else None
+    if own_list and not has_mod:
+        src_cells = list_cells(sk, t)
     bar_hnds = tuple("Parameter %d" % sk.index[k] for k in ("mod_mode", "mod_sel", "mod_has", "mod_ask"))
+    # the framework's own pictures for the MOD list's rows and question: panel_art draws all of it
+    ml_hnds = tuple("Parameter %d" % sk.index[k] for k in
+                    ["ml_row_%d" % (r + 1) for r in range(gen_params.ML_ROWS)] + ["ml_ask"])
     ask_hnd = "Parameter %d" % sk.index["mod_ask"]
-    lrects = mod_list_rects() if has_mod else None
+    lrects = mod_list_rects() if grids else None
     # rewrite every sub-page of this page
     for tab_def in sk.tabs_of(t):
         comps = tab_def["value"]["componentsData"]
@@ -1197,12 +1280,34 @@ def build_page(sk, t):
             key = sk.order[pi] if pi is not None and pi < len(sk.order) else None
             ctype = cd["type"]
             if cd["type"] == "Image" and cd["name"] == "Mode" and \
-                    any(h.endswith(bar_hnds) for h in child["bounds"]["additionalInvalidatingHandles"]):
+                    any(h.endswith(bar_hnds + ml_hnds) for h in child["bounds"]["additionalInvalidatingHandles"]):
                 continue                 # the framework's art for the bar's controls: the bar image has its own
-            if has_mod and ctype.startswith("shPopField_") and any(
-                    m["key"] == "Text" and m["value"] == "Parameter %d" % sk.index[gen_params.mod_list_key(t)]
-                    for m in child["handle remapping"]["map"]):
-                # the MOD triangle: the field's tap toggles the list, its picture is in the background (no text)
+            text_of = next((m["value"] for m in child["handle remapping"]["map"] if m["key"] == "Text"), None)
+            row_field = next((k for k in gen_params.ML_SRC_KEYS if k in grids and
+                              text_of == "Parameter %d" % sk.index[k]), None)
+            if row_field and ctype.startswith("shPopField_"):
+                # a MOD list row's source: the field's box and arrow are its own (hidden with the row), its text the source
+                fdef = copy.deepcopy(sk.defs[ctype])
+                lab = find_sub(fdef, "Label")
+                w, h = [int(v) for v in child["bounds"]["bounds"].split()[2:]]
+                fdef["key"] = "sx_%d_rowfield_%dx%d" % (t, w, h)
+                if fdef["key"] not in sk.defs:
+                    img = sk.save(field_image(w, h), "sx_rowfield_%dx%d.png" % (w, h))
+                    comps = fdef["value"]["componentsData"]
+                    comps.insert(comps.index(lab), image_comp(img, 0, 0, w, h))
+                    lab["componentData"]["data"]["textStyle"]["colour"] = "fffb9013"
+                    foc = find_sub(fdef, "Focus")
+                    if foc:
+                        focus_ring(foc, *[int(v) for v in foc["bounds"]["bounds"].split()])
+                    lab["componentData"]["data"]["textStyle"]["font"]["height"] = float(field_height(ctype, *[
+                        int(v) for v in lab["bounds"]["bounds"].split()[2:]]))
+                    sk.new_defs.append(fdef)
+                    sk.defs[fdef["key"]] = fdef
+                cd["type"] = fdef["key"]
+                out.append(child)
+                continue
+            if own_list and ctype.startswith("shPopField_") and text_of == "Parameter %d" % sk.index[own_list]:
+                # the MOD triangle, NEW: the field's tap toggles the list, its picture is in the background (no text)
                 fdef = copy.deepcopy(sk.defs[ctype])
                 fdef["key"] = "sx_%d_modtri" % t
                 fdef["value"]["componentsData"] = [cc for cc in fdef["value"]["componentsData"]
@@ -1213,15 +1318,16 @@ def build_page(sk, t):
                 cd["type"] = fdef["key"]
                 out.append(child)
                 continue
-            if has_mod and ctype == "shPopPanel_%d_%s" % (t, gen_params.mod_list_key(t)):
+            if grids and ctype.startswith("shPopPanel_%d_" % t) and ctype[len("shPopPanel_%d_" % t):] in grids:
                 r = lrects[0]
                 child["bounds"]["bounds"] = bstr(*r)
                 sub_bounds(find_sub(sk.defs[ctype], "Image"), 0, 0, r[2], r[3])
                 out.append(child)
                 continue
-            if has_mod and ctype.startswith("shPopOpt_%d_%s_" % (t, gen_params.mod_list_key(t))):
+            opt_of = ctype[len("shPopOpt_%d_" % t):].rsplit("_", 1)[0] if ctype.startswith("shPopOpt_%d_" % t) else None
+            if grids and opt_of in grids:
                 o = int(ctype.rsplit("_", 1)[1])
-                if o == 0 or o == len(panel.P[gen_params.mod_list_key(t)]["options"]) - 1:
+                if o == 0 or o == len(panel.P[opt_of]["options"]) - 1:
                     continue             # no source, Rest: no cell (the engine sets one after a pick: none lit)
                 r = lrects[1][o - 1]
                 child["bounds"]["bounds"] = bstr(*r)
@@ -1326,7 +1432,7 @@ def popup_px(sk, list_key, tab, pkey, w, h):
     if list_key not in _popup_px:
         f = lambda px: font(px)
         widest = max(panel.P[pkey]["options"], key=lambda o: f(20).getlength(o))
-        px = 34 if pkey in gen_params.MOD_LIST_KEYS else 28
+        px = 34 if pkey in gen_params.GRID_LIST_KEYS else 28
         while px > 12 and (f(px).getlength(widest) > w - 12 or px * 0.75 > h - 8):
             px -= 1
         _popup_px[list_key] = px
@@ -1359,7 +1465,7 @@ def restyle_popups(sk):
             rest = key[len("shPopOpt_"):]
             tab, rest = rest.split("_", 1)
             pkey, i = rest.rsplit("_", 1)
-            if pkey not in panel.P or (pkey in gen_params.MOD_LIST_KEYS and
+            if pkey not in panel.P or (pkey in gen_params.GRID_LIST_KEYS and
                                        int(i) in (0, len(panel.P[pkey]["options"]) - 1)):
                 continue             # (the MOD list's option 0 and Rest have no cell: build_page leaves them out)
             label = panel.P[pkey]["options"][int(i)]
@@ -1368,17 +1474,17 @@ def restyle_popups(sk):
             data = btn["componentData"]["data"]
             fs = popup_px(sk, key[len("shPopOpt_"):].rsplit("_", 1)[0], tab, pkey, w, h)
             log_text("popup list", label, fs, "center", w / 2, h / 2, [0, 0, w, h], page="popup " + pkey)
-            data["offImage"] = sk.save(button_image(w, h, label, fs, SEG_OFF, INK_DIM),
-                                       "sx_po_%s_%s_%s_off.png" % (tab, pkey, i))
-            data["onImage"] = sk.save(button_image(w, h, label, fs, ORANGE, (17, 17, 17)),
-                                      "sx_po_%s_%s_%s_on.png" % (tab, pkey, i))
+            # the MOD list's rows' source lists are all alike: one set of images for them all
+            stem = "sx_po_mlsrc_%s" % i if pkey in gen_params.ML_SRC_KEYS else "sx_po_%s_%s_%s" % (tab, pkey, i)
+            data["offImage"] = sk.save(button_image(w, h, label, fs, SEG_OFF, INK_DIM), stem + "_off.png")
+            data["onImage"] = sk.save(button_image(w, h, label, fs, ORANGE, (17, 17, 17)), stem + "_on.png")
             n += 1
         elif key.startswith("shPopPanel_"):
             img = find_sub(d, "Image")
             w, h = [int(v) for v in img["bounds"]["bounds"].split()[2:]]
             pnl = Image.new("RGB", (w, h), (0x24, 0x24, 0x24))
             ImageDraw.Draw(pnl).rectangle((0, 0, w - 1, h - 1), outline=ORANGE, width=2)
-            if key[len("shPopPanel_"):].split("_", 1)[1] in gen_params.MOD_LIST_KEYS:   # a MOD source list: headings
+            if key[len("shPopPanel_"):].split("_", 1)[1] in gen_params.GRID_LIST_KEYS:   # a MOD source list: headings
                 (px0, py0, _, _), _, heads = mod_list_rects()
                 big = Image.new("RGB", (w * SS, h * SS))
                 big.paste(pnl.resize((w * SS, h * SS)))

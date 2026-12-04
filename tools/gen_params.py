@@ -357,7 +357,37 @@ def mod_list_key(t):
 
 P += [eng_opts(mod_list_key(t), "Mod Pick Source %s" % MOD_PAGE_NAMES[t].title(), ["-"] + MOD_PICK_NAMES + ["Rest"], 0)
       for t in MOD_PAGES if t]
-MOD_LIST_KEYS = [mod_list_key(t) for t in MOD_PAGES]
+# The MOD page as a list of the edited scene's routings (src/engine.cpp, The MOD list), as the desktop Surge XT's
+# modulation list: ML_ROWS rows at a time, sorted by target (Surge's parameter order: the pages' order), then source.
+# Per row r: ml_row_r (the row has a routing: its controls shown), ml_num_r (its number in the list), ml_src_r (its
+# source: a popup of MOD_PICK_NAMES whose field shows the source; a pick re-routes it from that source, keeping target
+# and depth; the value rests as a pick mode list's does, so each pick is a step of MPC's UNDO), ml_tgt_r (the target's
+# name), ml_depth_r (depth and polarity, -1..1: a horizontal slider). ml_sel: the selected row (a tap on a target, or
+# a touch of a row's controls), which CLEAR removes. ml_up / ml_down: a page of rows up / down; ml_pos what the rows
+# show ("1-7 / 12"). NEW (mod_pick_src_5) is the MOD page's own source list: a pick starts
+# pick mode, as from a page's MOD triangle, and its target is tapped on another page. CLEAR ALL (ml_clear_all) asks
+# (ml_ask, the question in ml_info): YES (ml_yes) removes every routing in the list, CANCEL (ml_no) none. ml_info: what
+# was done, or pick mode's prompt. The engine sets and reports all but the taps; a host write of the rest is ignored.
+ML_ROWS = 7
+MOD_LIST_PAGES = MOD_PAGES + [5]
+P += [eng_opts(mod_list_key(5), "Mod New Source", ["-"] + MOD_PICK_NAMES + ["Rest"], 0)]
+MOD_LIST_KEYS = [mod_list_key(t) for t in MOD_LIST_PAGES]
+for r in range(1, ML_ROWS + 1):
+    P += [eng_opts("ml_row_%d" % r, "Mod List Row %d" % r, ["Off", "On"]),
+          readout("ml_num_%d" % r, "Mod List Number %d" % r),
+          eng_opts("ml_src_%d" % r, "Mod List Source %d" % r, ["-"] + MOD_PICK_NAMES + ["Rest"], 0,
+                   dynamic_display=True),
+          readout("ml_tgt_%d" % r, "Mod List Target %d" % r),
+          eng_num("ml_depth_%d" % r, "Mod List Depth %d" % r, -1.0, 1.0, 0.0)]
+P += [eng_opts("ml_sel", "Mod List Selected", [str(r) for r in range(1, ML_ROWS + 1)]),
+      trigger("ml_up", "Mod List Up"), trigger("ml_down", "Mod List Down"),
+      readout("ml_pos", "Mod List Position"), readout("ml_info", "Mod List Info"),
+      pick_trigger("ml_clear", "Mod List Clear"), pick_trigger("ml_clear_all", "Mod List Clear All"),
+      eng_opts("ml_ask", "Mod List Clear Ask", ["Off", "On"]),
+      pick_trigger("ml_yes", "Mod List Clear Yes"), pick_trigger("ml_no", "Mod List Clear Cancel")]
+ML_SRC_KEYS = ["ml_src_%d" % r for r in range(1, ML_ROWS + 1)]
+# the popups drawn as the MOD source list (panel_art: MOD_LIST's grid, its group headings, option 0 and Rest no cell)
+GRID_LIST_KEYS = MOD_LIST_KEYS + ML_SRC_KEYS
 
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]
@@ -401,13 +431,14 @@ def main():
         f.write("// the page (panel.py TABS) each target is on, and the source list's marks msrc_<n> (mod_pick_src's options 1..)\n")
         f.write("#define MOD_TARGET_PAGES {%s}\n" % ", ".join(str(t) for t in MOD_TARGET_PAGE))
         f.write("#define MOD_SOURCE_COUNT %d\n#define P_MSRC_FIRST P_MSRC_1\n" % len(MOD_PICK_NAMES))
+        f.write("// the MOD list's rows on the page\n#define ML_ROWS %d\n" % ML_ROWS)
         f.write("// pick mode's second rest (UNDO_REST): a trigger's; a list's and mod_pick's is their last option, \"Rest\"\n")
         f.write("#define UNDO_REST %gf\n" % UNDO_REST)
         f.write("// the sources' short names (the list's), for the bar's prompt\n#define MOD_SOURCE_NAMES {%s}\n" %
                 ", ".join('"%s"' % n for n in MOD_PICK_NAMES))
-        f.write("// per page (panel.py TABS): its source list parameter (-1: no MOD triangle) and its name\n")
+        f.write("// per page (panel.py TABS): its source list parameter (-1: none; MOD's is NEW) and its name\n")
         f.write("#define MOD_PAGE_COUNT %d\n#define MOD_LIST_PARAMS {%s}\n#define MOD_PAGE_NAMES {%s}\n" % (
-            len(MOD_PAGE_NAMES), ", ".join("P_%s" % mod_list_key(t).upper() if t in MOD_PAGES else "-1"
+            len(MOD_PAGE_NAMES), ", ".join("P_%s" % mod_list_key(t).upper() if t in MOD_LIST_PAGES else "-1"
                                            for t in range(len(MOD_PAGE_NAMES))),
             ", ".join('"%s"' % n for n in MOD_PAGE_NAMES)))
     with Out(os.path.join(ROOT, "src", "param_table.inc")) as f:

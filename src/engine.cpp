@@ -46,6 +46,9 @@
 // the same value: mod_mode, the marks and a 0 soon after mod_pick or a list went back to 0 ignore host writes.
 // Pick mode's undo: MPC's UNDO puts back what a tap changed (see Undo below), so each tap in pick mode is a step the
 // engine can take back: the routings and pick mode's state before and after it.
+// The MOD list (the MOD page, see "The MOD list" below): the edited scene's routings as rows, sorted by target, each
+// with its number, source (a popup that re-routes it), target and depth; NEW (the MOD page's source list) starts pick
+// mode, CLEAR removes the selected row, CLEAR ALL asks, then removes them all. Its taps are UNDO steps as pick mode's.
 //
 // FX: Spring Reverb is not built (tools/gen_params.py REMOVED_FX); a patch that uses it loads with that slot off.
 // Output: Surge's stereo out, through RMXXXL's brickwall limiter (-0.3 dBFS), to MPC's int16.
@@ -297,7 +300,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     float depth;
   };
   struct PickState {
-    bool on, picked, asking;
+    bool on, picked, asking, mlAsk;
     int src, page;
     ModSlot sel;
     std::string msg;
@@ -310,6 +313,13 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   std::vector<Step> undoSteps, redoSteps;
   static constexpr size_t kMaxSteps = 64;
   static constexpr float kZeroDepth = 1e-5f;    // DEPTH 0: the least depth that keeps a routing (P_MOD_DEPTH)
+  // The MOD list (the MOD page): rows mlTop.. of mlSlots(); the selected routing (mlHasSel), CLEAR ALL's question
+  static constexpr int kRows = ML_ROWS;
+  static constexpr int kRowStride = P_ML_ROW_2 - P_ML_ROW_1;   // a row's parameters: row, num, src, tgt, depth
+  int mlTop = 0;
+  ModSlot mlSelM{-1, 0, 0, 0};
+  bool mlHasSel = false, mlAsk = false;
+  std::string mlMsg;
   bool restB[P_COUNT];                  // an undoable parameter rests at its second rest (restValue), else at 0
   bool restDue[P_COUNT];                // ... and is to be reported there (changed())
 
@@ -1219,6 +1229,109 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     return marks;
   }
 
+  // ---- The MOD list ----
+  // The MOD page lists the routings modSlots() has (the edited scene's and the global ones it plays), sorted as the
+  // desktop's list is grouped, by target (Surge's parameter order, which is the pages' order), then source: a routing
+  // re-routed from another source stays among its target's. kRows rows show from mlTop; the selection is a routing,
+  // kept in view (paging moves it to the first row shown), and follows a touch of a row's source or depth.
+  std::vector<ModSlot> mlSlots() {
+    auto v = modSlots();
+    std::stable_sort(v.begin(), v.end(), [](const ModSlot &a, const ModSlot &b) {
+      return a.ptag != b.ptag ? a.ptag < b.ptag : a.src != b.src ? a.src < b.src : a.index < b.index;
+    });
+    return v;
+  }
+  // row r's (0-based, on the page) routing
+  bool mlRow(int r, ModSlot &m) {
+    auto v = mlSlots();
+    int at = mlTop + r;
+    if (r < 0 || r >= kRows || at >= (int)v.size()) return false;
+    m = v[at];
+    return true;
+  }
+  // the selected routing's position in mlSlots() (-1: none), mlTop and the selection made to fit the list as it is now
+  int mlFix() {
+    auto v = mlSlots();
+    int n = (int)v.size();
+    mlTop = clampi(std::min(mlTop, n - 1), 0, std::max(0, n - 1));
+    int at = -1;
+    for (int j = 0; mlHasSel && j < n; ++j)
+      if (sameSlot(v[j], mlSelM)) at = j;
+    if (at < 0 && n) at = clampi(mlTop, 0, n - 1), mlSelM = v[at], mlHasSel = true;   // gone: the first row shown
+    if (!n) mlHasSel = false;
+    if (at >= 0 && (at < mlTop || at >= mlTop + kRows)) at = mlTop, mlSelM = v[at];
+    return at;
+  }
+  void mlSelect(int r) {
+    ModSlot m;
+    if (mlRow(r, m) && !(mlHasSel && sameSlot(m, mlSelM))) mlSelM = m, mlHasSel = true, bump();
+  }
+  void mlPage(int dir) {
+    int n = (int)mlSlots().size();
+    int top = clampi(mlTop + dir * kRows, 0, std::max(0, (n - 1) / kRows * kRows));
+    if (top == mlTop) return;
+    mlTop = top;
+    if (mlFix() >= 0 && mlTop < n) mlSelM = mlSlots()[mlTop];   // the first row shown
+    bump();
+  }
+  static int mlRowOf(int i) { return i >= P_ML_ROW_1 && i < P_ML_ROW_1 + kRows * kRowStride ? (i - P_ML_ROW_1) / kRowStride : -1; }
+  static bool mlSrcParam(int i) { return mlRowOf(i) >= 0 && (i - P_ML_ROW_1) % kRowStride == P_ML_SRC_1 - P_ML_ROW_1; }
+  std::string srcNameOf(int src) {
+    if (src >= 1 && src <= kSources) return kSourceNames[src - 1];
+    return src >= 0 && src < n_modsources ? modsource_names[src] : "-";
+  }
+  // a pick in row r's source list: the routing from source src instead, at the same depth to the same target
+  void mlReroute(int r, int src) {
+    mlAsk = false;
+    ModSlot m;
+    if (!mlRow(r, m)) return;
+    mlSelM = m, mlHasSel = true;
+    if (src < 1 || src > kSources || src == m.src) return bump();
+    if (!synth->isValidModulation(m.ptag, (modsources)src)) {
+      mlMsg = srcNameOf(src) + " can't modulate " + paramName(m.ptag);
+      return bump();
+    }
+    for (auto &o : modSlots())
+      if (o.ptag == m.ptag && o.src == src && o.index == 0) {
+        mlMsg = srcNameOf(src) + " modulates it already";
+        return bump();
+      }
+    float d = synth->getModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index);
+    synth->clearModulation(m.ptag, (modsources)m.src, m.srcScene, m.index, true);
+    synth->setModDepth01(m.ptag, (modsources)src, scene(), 0, d);
+    for (auto &o : modSlots())
+      if (o.ptag == m.ptag && o.src == src && o.index == 0) mlSelM = o;
+    mlMsg = srcNameOf(m.src) + " > " + srcNameOf(src);
+    bump();
+  }
+  void mlClear() {
+    mlAsk = false;
+    ModSlot m;
+    if (mlFix() < 0 || !mlHasSel) return bump();
+    m = mlSelM;
+    synth->clearModulation(m.ptag, (modsources)m.src, m.srcScene, m.index, true);
+    mlMsg = "Removed " + srcNameOf(m.src) + " > " + paramName(m.ptag);
+    mlFix();
+    bump();
+  }
+  void mlClearAll(bool yes) {
+    auto v = mlSlots();
+    if (!yes) {                                  // CLEAR ALL: the question first
+      mlAsk = !v.empty();
+      mlMsg = v.empty() ? "No routings" : "Clear all " + std::to_string(v.size()) + (v.size() == 1 ? " routing?" : " routings?");
+      return bump();
+    }
+    if (!mlAsk) return;
+    for (auto &m : v) synth->clearModulation(m.ptag, (modsources)m.src, m.srcScene, m.index, true);
+    mlAsk = false, mlHasSel = false, mlTop = 0;
+    mlMsg = "Removed " + std::to_string(v.size()) + (v.size() == 1 ? " routing" : " routings");
+    bump();
+  }
+  std::string mlInfo() {
+    if (pickOn && !mlAsk) return pickPrompt() + (pickPage == 5 && !picked ? " on any page" : "");
+    return mlMsg;
+  }
+
   // ---- triggers ----
   static bool isTrigger(int i) {
     switch (i) {
@@ -1226,6 +1339,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       case P_PATCH_PREV: case P_PATCH_NEXT: case P_CAT_PREV: case P_CAT_NEXT: case P_PATCH_LOAD: case P_PATCH_SAVE:
       case P_PANIC: case P_MOD_LEARN: case P_MOD_CLEAR: case P_MOD_DONE: case P_MOD_CLEAR_ALL:
       case P_MOD_CLEAR_HERE: case P_MOD_CLEAR_EVERY: case P_MOD_ASK_CANCEL: case P_WAVE_TAP:
+      case P_ML_UP: case P_ML_DOWN: case P_ML_CLEAR: case P_ML_CLEAR_ALL: case P_ML_YES: case P_ML_NO:
         return true;
       default:
         return false;
@@ -1270,6 +1384,12 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       case P_MOD_CLEAR_EVERY: clearScope(true); break;
       case P_MOD_ASK_CANCEL: disarm(); bump(); break;
       case P_MOD_DONE: pickOn = picked = asking = false, pickMsg.clear(), pickUntil = frames; bump(); break;
+      case P_ML_UP: mlPage(-1); break;
+      case P_ML_DOWN: mlPage(1); break;
+      case P_ML_CLEAR: mlClear(); break;
+      case P_ML_CLEAR_ALL: mlClearAll(false); break;
+      case P_ML_YES: mlClearAll(true); break;
+      case P_ML_NO: mlAsk = false, mlMsg.clear(); bump(); break;
       default: break;
     }
   }
@@ -1289,9 +1409,10 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     switch (i) {
       case P_MOD_PICK: case P_MOD_CLEAR: case P_MOD_CLEAR_ALL: case P_MOD_CLEAR_HERE: case P_MOD_CLEAR_EVERY:
       case P_MOD_ASK_CANCEL: case P_MOD_DONE:
+      case P_ML_CLEAR: case P_ML_CLEAR_ALL: case P_ML_YES: case P_ML_NO:
         return true;
       default:
-        return listPageOf(i) >= 0;
+        return listPageOf(i) >= 0 || mlSrcParam(i);
     }
   }
 
@@ -1319,13 +1440,13 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     for (auto &r : to) synth->setModDepth01(r.m.ptag, (modsources)r.m.src, r.m.srcScene, r.m.index, r.depth);
   }
   PickState pickState() {
-    PickState st{pickOn, false, asking, pickSrc, pickPage, {-1, 0, 0, 0}, pickMsg};
+    PickState st{pickOn, false, asking, mlAsk, pickSrc, pickPage, {-1, 0, 0, 0}, pickMsg};
     ModSlot m;
     if (picked && currentMod(m)) st.picked = true, st.sel = m;
     return st;
   }
   void setPickState(const PickState &st) {
-    pickOn = st.on, asking = st.asking, pickSrc = st.src, pickPage = st.page, pickMsg = st.msg, picked = false;
+    pickOn = st.on, asking = st.asking, mlAsk = st.mlAsk, pickSrc = st.src, pickPage = st.page, pickMsg = st.msg, picked = false;
     if (st.picked) {
       auto v = modSlots();
       for (size_t j = 0; j < v.size(); ++j)
@@ -1377,6 +1498,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       if (pickOn) pickTarget(n);
     } else if (int t = listPageOf(i); t >= 0) {
       pickStart(n, i, t);
+    } else if (mlSrcParam(i)) {
+      mlReroute(mlRowOf(i), n);
     } else {
       action(i);
     }
@@ -1492,6 +1615,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
         break;
       }
 
+      case P_ML_SEL: mlSelect(clampi((int)lroundf(v), 0, kRows - 1)); break;
       case P_MOD_DEPTH: {
         ModSlot m;
         if (modLive(m)) {
@@ -1510,6 +1634,15 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
           patch().stepsequences[scene()][lfoIndex()].steps[i - P_SEQ_1] = clampf(v, -1.f, 1.f);
         } else if (i >= P_MACRO_1 && i <= P_MACRO_8) {
           synth->setMacroParameter01(i - P_MACRO_1, clampf(v, 0.f, 1.f));
+        } else if (int r = mlRowOf(i); r >= 0 && (i - P_ML_ROW_1) % kRowStride == P_ML_DEPTH_1 - P_ML_ROW_1) {
+          ModSlot m;
+          if (mlRow(r, m)) {                     // as DEPTH: 0 keeps the routing, silent (kZeroDepth)
+            float d = clampf(v, -1.f, 1.f);
+            if (std::fabs(d) < kZeroDepth) d = std::signbit(d) ? -kZeroDepth : kZeroDepth;
+            synth->setModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index, d);
+            if (mlAsk) mlAsk = false, mlMsg.clear(), bump();
+            mlSelect(r);
+          }
         } else if (isTrigger(i) && fires(i, v)) {
           action(i);
         }
@@ -1665,6 +1798,16 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       case P_MOD_HAS: return snprintf(buf, len, "%d", pickOn && !pickRoutings().empty() ? 1 : 0);
       case P_MOD_ASK: return snprintf(buf, len, "%d", pickOn && asking ? 1 : 0);
       case P_WAVE_INFO: return put(buf, len, waveInfo());
+      case P_ML_SEL: return snprintf(buf, len, "%d", std::max(0, mlFix() - mlTop));
+      case P_ML_POS: {
+        int n = (int)mlSlots().size();
+        char t[48];
+        if (!n) snprintf(t, sizeof t, "none");
+        else snprintf(t, sizeof t, "%d-%d / %d", mlTop + 1, std::min(n, mlTop + kRows), n);
+        return put(buf, len, t);
+      }
+      case P_ML_INFO: return put(buf, len, mlInfo());
+      case P_ML_ASK: return snprintf(buf, len, "%d", mlAsk ? 1 : 0);
       case P_PATCH: {
         if (disp) {
           int id = patchAt(browse);
@@ -1706,6 +1849,27 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
           return put(buf, len, n);
         }
         if (listPageOf(i) >= 0) return disp ? put(buf, len, "-") : snprintf(buf, len, "%d", (int)restValue(i));
+        if (int r = mlRowOf(i); r >= 0) {
+          ModSlot m;
+          bool on = r < kRows && (mlFix(), mlRow(r, m));
+          switch ((i - P_ML_ROW_1) % kRowStride) {
+            case P_ML_ROW_1 - P_ML_ROW_1: return snprintf(buf, len, "%d", on ? 1 : 0);
+            case P_ML_NUM_1 - P_ML_ROW_1: return on ? snprintf(buf, len, "%d", mlTop + r + 1) : put(buf, len, "");
+            case P_ML_SRC_1 - P_ML_ROW_1:     // the field shows the source; the value rests (UNDO, as a pick list's)
+              if (disp) return put(buf, len, on ? srcNameOf(m.src) : std::string("-"));
+              return snprintf(buf, len, "%d", (int)restValue(i));
+            case P_ML_TGT_1 - P_ML_ROW_1: return put(buf, len, on ? paramName(m.ptag) : std::string(""));
+            default: {                        // depth
+              float d = on ? synth->getModDepth01(m.ptag, (modsources)m.src, m.srcScene, m.index) : 0.f;
+              if (disp) {
+                char t[32];
+                snprintf(t, sizeof t, "%+.1f %%", d * 100.f);
+                return put(buf, len, on ? t : "");
+              }
+              return snprintf(buf, len, "%.6f", d);
+            }
+          }
+        }
         return snprintf(buf, len, "%g", restValue(i));     // triggers rest at 0 (pick mode's: or UNDO_REST)
     }
   }

@@ -48,7 +48,7 @@ MPC project.
 *The eight pages with the factory patch Harmonic Sweep loaded, rendered from the plugin by `tools/screenshots.py`
 (see [Screenshots](#screenshots)).*
 
-MPC shows eight tabs. Most pages show **the edited scene** (A or B: the SCENE buttons on MOD and PATCH, Surge's own
+MPC shows eight tabs. Most pages show **the edited scene** (A or B: the SCENE buttons on PATCH, Surge's own
 "Active Scene") and, where there are several, **the selected** oscillator, LFO or FX slot: pick one and every control
 shows that one.
 
@@ -59,7 +59,7 @@ shows that one.
 | FILTER | Filter configuration (8), waveshaper type and drive; Filter 1 and 2: type, subtype, cutoff, resonance, FEG amount, keytrack; Feedback, Balance, Highpass; Link Resonance, Filter 2 Offset Mode |
 | ENV / LFO | Amp EG and Filter EG: A, D, S, R, Digital / Analog, the three shapes; LFO 1-3 and S-LFO 1-3 (Surge's voice LFOs 1-3 and scene LFOs 1-3): shape, rate, phase, amplitude, deform, trigger, unipolar, and its envelope (delay, attack, hold, decay, sustain, release) |
 | STEP SEQ | The selected LFO's 16 steps (bipolar), loop start and end. The LFO plays them when its shape is Step Seq |
-| MOD | The scene's modulation routings: ROUTING (turn through them; past the last one: NEW), SOURCE, TARGET (LEARN, then touch or turn any control on any page), DEPTH, CLEAR |
+| MOD | The scene's modulation routings as a list, seven rows at a time: number, SOURCE (change it in place), TARGET (a tap selects the row), DEPTH (a slider, value beside it); NEW, CLEAR, CLEAR ALL, UP / DOWN (see [The MOD page](#the-mod-page)) |
 | FX | The 16 slots (A and B inserts, sends, globals 1-4); the selected slot's type, its twelve parameters (named for the type), On; the scene's four send levels and the four returns; FX Chain bypass |
 | PATCH | The patch browser (`<` `>`, `CAT`, PATCH on a Q-Link), LOAD, SAVE, the loaded patch's name; the 8 macros with the patch's own names; Scene A/B, Scene Mode, Play Mode, Poly Limit, Portamento, Bend Up / Down, Split Point, Volume, PANIC |
 
@@ -82,6 +82,26 @@ the oscillator or go to another page. To edit a source's routings later, pick it
 you're editing. The plates take the tap, so the control's value doesn't move, and the Q-Links still turn the controls.
 A blue dot marks every modulated control, in and out of pick mode, a green one the picked source's targets. The MOD
 page lists all routings.
+
+## The MOD page
+
+The MOD page lists the edited scene's routings (and the global ones it plays), like the desktop Surge XT's modulation
+list. They are sorted by target, in page order (OSC, MIXER, FILTER...), and then by source. Each row has its number,
+its **SOURCE**, its **TARGET** and its **DEPTH**:
+- **SOURCE** opens the source list. A pick re-routes the row from that source, with the same target and depth. If the
+  new source can't modulate the target, or already does, nothing changes, and the line at the bottom says why.
+- A tap on a **TARGET** selects the row (orange frame). Touching a row's source or depth selects it too.
+- **DEPTH** is a slider from -100 % to +100 %. A double tap sets it to 0 (the routing stays, silent). The rows'
+  depths are the page's Q-Links 1-7.
+
+Under the rows:
+- **NEW** opens the source list. Picking a source starts pick mode, as the triangle on the other pages does. Go to the
+  page of the control you want to modulate and tap it.
+- **CLEAR** removes the selected row's routing.
+- **CLEAR ALL** asks first: **YES** removes every routing in the list, **CANCEL** keeps them.
+- **UP** / **DOWN** show the previous / next seven rows. The count beside them says which ones are shown ("8-14 / 16").
+
+UNDO takes back a source change, CLEAR, CLEAR ALL's YES and the question itself; depth changes are undone as any knob's.
 
 The bar covers a few controls that can't be modulation targets (ENV / LFO's LFO buttons, FX's slot buttons) while
 pick mode is on; DONE uncovers them.
@@ -195,7 +215,8 @@ Releases: mpc-vst-plugins' `tools/release.py` (docs/RELEASING.md there), license
 - `test/engine_test.cpp`: every parameter answers; continuous and option round trips; every Nth patch (or all) loads
   and plays a chord with bounded output, counting the patches that had a removed FX; every FX type plays; the
   wavetables (picture numbers, a user wavetable added and rescanned); SAVE; the state restored on a second instance;
-  LEARN. On x86 and as the Force build under `qemu-arm`.
+  LEARN; pick mode; the MOD list (NEW, rows by target, depth and source in place, CLEAR, CLEAR ALL, UNDO, paging). On
+  x86 and as the Force build under `qemu-arm`.
 - mpc-vst-plugins' `tools/host_test.c` on the whole plugin (wrapper and engine): names, set/get, option stepping by
   wheel and Q-Link, the long lists' stepping, popups, note to audio, MPC's STOP quirk, the chunk, CC Q-Links, two threads.
 - `test/link_test.c`: the audio link (`src/audio_link.h`) between the Audio Send and SurgeXXL: every frame in order

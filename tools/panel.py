@@ -51,9 +51,12 @@ def options(key):
 #   ckss    VCV's CKSS switch (an Off/On option): x, y, k
 #   fader   BAZZLINE's mixer fader: x, y, s (scale of its 40 x 182 px box)
 #   lit     BAZZLINE's lit key (an Off/On option): x, y, size
-#   seg     option buttons: rects [(x, y, w, h)] one per option, texts, font size
+#   seg     option buttons: rects [(x, y, w, h)] one per option, texts, font size; look="select": nothing drawn but an
+#           orange frame round the selected one (a list's selected row, over its cell)
+#   hslider a horizontal bipolar slider (the MOD list's DEPTH): x, y, w, h, value_rect (its value text), value_size
 #   button  a trigger: x, y, w, h, text, style (dark / orange / red)
-#   popup   a field that opens the option list (mpc-vst-plugins popup): x, y, w, h
+#   popup   a field that opens the option list (mpc-vst-plugins popup): x, y, w, h; face="TEXT": drawn as an orange
+#           button (no value text); field="row": its box is part of the field, shown and hidden with it (when=)
 #   readout live text: x, y, w, h, size, colour, align
 #   wave    the live waveform: x, y, cols columns of col_w px, h tall (wf_1..wf_<cols>, one level per px)
 #   modbar  pick mode's prompt bar (modulation from the page, gen_params mod_pick): x, y, w, h, texts [(x, y, w, s,
@@ -341,26 +344,55 @@ text(T, 280, 512, 160, "LOOP START", 24, align="right")
 text(T, 840, 512, 160, "LOOP END", 24, align="left")
 
 # ---------------------------------------------------------------------------------------------------------- 5 MOD
+# The edited scene's routings as a list (src/engine.cpp, The MOD list), as the desktop Surge XT's: ML_ROWS rows of
+# number, SOURCE (a popup of the sources, MOD_LIST's grid: a pick re-routes the row), TARGET (a tap selects the row: a
+# radio group over the target cells, lit round the selected one) and DEPTH (a horizontal slider, its value beside it);
+# under them NEW (the MOD page's own source list: pick mode, the target tapped on another page), CLEAR (the selected
+# row), CLEAR ALL (asks: YES / CANCEL), what was done (ml_info), and the rows shown with UP / DOWN. A row's controls are
+# shown while it has a routing (ml_row_r). The rows' depths are the page's Q-Links.
 T = 5
+ML = {"x": 24, "y": 84, "rh": 58, "pitch": 64}
+ML_COLS = {"num": (24, 56), "src": (88, 250), "tgt": (350, 452), "depth": (814, 300), "value": (1120, 140)}
+ML_BAR_Y, ML_BAR_H = 546, 54
+
+
+def ml_row_y(r):
+    return ML["y"] + r * ML["pitch"]
+
+
 frame(T, 12, 26, 1256, 590, "MODULATION")
-header(T, 30, 50, 240, "SCENE")
-seg(T, "scene", [(30, 86, 110, 44), (146, 86, 110, 44)], fs=26)
-header(T, 300, 50, 950, "ROUTING")
-knob(T, "mod_slot", 360, 118, 60, "", value=True, value_size=30, vw=180)
-text(T, 430, 96, 800, "Turn for the next routing; past the last: NEW", 24, DIM, align="left")
-header(T, 30, 176, 1220, "SOURCE")
-popup(T, "mod_src", 30, 212, 246, 52)
-header(T, 30, 290, 1220, "TARGET")
-lcd(T, 30, 326, 900, 70)
-readout(T, "mod_target", 44, 330, 870, 62, size=44)
-button(T, "mod_learn", 950, 326, 150, 70, "LEARN", style="orange", fs=28)
-button(T, "mod_clear", 1110, 326, 140, 70, "CLEAR", style="red", fs=28)
-readout(T, "mod_info", 30, 402, 900, 36, size=30, colour="cfcfcf")
-header(T, 30, 446, 1220, "DEPTH")
-knob(T, "mod_depth", 120, 530, 90, "", value=True, value_size=36)
-text(T, 220, 498, 1030, "LEARN, then touch or turn a control on any page: it becomes the target", 24, DIM,
-     align="left")
-text(T, 220, 530, 1030, "of the routing shown (or of a NEW one from the source above).", 24, DIM, align="left")
+for name, (x, w) in (("#", ML_COLS["num"]), ("SOURCE", ML_COLS["src"]), ("TARGET", ML_COLS["tgt"]),
+                     ("DEPTH", ML_COLS["depth"])):
+    text(T, x + (8 if name != "#" else 0), 46, w, name, 22, DIM, align="center" if name == "#" else "left")
+line(T, 24, 78, 1232, 2, (0x4a, 0x4a, 0x4a))
+for r in range(gen_params.ML_ROWS):
+    y = ml_row_y(r)
+    ART[T].append(("band", 20, y, 1240, ML["rh"]))      # the row's band (panel_art), empty or not
+    n = r + 1
+    readout(T, "ml_num_%d" % n, ML_COLS["num"][0], y, ML_COLS["num"][1], ML["rh"], size=34, colour="cfcfcf",
+            align="center").update(when="ml_row_%d:On" % n)
+    popup(T, "ml_src_%d" % n, ML_COLS["src"][0], y + 3, ML_COLS["src"][1], ML["rh"] - 6, when="ml_row_%d:On" % n,
+          field="row")
+    readout(T, "ml_tgt_%d" % n, ML_COLS["tgt"][0] + 6, y, ML_COLS["tgt"][1] - 12, ML["rh"], size=38,
+            colour="ffffff").update(when="ml_row_%d:On" % n)
+    add(T, "hslider", "ml_depth_%d" % n, x=ML_COLS["depth"][0], y=y, w=ML_COLS["depth"][1], h=ML["rh"],
+        value_rect=(ML_COLS["value"][0], y, ML_COLS["value"][1], ML["rh"]), value_size=36,
+        when="ml_row_%d:On" % n, qlink=True)
+# the selection: a radio group over the target cells (a tap selects the row), the selected one outlined
+add(T, "seg", "ml_sel", rects=[(ML_COLS["tgt"][0], ml_row_y(r), ML_COLS["tgt"][1], ML["rh"])
+                               for r in range(gen_params.ML_ROWS)], texts=[""] * gen_params.ML_ROWS, fs=22,
+    look="select", when="ml_row_1:On")
+line(T, 24, ML_BAR_Y - 10, 1232, 2, (0x4a, 0x4a, 0x4a))
+by, bh = ML_BAR_Y, ML_BAR_H
+popup(T, gen_params.mod_list_key(T), 24, by, 130, bh, face="NEW")
+button(T, "ml_clear", 164, by, 130, bh, "CLEAR", style="red", fs=26)
+button(T, "ml_clear_all", 304, by, 170, bh, "CLEAR ALL", style="red", fs=26)
+readout(T, "ml_info", 486, by, 470, bh, size=30, colour="7cc4ff")
+button(T, "ml_yes", 740, by, 96, bh, "YES", style="red", fs=26).update(when="ml_ask:On")
+button(T, "ml_no", 844, by, 112, bh, "CANCEL", style="dark", fs=26).update(when="ml_ask:On")
+readout(T, "ml_pos", 960, by, 116, bh, size=30, colour="cfcfcf", align="center")
+button(T, "ml_up", 1080, by, 84, bh, "UP", fs=26)
+button(T, "ml_down", 1170, by, 90, bh, "DOWN", fs=26)
 
 # ---------------------------------------------------------------------------------------------------------- 6 FX
 T = 6
@@ -438,7 +470,7 @@ DEFAULT_QLINKS = {
                "lfo_delay", "lfo_attack", "lfo_hold", "lfo_decay", "lfo_sustain", "lfo_release", "aeg_mode",
                "feg_mode"],
     "stepseq": ["seq_%d" % (i + 1) for i in range(16)] + ["seq_start", "seq_end", "lfo_sel"],
-    "mod": ["mod_depth", "mod_slot", "mod_src", "scene"],
+    "mod": ["ml_depth_%d" % (r + 1) for r in range(gen_params.ML_ROWS)],
     "fx": ["fx_p1", "fx_p2", "fx_p3", "fx_p4", "fx_p5", "fx_p6", "fx_p7", "fx_p8",
            "fx_p9", "fx_p10", "fx_p11", "fx_p12", "fx_type", "fx_sel", "fx_on", "fx_bypass",
            "send_1", "send_2", "send_3", "send_4", "ret_1", "ret_2", "ret_3", "ret_4"],
@@ -477,8 +509,8 @@ def controls(tab):
 def qlink_order(tab):
     """the page's knob order (keys, "-" for an empty knob): qlinks.json, else the default"""
     allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button", "wave", "pop",
-                                                                         "modbar") and not c.get("when")
-                  and not c.get("tri"))
+                                                                         "modbar") and (not c.get("when") or c.get("qlink"))
+                  and not c.get("tri") and not c.get("face") and c["key"] not in gen_params.ML_SRC_KEYS)
     if os.path.exists(QLINK_FILE):
         data = json.load(open(QLINK_FILE))
         pg = data.get("pages", {}).get(PAGE_IDS[tab])
@@ -528,7 +560,7 @@ def touch_box(c):
         return (c["x"], c["y"], int(14 * c["k"]), int(20.64 * c["k"]))
     if k == "lit":
         return (c["x"], c["y"], c["size"], c["size"])
-    if k in ("button", "popup", "readout", "picture"):
+    if k in ("button", "popup", "readout", "picture", "hslider"):
         return (c["x"], c["y"], c["w"], c["h"])
     if k == "wave":
         return (c["x"], c["y"], c["cols"] * c["col_w"], c["h"])
@@ -565,6 +597,8 @@ def layout_lines():
             cx, cy = x + w // 2, y + h // 2 + Y0
             if k == "slider" or k == "fader":
                 L.append('slider_v cx=%d cy=%d w=%d h=%d label="" key=%s ns=0 bw=%d' % (cx, cy, w, h, c["key"], w))
+            elif k == "hslider":
+                L.append('slider_h cx=%d cy=%d w=%d h=%d label="" key=%s ns=0 bw=%d' % (cx, cy, w, h, c["key"], w))
             elif k == "knob":
                 L.append('knob cx=%d cy=%d r=%d label="" key=%s ns=0 bw=%d' % (cx, cy, max(8, w // 2), c["key"], w))
             elif k in ("ckss", "lit"):

@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased
+- **The MOD page is a modulation list.** Routings are now made from the pages themselves, so MOD lists the edited
+  scene's routings, like the desktop Surge XT's list, seven rows at a time, sorted by target (page order), then source.
+  Each row: its number, SOURCE (an option field that opens the source list; a pick re-routes the row at the same depth
+  and target, and is refused with a message if that source can't modulate the target or already does), TARGET (a tap
+  selects the row: an orange frame), and DEPTH as a horizontal slider (-100..+100 %, blue from the centre, value beside
+  it; a double tap: 0). Touching a row's source or depth selects it too. Under the rows: NEW (the source list; a pick
+  starts pick mode, and the target is tapped on its page), CLEAR (the selected row), CLEAR ALL (asks: YES / CANCEL),
+  a line saying what was done (or pick mode's prompt), and UP / DOWN with "1-7 / 16". The Q-Links are the seven rows'
+  depths. A source change, CLEAR, CLEAR ALL and its answers are steps of MPC's UNDO, as pick mode's taps. The SCENE
+  buttons, ROUTING, LEARN and the old single-routing view are gone from MOD (SCENE is still on PATCH). New parameters
+  (appended): `mod_pick_src_5` (NEW's list), per row `ml_row_<r>`, `ml_num_<r>`, `ml_src_<r>`, `ml_tgt_<r>`,
+  `ml_depth_<r>`, and `ml_sel`, `ml_up`, `ml_down`, `ml_pos`, `ml_info`, `ml_clear`, `ml_clear_all`, `ml_ask`, `ml_yes`,
+  `ml_no`; the old MOD parameters stay (append-only) but aren't on a page. `tools/panel_art.py` draws the new
+  horizontal slider (`hslider`), the row selection (a `seg` with `look="select"`), a popup drawn as a button
+  (`face=`) and option fields that hide with their row (`field="row"`).
 - **Modulation from every page, without going to MOD.** An orange triangle in the top right corner of every page with
   something to modulate (OSC, MIXER, FILTER, ENV / LFO, FX, PATCH) opens every modulation source, in large cells
   grouped as MIDI, macros, envelopes, voice LFOs, scene LFOs, random/MPE and CC/keys. A blue dot on a source's cell says

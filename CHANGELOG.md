@@ -23,6 +23,10 @@
   LuaJIT's aarch64 interpreter decoded every bytecode's operands as big-endian and crashed in the first Formula LFO:
   the offline tests on an aarch64 machine every time, and the 64-bit MPCs' build (`build/arm64`) as well. The Force's
   32-bit ARM interpreter doesn't depend on it. Fixed as LuaJIT's own Makefile does it (src/VENDORED.md, change 5).
+  The generated interpreter (`lj_vm.S`) now also depends on that flag: in a cross build it didn't, so `build/arm64`
+  kept the old interpreter and a Live III still crashed on loading a Formula LFO patch. `test/run_tests.sh arm64` runs
+  the 64-bit device binary's tests (natively on an aarch64 machine, else under qemu-aarch64); `--patches all` loads
+  every patch without a crash.
 - **The offline tests after the patch loads start from Init.** They ran on whatever patch the load tests' stride left
   loaded, and failed after `--patches 10` (that patch's own routings and sound).
 - **The README shows pick mode step by step.** `tools/screenshots.py mod` renders two animations from the plugin, with

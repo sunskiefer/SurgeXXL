@@ -29,6 +29,8 @@
    LuaJIT's own Makefile passes it. `vm_arm64.dasc` picks each bytecode's operand offsets by it; without it every
    aarch64 build (the 64-bit MPCs', and the offline tests on an aarch64 machine) read them as big-endian and crashed
    in the first Formula LFO (`lj_BC_ISGE`, 2026-12-04). The Force's `vm_arm.dasc` doesn't use it.
+   The generated `lj_vm.S` / `lj_*def.h` also depend on buildvm's sources (`buildvm_arch.h` included): in a cross build
+   buildvm is a custom target without an output file, so a flag change rebuilt buildvm and kept the old `lj_vm.S`.
 
 ### Build settings (CMakeLists.txt, tools/armv7-zig.cmake)
 

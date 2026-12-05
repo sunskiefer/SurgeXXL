@@ -375,7 +375,10 @@ else()
     add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${_target}
       COMMAND ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/buildvm ARGS -m ${_mode} -o ${CMAKE_CURRENT_BINARY_DIR}/${_target} ${ARGN}
       WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-      DEPENDS buildvm ${ARGN}
+      # SurgeXXL: and on buildvm's sources. In a cross build buildvm is a custom target with no output file, so
+      # depending on it only orders the steps: a changed buildvm_arch.h (dynasm's flags) rebuilt buildvm but left
+      # the old lj_vm.S in the build directory.
+      DEPENDS buildvm ${SRC_BUILDVM} ${ARGN}
       )
   endmacro(add_buildvm_target)
 

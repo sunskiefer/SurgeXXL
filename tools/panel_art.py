@@ -157,6 +157,13 @@ def draw_art(d, item):
     elif kind == "band":                 # a row of the MOD list
         _, x, y, w, h = item
         d.rounded_rectangle((x * SS, y * SS, (x + w) * SS, (y + h) * SS), radius=4 * SS, fill=BAND_FILL)
+    elif kind == "field":                # the browser's search field: a dark box, a magnifier at its left
+        _, x, y, w, h = item
+        d.rounded_rectangle((x * SS, y * SS, (x + w) * SS, (y + h) * SS), radius=5 * SS, fill=LCD_FILL,
+                            outline=(0x5a, 0x5a, 0x5a), width=2 * SS)
+        cx, cy, r = x + 18, y + h / 2 - 3, 8
+        d.ellipse(((cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS), outline=INK_DIM, width=3 * SS)
+        d.line(((cx + 6) * SS, (cy + 6) * SS, (cx + 13) * SS, (cy + 13) * SS), fill=INK_DIM, width=4 * SS)
     elif kind == "lcd":
         _, x, y, w, h = item
         d.rounded_rectangle((x * SS, y * SS, (x + w) * SS, (y + h) * SS), radius=4 * SS, fill=LCD_FILL,
@@ -214,9 +221,14 @@ def down(img, w, h):
     return img.resize((int(w), int(h)), Image.LANCZOS).convert("RGB")
 
 
-def strip(frames):
+def down_a(img, w, h):
+    """down() keeping the alpha (a picture over others)"""
+    return img.resize((int(w), int(h)), Image.LANCZOS)
+
+
+def strip(frames, alpha=False):
     w, h = frames[0].size
-    out = Image.new("RGB", (w, h * len(frames)))
+    out = Image.new("RGBA" if alpha else "RGB", (w, h * len(frames)), (0, 0, 0, 0) if alpha else (0, 0, 0))
     for i, f in enumerate(frames):
         out.paste(f, (0, i * h))
     return out
@@ -1003,13 +1015,13 @@ def vp_pictures(sk):
         return sk.vp
     sk.vp = {}
     page0 = PAGE[0]
-    for view in ("browse", "voice"):
+    for view in ("browse", "voice", "keys"):
         PAGE[0] = "pop-over " + view
         img = Image.new("RGBA", (panel.W * SS, panel.H * SS), BG + (255,))
         d = ImageDraw.Draw(img)
         items = panel.VP_ART["head"] + panel.VP_ART[view]
         for item in items:
-            if item[0] in ("frame", "lcd", "line", "band"):
+            if item[0] in ("frame", "lcd", "line", "band", "field"):
                 draw_art(d, item)
         for item in items:
             if item[0] in ("header", "text", "ink"):
@@ -1027,6 +1039,190 @@ def vp_pictures(sk):
         picture_def(sk, dk, sk.save(down(img, panel.W, panel.H), dk + ".png"), panel.W, panel.H, touch=True)
     PAGE[0] = page0
     return sk.vp
+
+
+# ---------------------------------------------------------------------------------------------- the browser's touch
+# What layout.conf can't say about BROWSE (panel.vp_corner), the same on every page and made once (vp_pads):
+#   under its controls: the selected row's frame per row (pb<x>_sel), the patch rows' source boxes (pbp_kind_<r>: a
+#     title's band with the box's top, a member's sides, the last one's bottom), the frame round the column with the
+#     data wheel (pb_focus), the search field's placeholder (pb_find_state Empty), the keyboard's SHIFT as it stands
+#     (kb_shift; its key's own picture is clear, so this shows through);
+#   over them: a pad on each row and title (a film knob with nothing to see, on pb_nav: its touch sets the row's or
+#     title's trigger, Tap, and gives it MPC's focus, so the data wheel and a drag move pb_nav; a push of the wheel sets
+#     pb_push, Push), and each column's scroll bar (film knobs on pb<x>_bar and pb<x>_bar_end, no focus: its thumb as
+#     long as the share of the list shown; dragged, it scrolls);
+#   the OPTIONS panel (pb_opts), which takes the touches its two switches (over it) don't.
+GROUP_LINE = (0xc9, 0x7a, 0x1c)
+GROUP_FILL = (0x3d, 0x2c, 0x16)
+BAR_TRACK = (0x3a, 0x3a, 0x3a)
+
+
+def act(on, handler, handle):
+    return {"version": 2, "onAction": on, "handler": handler, "handleName": handle, "additionalData": "",
+            "handle remapping": {"version": 1, "map": []}}
+
+
+def film_def(sk, dk, frames, w, h, actions, focus):
+    """a local definition: a film knob of frames (w x h each) and no art of its own; focus: it takes MPC's focus (an
+    invisible ring: the column's frame shows where the wheel is)"""
+    tmpl = next(dd for k2, dd in sk.defs.items() if k2.startswith("shKnob"))
+    film = copy.deepcopy(find_sub(tmpl, "Knob"))
+    film["componentData"]["data"].update({"filmStrip": sk.save(strip(frames, alpha=True), dk + ".png"), "numFrames": len(frames),
+                                          "dragOrientation": "Vertical"})
+    sub_bounds(film, 0, 0, w, h)
+    comps = [film]
+    if focus:
+        ring = copy.deepcopy(find_sub(tmpl, "Focus"))
+        ring["componentData"]["data"].update({"backgroundColour": "00000000", "outlineColour": "00000000"})
+        sub_bounds(ring, 0, 0, w, h)
+        comps.insert(0, ring)
+        sk.wheel.add(dk)
+    d = sk.add_def(dk, comps, tmpl)
+    d["value"]["actions"] = actions
+    d["value"]["ignoreMousePresses"] = False
+    return d
+
+
+def bar_frames(w, h):
+    """a scroll bar's two filmstrips (gen_params.PB_BAR_FRAMES each, frame 0 nothing: the rows fit): (top: the track,
+    the thumb from its top edge (frame n - 1 at the bar's top .. 1 at its bottom) down to the bar's end; end: the track
+    again from the thumb's end (frame 1 at the top .. n - 1 at the bottom) down, over the thumb), so the two show a
+    thumb as long as the share of the list shown (src/engine.cpp pbBarSync)"""
+    n = gen_params.PB_BAR_FRAMES
+    q = n - 2
+    cx, tw, kw = w / 2, 3, 7                     # the track's and the thumb's half widths
+
+    def frame(paint):
+        img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+        paint(ImageDraw.Draw(img))
+        return down_a(img, w, h)
+
+    def track(d, y0):
+        d.rounded_rectangle(((cx - tw) * SS, y0 * SS, (cx + tw) * SS, h * SS - 1), radius=3 * SS, fill=BAR_TRACK)
+
+    top, end = [Image.new("RGBA", (w, h), (0, 0, 0, 0))], [Image.new("RGBA", (w, h), (0, 0, 0, 0))]
+    for i in range(1, n):
+        ya = (n - 1 - i) / q * h
+        top.append(frame(lambda d: (track(d, 0), d.rounded_rectangle(((cx - kw) * SS, ya * SS, (cx + kw) * SS,
+                                                                       h * SS - 1), radius=5 * SS, fill=ORANGE)
+                                    if ya < h - 2 else None)))
+        yb = (i - 1) / q * h
+        end.append(frame(lambda d: (d.rectangle(((cx - kw - 1) * SS, yb * SS, (cx + kw + 1) * SS, h * SS - 1),
+                                                fill=BG + (255,)), track(d, yb)) if yb < h - 1 else None))
+    return top, end
+
+
+def group_images(w, h, pitch):
+    """a patch row's part of its source's box: (title: the band and the box's top, member: its sides, last: its sides
+    and bottom), the title and member pitch px tall (to the next row), the last h"""
+    def draw(height, box, fill):
+        img = Image.new("RGBA", (w * SS, height * SS), (0, 0, 0, 0))
+        ImageDraw.Draw(img).rounded_rectangle([v * SS for v in box], radius=8 * SS, fill=fill,
+                                              outline=GROUP_LINE + (255,), width=2 * SS)
+        return down_a(img, w, height)
+    title = draw(pitch, (1, 1, w - 1, pitch + 14), GROUP_FILL + (255,))
+    member = draw(pitch, (1, -14, w - 1, pitch + 14), None)
+    last = draw(h, (1, -14, w - 1, h - 1), None)
+    return title, member, last
+
+
+def kb_shift_images(w, h):
+    """SHIFT as kb_shift has it: Off, Shift (the next letter a capital), Caps (every letter)"""
+    return [button_image(w, h, "SHIFT", 28, SEG_OFF, INK_DIM),
+            button_image(w, h, "SHIFT", 28, (0x5a, 0x37, 0x0c), ORANGE),
+            button_image(w, h, "CAPS", 28, ORANGE, (17, 17, 17))]
+
+
+def opts_image(w, h):
+    """the OPTIONS panel: its title and each switch's name (the switches are over it)"""
+    big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    d.rounded_rectangle((0, 0, w * SS - 1, h * SS - 1), radius=6 * SS, fill=(0x24, 0x24, 0x24, 255), outline=ORANGE,
+                        width=3 * SS)
+    ox, oy = panel.VP_OPTS[:2]
+    PAGE[0] = "pop-over options"
+    text_at(d, 20, 14, w - 40, "BROWSER OPTIONS", HEADER_PX, INK_DIM, "left", kind="header")
+    for i, (_, name) in enumerate(panel.VP_OPTS_ROWS):
+        text_at(d, 20, 62 + i * 56 + 6, w - 280, name, 28, INK, "left", kind="control name")
+    return down_a(big, w, h)
+
+
+def vp_pads(sk):
+    """(under, over, opts): the browser's components made by panel_art, the same on every page (see above)"""
+    if getattr(sk, "vp_parts", None):
+        return sk.vp_parts
+    nviews = len(gen_params.VP_VIEWS)
+    browse_h = "IndexedEnabling/%d/%d/Parameter %d" % (gen_params.VP_VIEWS.index("Browse"), nviews, sk.index["vp_view"])
+
+    def shown(key, state, n):
+        return ["IndexedEnabling/%d/%d/Parameter %d" % (state, n, sk.index[key])]
+
+    under, over = [], []
+    rows = panel.VP_ROWS
+    kinds = len(gen_params.PB_KINDS)
+    # the patch rows' boxes, then every row's selection frame
+    rx, ry, rw, rh = panel.vp_rows("p")[0]
+    for k, img in enumerate(group_images(rw, rh, panel.VP_ROW_P), 1):
+        name = sk.save(img, "sx_vp_group_%d.png" % k)
+        for r, (x, y, w, h) in enumerate(panel.vp_rows("p")):
+            under.append(image_comp(name, x, y, img.size[0], img.size[1], shown("pbp_kind_%d" % (r + 1), k, kinds)))
+    for x in gen_params.PB_LISTS:
+        for r, (bx, by, bw, bh) in enumerate(panel.vp_rows(x)):
+            name = sk.save(select_images(bw, bh)[1], "sx_vp_sel_%dx%d.png" % (bw, bh))
+            under.append(image_comp(name, bx, by, bw, bh, shown("pb%s_sel" % x, r + 1, rows + 1)))
+    # the frame round the column with the wheel
+    nf = len(gen_params.PB_FOCUS)
+    for i, x in enumerate(gen_params.PB_LISTS, 1):
+        cx0, cw, _ = panel.VP_COLS[x]
+        fx, fy, fw, fh = cx0 - 5, panel.VP_HEAD + 2, cw + 10, panel.VP_MACRO_Y - 2 - panel.VP_HEAD - 3
+        big = Image.new("RGBA", (fw * SS, fh * SS), (0, 0, 0, 0))
+        ImageDraw.Draw(big).rounded_rectangle((SS, SS, fw * SS - SS - 1, fh * SS - SS - 1), radius=7 * SS,
+                                              outline=ORANGE, width=3 * SS)
+        under.append(image_comp(sk.save(down_a(big, fw, fh), "sx_vp_focus_%s.png" % x), fx, fy, fw, fh,
+                                shown("pb_focus", i, nf)))
+    # the search field's placeholder
+    fx, fy, fw, fh = panel.VP_FIND
+    big = Image.new("RGBA", ((fw - 44) * SS, fh * SS), (0, 0, 0, 0))
+    PAGE[0] = "pop-over browse"
+    text_at(ImageDraw.Draw(big), 6, fh / 2 - 26 * 0.65, fw - 60, "SEARCH", 26, (0x8a, 0x8a, 0x8a), "left", kind="text")
+    under.append(image_comp(sk.save(down_a(big, fw - 44, fh), "sx_vp_find_empty.png"), fx + 40, fy, fw - 44, fh,
+                            shown("pb_find_state", 1, 3)))
+    # SHIFT as it stands
+    kr = panel.vp_keys()[gen_params.KB_KEYS.index("SHIFT")]
+    for k, img in enumerate(kb_shift_images(kr[2], kr[3]), 1):
+        under.append(image_comp(sk.save(img, "sx_vp_shift_%d.png" % k), kr[0], kr[1], kr[2], kr[3],
+                                shown("kb_shift", k, 4)))
+    # the pads: each row's and each title's
+    push = sk.index["pb_push"]
+    for x in gen_params.PB_LISTS:
+        for r, (bx, by, bw, bh) in enumerate(panel.vp_rows(x) + [panel.vp_head(x)]):
+            dk = "sx_vp_pad_%dx%d" % (bw, bh)
+            if dk not in sk.defs:
+                film_def(sk, dk, [Image.new("RGBA", (bw, bh), (0, 0, 0, 1))] * 2, bw, bh,
+                         [act("Mouse Down", "Toggle Switch", "Tap"), act("Enter Pressed", "Toggle Switch", "Push")],
+                         focus=True)
+            tap = "pb%s_tap_%d" % (x, r + 1) if r < rows else "pb%s_head" % x
+            c = placed_comp(dk, "Browser pad %s" % tap, bx, by, bw, bh, data=sk.index["pb_nav"], handles=[browse_h])
+            c["handle remapping"]["map"] += [{"key": "Tap", "value": "Parameter %d" % sk.index[tap]},
+                                            {"key": "Push", "value": "Parameter %d" % push}]
+            over.append(c)
+        # the scroll bar: the thumb's top (dragged), its end over it (display only: a touch goes through)
+        bx, by, bw, bh = panel.vp_bar(x)
+        dk = "sx_vp_bar_%dx%d" % (bw, bh)
+        if dk not in sk.defs:
+            top, end = bar_frames(bw, bh)
+            film_def(sk, dk, top, bw, bh, [], focus=False)
+            film_def(sk, dk + "_end", end, bw, bh, [], focus=False)["value"]["ignoreMousePresses"] = True
+        over.append(placed_comp(dk, "Browser scroll bar %s" % x, bx, by, bw, bh, data=sk.index["pb%s_bar" % x],
+                                handles=[browse_h]))
+        over.append(placed_comp(dk + "_end", "Browser scroll bar end %s" % x, bx, by, bw, bh,
+                                data=sk.index["pb%s_bar_end" % x], handles=[browse_h]))
+    # OPTIONS
+    ox, oy, ow, oh = panel.VP_OPTS
+    picture_def(sk, "sx_vp_opts", sk.save(opts_image(ow, oh), "sx_vp_opts.png"), ow, oh, touch=True)
+    opts = [placed_comp("sx_vp_opts", "Browser options", ox, oy, ow, oh, handles=shown("pb_opts", 1, 2))]
+    sk.vp_parts = (under, over, opts)
+    return sk.vp_parts
 
 
 def build_page(sk, t):
@@ -1167,7 +1363,8 @@ def build_page(sk, t):
         key = "%s_%s" % (pfx(c), c["key"])
         sk.add_def(key, comps, tmpl)
         put(c, (key, (ox0, oy0, ox1 - ox0, oy1 - oy0)))
-        wheel.add(key)
+        if not c.get("nofocus"):
+            wheel.add(key)
 
     def place_buttons(c, rects, images):
         """an option list as image buttons, one per option (a radio group on the parameter)"""
@@ -1237,10 +1434,12 @@ def build_page(sk, t):
             place_buttons(c, c["rects"], [select_images(r[2], r[3]) for r in c["rects"]])
         elif k == "seg":
             imgs = []
-            for r, s in zip(c["rects"], c["texts"]):
-                log_text("option button", s, c["fs"], "center", r[0] + r[2] / 2, r[1] + r[3] / 2, list(r))
-                imgs.append((button_image(r[2], r[3], s, c["fs"], SEG_OFF, INK_DIM),
-                             button_image(r[2], r[3], s, c["fs"], ORANGE, (17, 17, 17))))
+            for r, s, fs in zip(c["rects"], c["texts"], c.get("fss") or [c["fs"]] * len(c["texts"])):
+                log_text("option button", s, fs, "center", r[0] + r[2] / 2, r[1] + r[3] / 2, list(r))
+                off = button_image(r[2], r[3], s, fs, SEG_OFF, INK_DIM)
+                if c["key"] == "kb_key" and s == "SHIFT":      # (its look by kb_shift: a picture under it, vp_pads)
+                    off = Image.new("RGBA", (r[2], r[3]), (0, 0, 0, 0))
+                imgs.append((off, button_image(r[2], r[3], s, fs, ORANGE, (17, 17, 17))))
             place_buttons(c, c["rects"], imgs)
         elif k == "button" and c["style"] == "clear":   # a tap zone over something else: nothing of its own to show
             off = on = Image.new("RGBA", (c["w"], c["h"]), (0, 0, 0, 0))
@@ -1340,14 +1539,16 @@ def build_page(sk, t):
     ml_hnds = tuple("Parameter %d" % sk.index[k] for k in
                     ["ml_row_%d" % (r + 1) for r in range(gen_params.ML_ROWS)] + ["ml_ask"])
     ask_hnd = "Parameter %d" % sk.index["mod_ask"]
-    vp_hnds = tuple("Parameter %d" % sk.index[k] for k in ("vp_view", "vp_shown", "vp_back"))
+    vp_hnds = tuple("Parameter %d" % sk.index[k] for k in ("vp_view", "vp_shown", "vp_back", "pb_find_state"))
+    opts_hnd = "Parameter %d" % sk.index["pb_opts"]
+    vp_under, vp_over, vp_opts = vp_pads(sk)
     lrects = mod_list_rects() if grids else None
     # the pop-over's pictures, over the page and pick mode's bar, under its controls; they take every other touch
     nviews = len(gen_params.VP_VIEWS)
     vp_comps = [placed_comp("sx_vp_%s" % v, "Pop-over %s" % v, 0, 0, panel.W, panel.H,
                             handles=["IndexedEnabling/%d/%d/Parameter %d" % (gen_params.VP_VIEWS.index(v.title()), nviews,
                                                                              sk.index["vp_view"])])
-                for v in ("browse", "voice")]
+                for v in ("browse", "voice", "keys")]
 
     def placement(key, child, occ):
         """the placement of key this child of the framework's is: a key on the page and in the pop-over has a child (a
@@ -1376,7 +1577,7 @@ def build_page(sk, t):
                     any(h.endswith(bar_hnds + ml_hnds) for h in child["bounds"]["additionalInvalidatingHandles"]):
                 continue                 # the framework's art for the bar's controls: the bar image has its own
             if cd["type"] == "Image" and cd["name"] == "Mode" and \
-                    any(h.endswith(vp_hnds) for h in child["bounds"]["additionalInvalidatingHandles"]):
+                    any(h.endswith(vp_hnds + (opts_hnd,)) for h in child["bounds"]["additionalInvalidatingHandles"]):
                 continue                 # ... and for the pop-over's: its pictures have their own
             text_of = next((m["value"] for m in child["handle remapping"]["map"] if m["key"] == "Text"), None)
             row_field = next((k for k in gen_params.ML_SRC_KEYS if k in grids and
@@ -1508,6 +1709,8 @@ def build_page(sk, t):
             if ct.startswith(("shPopPanel_", "shPopOpt_")):
                 return 3
             hs = c["bounds"].get("additionalInvalidatingHandles", [])
+            if any(h.endswith(opts_hnd) for h in hs):
+                return 6                 # the OPTIONS panel's switches: over its picture
             if any(h.endswith(vp_hnds) for h in hs):
                 return 4
             if any(h.endswith(ask_hnd) for h in hs):
@@ -1518,7 +1721,9 @@ def build_page(sk, t):
                                               copy.deepcopy(marks + plates + veils + on_top + bar) +
                                               [c for c in rest if tier(c) == 1] + copy.deepcopy(ask) +
                                               [c for c in rest if tier(c) == 2] + copy.deepcopy(vp_comps) +
-                                              [c for c in rest if tier(c) == 4] + [c for c in rest if tier(c) == 3] +
+                                              copy.deepcopy(vp_under) + [c for c in rest if tier(c) == 4] +
+                                              copy.deepcopy(vp_over + vp_opts) + [c for c in rest if tier(c) == 6] +
+                                              [c for c in rest if tier(c) == 3] +
                                               copy.deepcopy(src_cells) + [c for c in rest if tier(c) == 5])
         for c in tab_def["value"]["componentsData"]:
             ct = c["componentData"]["type"]

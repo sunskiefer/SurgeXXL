@@ -390,31 +390,82 @@ ML_SRC_KEYS = ["ml_src_%d" % r for r in range(1, ML_ROWS + 1)]
 GRID_LIST_KEYS = MOD_LIST_KEYS + ML_SRC_KEYS
 # The VOICE / PATCH pop-over (src/engine.cpp, The pop-over), over every page from the triangle in its top left corner
 # (vp_open, a tap opens or closes it; CLOSE: vp_close). Its sub-pages (vp_page, the tabs in its header): BROWSE, the
-# patch browser, and VOICE, the scenes and play mode. vp_view (Closed or the sub-page shown), vp_shown (open at all) and
-# vp_back (REVERT can take the sound back) the engine sets and reports; the skin shows the pop-over's parts by them.
+# patch browser, and VOICE, the scenes and play mode. vp_view (Closed, the sub-page shown, or Keys: the on-screen
+# keyboard over BROWSE), vp_shown (open at all) and vp_back (REVERT can take the sound back) the engine sets and
+# reports; the skin shows the pop-over's parts by them.
 # The browser: three lists side by side, PB_ROWS rows each: SOURCE (All, Factory, User, the third-party authors), TYPE
-# (All and the types the source has: the patch folders' names) and the patches of that source and type. Per list x in
-# s, t, p: pb<x>_<r> the row's text, pb<x>_sel the selected row (a radio group over the rows; option 0 "Up" and the last
-# "Down" have no button: they are the data wheel stepping past the first or last row shown, so the wheel walks the whole
-# list), pb<x>_up / pb<x>_dn a page of rows up / down. A patch tapped (or reached with the wheel) loads once the
-# selection has rested kAuditionFrames; REVERT (vp_revert) puts back the sound from before the first one since the
-# pop-over opened. pb_pos: the patch rows shown ("8-14 / 131").
+# (All and the types the source has: the patch folders' names) and the patches of that source and type (and of the
+# search text). Per list x in s, t, p: pb<x>_<r> the row's text, pb<x>_sel the row lit as selected (None: none shown;
+# the engine's to report), pb<x>_up / pb<x>_dn a page of rows up / down. pb_pos: how many patches the list has.
 PB_ROWS = 7
 PB_LISTS = ("s", "t", "p")
-VP_VIEWS = ["Closed", "Browse", "Voice"]
+VP_VIEWS = ["Closed", "Browse", "Voice", "Keys"]
 P += [trigger("vp_open", "Voice Patch Pop-over"), trigger("vp_close", "Voice Patch Close"),
-      eng_opts("vp_page", "Voice Patch Sub-page", VP_VIEWS[1:]),
+      eng_opts("vp_page", "Voice Patch Sub-page", VP_VIEWS[1:3]),
       eng_opts("vp_view", "Voice Patch View", VP_VIEWS),
       eng_opts("vp_shown", "Voice Patch Shown", ["Off", "On"]),
       eng_opts("vp_back", "Voice Patch Can Revert", ["Off", "On"]),
       trigger("vp_revert", "Patch Revert")]
 for x, name in zip(PB_LISTS, ("Source", "Type", "Patch")):
     P += [readout("pb%s_%d" % (x, r), "Browser %s %d" % (name, r)) for r in range(1, PB_ROWS + 1)]
-    P += [eng_opts("pb%s_sel" % x, "Browser %s Row" % name, ["Up"] + [str(r) for r in range(1, PB_ROWS + 1)] + ["Down"],
-                   1, reset=False),
+    P += [eng_opts("pb%s_sel" % x, "Browser %s Row" % name, ["None"] + [str(r) for r in range(1, PB_ROWS + 1)]),
           trigger("pb%s_up" % x, "Browser %s Up" % name), trigger("pb%s_dn" % x, "Browser %s Down" % name)]
 P += [readout("pb_pos", "Browser Position")]
-PB_SEL_KEYS = ["pb%s_sel" % x for x in PB_LISTS]
+# The rows and the columns' titles are touch pads (panel_art: a film knob with nothing to see, over the row's text):
+# a pad's touch (Mouse Down) sets its trigger, pb<x>_tap_<r> (a row: it selects that row) or pb<x>_head (a title: the
+# column takes the data wheel, nothing changes), and gives MPC's focus to the pad, whose value is pb_nav, the same for
+# every pad. pb_nav's moves are the data wheel (one selection step a click, in the column that has it, pb_focus, framed)
+# or, close after a touch, the finger dragging (the rows scroll with it, and the touch's selection is taken back).
+# A push of the wheel on a pad (pb_push): SOURCE and TYPE hand the wheel to the next column, PATCHES loads the selected
+# patch at once. pb<x>_bar: each column's scroll bar (a slider: its thumb where the rows shown are, the arrows at its
+# ends when there are more rows above or below; dragged, it scrolls).
+PB_FOCUS = ["None", "Source", "Type", "Patches"]
+PB_BAR_FRAMES = 32         # a scroll bar's filmstrips: frame 0 nothing (the rows fit), then 31 edge positions
+P += [eng_num("pb_nav", "Browser Wheel", 0.0, 1.0, 0.5, reset=False), trigger("pb_push", "Browser Push"),
+      eng_opts("pb_focus", "Browser Focus", PB_FOCUS)]
+for x, name in zip(PB_LISTS, ("Source", "Type", "Patch")):
+    P += [trigger("pb%s_tap_%d" % (x, r), "Browser %s Tap %d" % (name, r)) for r in range(1, PB_ROWS + 1)]
+    P += [trigger("pb%s_head" % x, "Browser %s Title" % name),
+          eng_num("pb%s_bar" % x, "Browser %s Scroll" % name, 0.0, 1.0, 0.0, reset=False)]
+# The patch list grouped by source (OPTIONS: pb_group; with SOURCE All and a TYPE or a search): each source's patches
+# under a title row, in a box. pbp_kind_<r>: what row r is (Plain: no box; Title: a source's, pbp_head_<r> its text;
+# Member: a patch in a box; Last: the box's last). pbp_info_<r>: the row's source and type, where the lists don't say
+# them (OPTIONS: pb_info), right of the name: four factory and third-party patches are all called "Clarinet".
+PB_KINDS = ["Plain", "Title", "Member", "Last"]
+for r in range(1, PB_ROWS + 1):
+    P += [eng_opts("pbp_kind_%d" % r, "Browser Row %d Kind" % r, PB_KINDS),
+          readout("pbp_head_%d" % r, "Browser Group %d" % r), readout("pbp_info_%d" % r, "Browser Patch Info %d" % r)]
+# The search: the field over the patch list (pb_find_open: a tap opens the keyboard), its text (pb_find), what it shows
+# (pb_find_state: Hidden while BROWSE isn't shown, Empty: the "SEARCH" placeholder, Text: the text and the X,
+# pb_find_clear). OPTIONS (pb_opts_tap) shows the options panel (pb_opts) with pb_group and pb_info, kept in the user
+# folder's browser.conf.
+P += [readout("pb_find", "Browser Search"), eng_opts("pb_find_state", "Browser Search Shown", ["Hidden", "Empty", "Text"]),
+      trigger("pb_find_open", "Browser Search Edit"), trigger("pb_find_clear", "Browser Search Clear"),
+      trigger("pb_opts_tap", "Browser Options"), eng_opts("pb_opts", "Browser Options Shown", ["Off", "On"]),
+      eng_opts("pb_group", "Browser Group by Source", ["Off", "On"], 1),
+      eng_opts("pb_info", "Browser Source and Type", ["Off", "On"], 1)]
+# The on-screen keyboard (vp_view Keys, for the search now; SAVE AS and the patch's name and notes later): its keys a
+# radio group (kb_key, option 0 none: the engine reports it back there after each key), the text (kb_text, with the
+# cursor at its end), a line about it (kb_info: the patches it finds), SHIFT's state (kb_shift: Hidden while no keyboard
+# is shown, Off, Shift: the next letter a capital, Caps: every letter). KB_ROWS: the keys, row by row, with their
+# widths in key units (11 a row).
+KB_ROWS = [[("1", 1), ("2", 1), ("3", 1), ("4", 1), ("5", 1), ("6", 1), ("7", 1), ("8", 1), ("9", 1), ("0", 1),
+            ("DEL", 1)],
+           [("Q", 1), ("W", 1), ("E", 1), ("R", 1), ("T", 1), ("Y", 1), ("U", 1), ("I", 1), ("O", 1), ("P", 1),
+            ("-", 1)],
+           [("A", 1), ("S", 1), ("D", 1), ("F", 1), ("G", 1), ("H", 1), ("J", 1), ("K", 1), ("L", 1), ("'", 1),
+            ("&", 1)],
+           [("SHIFT", 1), ("Z", 1), ("X", 1), ("C", 1), ("V", 1), ("B", 1), ("N", 1), ("M", 1), (",", 1), (".", 1),
+            ("_", 1)],
+           [("CLEAR", 2), ("SPACE", 7), ("DONE", 2)]]
+KB_KEYS = [k for row in KB_ROWS for k, _ in row]
+assert len(KB_KEYS) == len(set(KB_KEYS)) and all(sum(w for _, w in row) == 11 for row in KB_ROWS)
+P += [eng_opts("kb_key", "Keyboard Key", ["None"] + KB_KEYS), readout("kb_text", "Keyboard Text"),
+      readout("kb_info", "Keyboard Info"), eng_opts("kb_shift", "Keyboard Shift", ["Hidden", "Off", "Shift", "Caps"])]
+# The scroll bars' thumbs are as long as the share of the list shown: pb<x>_bar's filmstrip draws the thumb from its top
+# down to the bar's end, pb<x>_bar_end's (over it, display only) the track again from the thumb's bottom down
+P += [eng_num("pb%s_bar_end" % x, "Browser %s Scroll End" % name, 0.0, 1.0, 0.0, reset=False)
+      for x, name in zip(PB_LISTS, ("Source", "Type", "Patch"))]
 
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]
@@ -462,6 +513,10 @@ def main():
         f.write("// pick mode's second rest (UNDO_REST): a trigger's; a list's and mod_pick's is their last option, \"Rest\"\n")
         f.write("#define UNDO_REST %gf\n" % UNDO_REST)
         f.write("// the pop-over's browser: rows per list\n#define PB_ROWS %d\n" % PB_ROWS)
+        f.write("// the browser's scroll bars: frames (0: none; then the thumb's top from the bottom up, its end from the top down)\n"
+                "#define PB_BAR_FRAMES %d\n" % PB_BAR_FRAMES)
+        f.write("// the on-screen keyboard's keys (kb_key's options 1..)\n#define KB_KEYS {%s}\n#define KB_KEY_COUNT %d\n" %
+                (", ".join('"%s"' % k.replace("\\", "\\\\").replace('"', '\\"') for k in KB_KEYS), len(KB_KEYS)))
         f.write("// the sources' short names (the list's), for the bar's prompt\n#define MOD_SOURCE_NAMES {%s}\n" %
                 ", ".join('"%s"' % n for n in MOD_PICK_NAMES))
         f.write("// per page (panel.py TABS): its source list parameter (-1: none; MOD's is NEW) and its name\n")

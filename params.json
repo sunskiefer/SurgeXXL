@@ -7095,7 +7095,8 @@
    "options": [
     "Closed",
     "Browse",
-    "Voice"
+    "Voice",
+    "Keys"
    ],
    "default": 0
   },
@@ -7193,18 +7194,16 @@
    "key": "pbs_sel",
    "name": "Browser Source Row",
    "options": [
-    "Up",
+    "None",
     "1",
     "2",
     "3",
     "4",
     "5",
     "6",
-    "7",
-    "Down"
+    "7"
    ],
-   "default": 1,
-   "reset": false
+   "default": 0
   },
   {
    "key": "pbs_up",
@@ -7291,18 +7290,16 @@
    "key": "pbt_sel",
    "name": "Browser Type Row",
    "options": [
-    "Up",
+    "None",
     "1",
     "2",
     "3",
     "4",
     "5",
     "6",
-    "7",
-    "Down"
+    "7"
    ],
-   "default": 1,
-   "reset": false
+   "default": 0
   },
   {
    "key": "pbt_up",
@@ -7389,18 +7386,16 @@
    "key": "pbp_sel",
    "name": "Browser Patch Row",
    "options": [
-    "Up",
+    "None",
     "1",
     "2",
     "3",
     "4",
     "5",
     "6",
-    "7",
-    "Down"
+    "7"
    ],
-   "default": 1,
-   "reset": false
+   "default": 0
   },
   {
    "key": "pbp_up",
@@ -7428,6 +7423,665 @@
    "default": 0.0,
    "display": "string",
    "type": "readout"
+  },
+  {
+   "key": "pb_nav",
+   "name": "Browser Wheel",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "reset": false
+  },
+  {
+   "key": "pb_push",
+   "name": "Browser Push",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_focus",
+   "name": "Browser Focus",
+   "options": [
+    "None",
+    "Source",
+    "Type",
+    "Patches"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbs_tap_1",
+   "name": "Browser Source Tap 1",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_tap_2",
+   "name": "Browser Source Tap 2",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_tap_3",
+   "name": "Browser Source Tap 3",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_tap_4",
+   "name": "Browser Source Tap 4",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_tap_5",
+   "name": "Browser Source Tap 5",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_tap_6",
+   "name": "Browser Source Tap 6",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_tap_7",
+   "name": "Browser Source Tap 7",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_head",
+   "name": "Browser Source Title",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_bar",
+   "name": "Browser Source Scroll",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true,
+   "reset": false
+  },
+  {
+   "key": "pbt_tap_1",
+   "name": "Browser Type Tap 1",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_tap_2",
+   "name": "Browser Type Tap 2",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_tap_3",
+   "name": "Browser Type Tap 3",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_tap_4",
+   "name": "Browser Type Tap 4",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_tap_5",
+   "name": "Browser Type Tap 5",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_tap_6",
+   "name": "Browser Type Tap 6",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_tap_7",
+   "name": "Browser Type Tap 7",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_head",
+   "name": "Browser Type Title",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_bar",
+   "name": "Browser Type Scroll",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true,
+   "reset": false
+  },
+  {
+   "key": "pbp_tap_1",
+   "name": "Browser Patch Tap 1",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_tap_2",
+   "name": "Browser Patch Tap 2",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_tap_3",
+   "name": "Browser Patch Tap 3",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_tap_4",
+   "name": "Browser Patch Tap 4",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_tap_5",
+   "name": "Browser Patch Tap 5",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_tap_6",
+   "name": "Browser Patch Tap 6",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_tap_7",
+   "name": "Browser Patch Tap 7",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_head",
+   "name": "Browser Patch Title",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_bar",
+   "name": "Browser Patch Scroll",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true,
+   "reset": false
+  },
+  {
+   "key": "pbp_kind_1",
+   "name": "Browser Row 1 Kind",
+   "options": [
+    "Plain",
+    "Title",
+    "Member",
+    "Last"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbp_head_1",
+   "name": "Browser Group 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_info_1",
+   "name": "Browser Patch Info 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_kind_2",
+   "name": "Browser Row 2 Kind",
+   "options": [
+    "Plain",
+    "Title",
+    "Member",
+    "Last"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbp_head_2",
+   "name": "Browser Group 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_info_2",
+   "name": "Browser Patch Info 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_kind_3",
+   "name": "Browser Row 3 Kind",
+   "options": [
+    "Plain",
+    "Title",
+    "Member",
+    "Last"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbp_head_3",
+   "name": "Browser Group 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_info_3",
+   "name": "Browser Patch Info 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_kind_4",
+   "name": "Browser Row 4 Kind",
+   "options": [
+    "Plain",
+    "Title",
+    "Member",
+    "Last"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbp_head_4",
+   "name": "Browser Group 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_info_4",
+   "name": "Browser Patch Info 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_kind_5",
+   "name": "Browser Row 5 Kind",
+   "options": [
+    "Plain",
+    "Title",
+    "Member",
+    "Last"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbp_head_5",
+   "name": "Browser Group 5",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_info_5",
+   "name": "Browser Patch Info 5",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_kind_6",
+   "name": "Browser Row 6 Kind",
+   "options": [
+    "Plain",
+    "Title",
+    "Member",
+    "Last"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbp_head_6",
+   "name": "Browser Group 6",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_info_6",
+   "name": "Browser Patch Info 6",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_kind_7",
+   "name": "Browser Row 7 Kind",
+   "options": [
+    "Plain",
+    "Title",
+    "Member",
+    "Last"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbp_head_7",
+   "name": "Browser Group 7",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_info_7",
+   "name": "Browser Patch Info 7",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pb_find",
+   "name": "Browser Search",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pb_find_state",
+   "name": "Browser Search Shown",
+   "options": [
+    "Hidden",
+    "Empty",
+    "Text"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pb_find_open",
+   "name": "Browser Search Edit",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_find_clear",
+   "name": "Browser Search Clear",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_opts_tap",
+   "name": "Browser Options",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_opts",
+   "name": "Browser Options Shown",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pb_group",
+   "name": "Browser Group by Source",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 1
+  },
+  {
+   "key": "pb_info",
+   "name": "Browser Source and Type",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 1
+  },
+  {
+   "key": "kb_key",
+   "name": "Keyboard Key",
+   "options": [
+    "None",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "0",
+    "DEL",
+    "Q",
+    "W",
+    "E",
+    "R",
+    "T",
+    "Y",
+    "U",
+    "I",
+    "O",
+    "P",
+    "-",
+    "A",
+    "S",
+    "D",
+    "F",
+    "G",
+    "H",
+    "J",
+    "K",
+    "L",
+    "'",
+    "&",
+    "SHIFT",
+    "Z",
+    "X",
+    "C",
+    "V",
+    "B",
+    "N",
+    "M",
+    ",",
+    ".",
+    "_",
+    "CLEAR",
+    "SPACE",
+    "DONE"
+   ],
+   "default": 0
+  },
+  {
+   "key": "kb_text",
+   "name": "Keyboard Text",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "kb_info",
+   "name": "Keyboard Info",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "kb_shift",
+   "name": "Keyboard Shift",
+   "options": [
+    "Hidden",
+    "Off",
+    "Shift",
+    "Caps"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pbs_bar_end",
+   "name": "Browser Source Scroll End",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true,
+   "reset": false
+  },
+  {
+   "key": "pbt_bar_end",
+   "name": "Browser Type Scroll End",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true,
+   "reset": false
+  },
+  {
+   "key": "pbp_bar_end",
+   "name": "Browser Patch Scroll End",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true,
+   "reset": false
   }
  ]
 }

@@ -322,18 +322,46 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   std::string mlMsg;
   bool restB[P_COUNT];                  // an undoable parameter rests at its second rest (restValue), else at 0
   bool restDue[P_COUNT];                // ... and is to be reported there (changed())
-  // The pop-over (see "The pop-over" below): the sub-page shown (0: closed, 1 BROWSE, 2 VOICE), the one its tabs chose
+  // The pop-over (see "The pop-over" below): the sub-page shown (0: closed, 1 BROWSE, 2 VOICE, 3 the keyboard over
+  // BROWSE), the one its tabs chose
   static constexpr int kPbRows = PB_ROWS;
   static constexpr uint64_t kAuditionFrames = 44100 * 3 / 10;
+  static constexpr uint64_t kTouchFrames = 44100 / 2;   // pb_nav moving this soon after a pad's touch: the finger drags
+  static constexpr float kWheelStep = 0.01f;            // a data wheel click (1.28 / 128, docs/NOTES.md "Input probe")
+  static constexpr float kDragRows = 4.5f;              // rows scrolled per unit of pb_nav dragged (~250 px: 1:1)
+  static constexpr size_t kKbMax = 40;                  // the keyboard's text, at most
   int vpView = 0, vpPage = 1;
   // the browser: every patch's source and type (per patchOrder position), the lists, what is selected and shown
   std::vector<std::string> pbSources, pbTypeNames;
   std::vector<int> posSource, posType;
+  std::vector<std::string> nameLower;   // every patch's name in lower case (the search)
   std::vector<int> pbTypes;             // the selected source's types: -1 (All), then indices into pbTypeNames
-  std::vector<int> pbList;              // the patches of the selected source and type (patchOrder positions)
+  std::vector<int> pbList;              // the patch list's rows: patchOrder positions, or a source's title (-1 - source)
+  std::vector<int> pbInGroup;           // per source: its patches in the list (a title's count)
+  int pbPatches = 0;                    // patches in the list (its titles not counted)
   int pbSrc = 0, pbType = 0;            // the selected rows of SOURCE (pbSources) and TYPE (pbTypes)
+  std::string pbWantType = "All";       // the type last chosen: selected again in every source that has it
   int pbTop[3] = {0, 0, 0};             // each list's first row shown
+  float pbBarV[3] = {0, 0, 0};          // each scroll bar's thumb top, as reported (pbBarSync) or as MPC set it (a drag)
+  float pbBarEnd[3] = {0, 0, 0};        // ... and its end (the thumb as long as the share of the list shown)
   bool pbFresh = true;                  // no source or type chosen yet: the browsed patch's, when the pop-over opens
+  int pbFocus = 0, pbLastFocus = 3;     // the column the data wheel steps (PB_FOCUS: 0 none shown yet), the last one
+  float navHost = 0.5f;                 // pb_nav as MPC has it (its next move is from there)
+  struct Touch {                        // a pad's touch: a tap, or the start of a drag
+    int col = -1;                       // its column (-1: none)
+    uint64_t at = 0;                    // its time, then its last drag move's
+    float acc = 0, moved = 0;           // rows dragged not yet scrolled; all rows dragged
+    bool undo = false;                  // the tap selected a row, which a drag takes back:
+    int prevSel = -1, prevBrowse = 0;   // ... the column's selection before it
+    std::string prevType;               // ... (SOURCE: the type selected before)
+    bool prevDue = false;               // ... (PATCHES: the audition pending before)
+    uint64_t prevAt = 0;
+  } touch;
+  bool pbGroup = true, pbInfo = true, pbOpts = false;   // browser.conf: group by source, source / type on the rows
+  std::string pbFind;                   // the search text
+  std::vector<std::string> pbWords;     // ... lower case, its words
+  std::string kbText;                   // the keyboard's text
+  int kbShift = 0;                      // 0 off, 1 the next letter a capital, 2 every letter
   bool auditionDue = false;             // a patch was selected: load it at auditionAt (once the selection rests)
   uint64_t auditionAt = 0;
   std::string revertState;              // the sound before the first patch the browser loaded (REVERT)
@@ -473,6 +501,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     synth->time_data.ppqPos = 0;
     for (auto *p : patch().param_ptr) byName[p->get_storage_name()] = p;
     mapPictures();
+    pbLoadConf();
     makeOrders();
     lim.Init();
     for (int i = 0; i < P_COUNT; ++i) trigLast[i] = 0, trigAt[i] = 0, restB[i] = restDue[i] = false;
@@ -974,19 +1003,30 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   // ---- The pop-over ----
   // The VOICE / PATCH pop-over covers any page from the triangle in its top left corner (vp_open; CLOSE). Its tabs
   // (vp_page) show BROWSE, the patch browser, or VOICE (the scenes, play mode; both have the macros). The engine reports
-  // vp_view (Closed, Browse, Voice), vp_shown and vp_back, which the skin's parts are shown by; MPC can't tell the plugin
-  // a page change, so the pop-over stays open over the next page as pick mode's bar does.
+  // vp_view (Closed, Browse, Voice, Keys: the keyboard over BROWSE), vp_shown and vp_back, which the skin's parts are
+  // shown by; MPC can't tell the plugin a page change, so the pop-over stays open over the next page as pick mode's bar
+  // does.
   // The browser: SOURCE (All, Factory, User, each third-party author), TYPE (All, then the patch folders' names the
-  // source has: Basses, Leads...) and the patches of both, in Surge's order, each list kPbRows rows at a time. A list's
-  // selected row is pb<x>_sel, 1..kPbRows; its options 0 (Up) and kPbRows + 1 (Down) have no button: the data wheel on a
-  // focused row sends the row above the first or below the last, and the engine takes that as one step past the edge, so
-  // the wheel walks the whole list. After every set the engine reports the row back (restDue), so MPC's next step starts
-  // from the row the selection is on. The PATCH list's selection is the browse position (the PATCH page's too): a patch
-  // selected loads once the selection has rested kAuditionFrames (the wheel can run through a list loading only where it
-  // stops). The first load since the pop-over opened keeps the sound before it (revertState), which REVERT puts back.
+  // source has: Basses, Leads...) and the patches of both (and of the search's words), in Surge's order, each list
+  // kPbRows rows at a time from pbTop. The patch list's selection is the browse position (the PATCH page's too): a patch
+  // selected loads once the selection has rested kAuditionFrames (the wheel can run through a list loading only where
+  // it stops). The first load since the pop-over opened keeps the sound before it (revertState), which REVERT puts back.
+  // Touch: every row and column title is a pad (gen_params: pb<x>_tap_<r>, pb<x>_head), whose touch gives it MPC's
+  // focus, and the data wheel then moves pb_nav, the pads' shared value. The engine tells a wheel click from a drag by
+  // time: pb_nav moving within kTouchFrames of a pad's touch (or of the drag's last move) is that finger dragging, which
+  // scrolls the touched column (and takes back the row the touch selected); later, it is the wheel, which steps the
+  // selection of the column with the focus (pb_focus, framed: the last one touched). A title's touch only gives its
+  // column the wheel. MPC's next move starts from the pb_nav it read, so the engine keeps it (navHost) and puts it back
+  // to the middle near the ends.
+  // Grouped (pbGrouped: OPTIONS' group by source, SOURCE All, and a TYPE or a search), the patch list has a title row
+  // before each source's patches; the wheel steps over the titles.
   static bool lessNoCase(const std::string &a, const std::string &b) {
     return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
                                         [](char x, char y) { return tolower((unsigned char)x) < tolower((unsigned char)y); });
+  }
+  static std::string lower(std::string s) {
+    for (auto &c : s) c = (char)tolower((unsigned char)c);
+    return s;
   }
   // a patch category's source and type: a factory category is its type ("Basses"; "Tutorials/Formula Modulator":
   // Tutorials), a third-party one "<author>/<type>", a user one the folder under the user's Patches
@@ -1008,8 +1048,10 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     std::vector<std::string> authors, types;
     bool user = false;
     std::vector<std::string> ps(numPatches()), pt(numPatches());
+    nameLower.assign(numPatches(), "");
     for (int pos = 0; pos < numPatches(); ++pos) {
       sourceAndType(pl[patchAt(pos)].category, ps[pos], pt[pos]);
+      nameLower[pos] = lower(pl[patchAt(pos)].name);
       if (ps[pos] == "User") user = true;
       else if (ps[pos] != "Factory" && std::find(authors.begin(), authors.end(), ps[pos]) == authors.end()) authors.push_back(ps[pos]);
       if (std::find(types.begin(), types.end(), pt[pos]) == types.end()) types.push_back(pt[pos]);
@@ -1033,7 +1075,16 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (t < 0 || t >= (int)pbTypes.size()) return "";
     return pbTypes[t] < 0 ? "All" : pbTypeNames[pbTypes[t]];
   }
-  // the selected source's types and the patches of its selected type (keepType still selected if the source has it)
+  bool pbGrouped() {
+    return pbGroup && pbSrc == 0 && pbType < (int)pbTypes.size() && (pbTypes[pbType] >= 0 || !pbWords.empty());
+  }
+  bool pbMatch(int pos) {                      // every word of the search in the patch's name
+    for (auto &w : pbWords)
+      if (nameLower[pos].find(w) == std::string::npos) return false;
+    return true;
+  }
+  // the selected source's types and the patches of its selected type and the search (keepType still selected if the
+  // source has it), grouped by source if pbGrouped()
   void pbFilter(const std::string &keepType) {
     std::vector<int> ts;
     for (int pos = 0; pos < numPatches(); ++pos)
@@ -1045,41 +1096,97 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     pbType = 0;
     for (int t = 0; t < (int)pbTypes.size(); ++t)
       if (pbTypeName(t) == keepType) pbType = t;
-    pbList.clear();
+    std::vector<int> hits;
     for (int pos = 0; pos < numPatches(); ++pos)
-      if ((pbSrc == 0 || posSource[pos] == pbSrc) && (pbTypes[pbType] < 0 || posType[pos] == pbTypes[pbType]))
-        pbList.push_back(pos);
-    for (int l = 0; l < 3; ++l) pbTop[l] = clampi(pbTop[l], 0, std::max(0, pbCount(l) - kPbRows));
+      if ((pbSrc == 0 || posSource[pos] == pbSrc) && (pbTypes[pbType] < 0 || posType[pos] == pbTypes[pbType]) &&
+          pbMatch(pos))
+        hits.push_back(pos);
+    pbPatches = (int)hits.size();
+    pbInGroup.assign(pbSources.size(), 0);
+    pbList.clear();
+    if (pbGrouped()) {
+      std::vector<std::vector<int>> by(pbSources.size());
+      for (int pos : hits) by[posSource[pos]].push_back(pos);
+      for (int s = 1; s < (int)by.size(); ++s)
+        if (!by[s].empty()) {
+          pbList.push_back(-1 - s);
+          pbList.insert(pbList.end(), by[s].begin(), by[s].end());
+          pbInGroup[s] = (int)by[s].size();
+        }
+    } else {
+      pbList = hits;
+    }
+    for (int l = 0; l < 3; ++l) pbTop[l] = clampi(pbTop[l], 0, pbMaxTop(l));
     int sel = pbSel(2);                        // the patch list from the browsed patch, else from its start
-    pbTop[2] = sel >= 0 ? clampi(sel - 1, 0, std::max(0, pbCount(2) - kPbRows)) : 0;
-    pbShow(0), pbShow(1);
+    pbTop[2] = sel >= 0 ? clampi(sel - 1, 0, pbMaxTop(2)) : 0;
+    pbShow(0), pbShow(1), pbShow(2);
+    for (int l = 0; l < 3; ++l) pbBarSync(l);
   }
   // the browsed patch's source and type selected (the pop-over opening on a patch the lists don't have)
   void pbFromBrowse() {
     if (browse < 0 || browse >= numPatches()) return;
     pbSrc = posSource[browse];
-    pbFilter(pbTypeNames[posType[browse]]);
+    pbWantType = pbTypeNames[posType[browse]];
+    pbFilter(pbWantType);
     pbFresh = false;
   }
   int pbCount(int l) { return l == 0 ? (int)pbSources.size() : l == 1 ? (int)pbTypes.size() : (int)pbList.size(); }
+  int pbMaxTop(int l) { return std::max(0, pbCount(l) - kPbRows); }
+  bool pbPickable(int l, int idx) { return idx >= 0 && idx < pbCount(l) && (l < 2 || pbList[idx] >= 0); }
   int pbSel(int l) {
     if (l == 0) return pbSrc;
     if (l == 1) return pbType;
     auto it = std::find(pbList.begin(), pbList.end(), browse);
     return it == pbList.end() ? -1 : (int)(it - pbList.begin());
   }
-  // the row reported for list l: the selection's (1..kPbRows), Up (0) if it is above the rows shown (or not in the
-  // list), Down if below
+  bool browsing() const { return vpView == 1; }
+  // the row lit for list l: the selection's (1..kPbRows), none (0) if it is not among the rows shown (or BROWSE isn't)
   int pbRow(int l) {
     int sel = pbSel(l);
-    if (sel < pbTop[l]) return 0;
-    return sel >= pbTop[l] + kPbRows ? kPbRows + 1 : sel - pbTop[l] + 1;
+    if (!browsing() || sel < pbTop[l] || sel >= pbTop[l] + kPbRows) return 0;
+    return sel - pbTop[l] + 1;
   }
-  void pbShow(int l) {                         // the rows shown so that the selection is among them
+  void pbShow(int l) {                         // the rows shown so that the selection is among them (and its title)
     int sel = pbSel(l);
     if (sel < 0) return;
     if (sel < pbTop[l]) pbTop[l] = sel;
     else if (sel >= pbTop[l] + kPbRows) pbTop[l] = sel - kPbRows + 1;
+    if (l == 2 && sel == pbTop[2] && sel > 0 && pbList[sel - 1] < 0) pbTop[2] = sel - 1;
+    pbBarSync(l);
+  }
+  // the scroll bar for the rows shown: its thumb from the first row's place in the list to the last's (at least two of
+  // the Q edge positions long). pb<x>_bar: the top's frame, PB_BAR_FRAMES - 1 at the bar's top .. 1 at its bottom;
+  // pb<x>_bar_end: the end's, 1 at the top .. PB_BAR_FRAMES - 1 at the bottom; both 0 (no bar) if the rows all fit
+  static constexpr int kBarQ = PB_BAR_FRAMES - 2;
+  void pbBarSync(int l) {
+    int cnt = pbCount(l), m = pbMaxTop(l);
+    if (!m) {
+      pbBarV[l] = pbBarEnd[l] = 0;
+      return;
+    }
+    int qb = clampi((int)lroundf((float)(pbTop[l] + kPbRows) / cnt * kBarQ), 2, kBarQ);
+    int qa = std::min((int)lroundf((float)pbTop[l] / cnt * kBarQ), qb - 2);
+    pbBarV[l] = (float)(PB_BAR_FRAMES - 1 - qa) / (PB_BAR_FRAMES - 1);
+    pbBarEnd[l] = (float)(qb + 1) / (PB_BAR_FRAMES - 1);
+  }
+  // a host set of a scroll bar (a drag on its thumb, or MPC's echo of the value reported): the rows shown follow
+  void pbSetBar(int l, float v) {
+    if (fabsf(v - pbBarV[l]) < 1e-5f) return;
+    int m = pbMaxTop(l);
+    float lo = 1.f / (PB_BAR_FRAMES - 1);
+    if (!m || v < lo) restDue[P_PBS_BAR + l * kPadStride] = true;   // (back to no bar, or to the bottom's frame)
+    if (m) {
+      float qa = (PB_BAR_FRAMES - 1) * (1.f - v);                     // the thumb's top, 0 at the bar's top
+      pbTop[l] = clampi((int)lroundf(qa / kBarQ * pbCount(l)), 0, m);
+      pbBarSync(l);
+      pbBarV[l] = std::max(v, lo);
+    }
+    pbOpts = false;
+    bump();
+  }
+  void pbScroll(int l, int rows) {
+    pbTop[l] = clampi(pbTop[l] + rows, 0, pbMaxTop(l));
+    pbBarSync(l);
   }
   static int pbSelParam(int l) { return l == 0 ? P_PBS_SEL : l == 1 ? P_PBT_SEL : P_PBP_SEL; }
   static int pbListOf(int i) {
@@ -1088,25 +1195,17 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (i >= P_PBP_1 && i <= P_PBP_DN) return 2;
     return -1;
   }
-  // a host set of list l's row: a tap on row n, the wheel one row on (past the first or last shown: Up, Down), or MPC's
-  // echo of the row reported (nothing)
-  void pbSetRow(int l, int n) {
-    int sel = pbSel(l), cnt = pbCount(l), idx = -1;
-    if (n != pbRow(l)) {
-      if (n >= 1 && n <= kPbRows) idx = pbTop[l] + n - 1;
-      else if (n <= 0) idx = sel > 0 ? sel - 1 : -1;
-      else idx = sel < 0 ? pbTop[l] : sel + 1;
-      if (idx >= 0 && idx < cnt) pbSelect(l, idx);
-    }
-    restDue[pbSelParam(l)] = true;             // MPC reads the row the selection is on now (its next step starts there)
-  }
+  // the pads' parameters: per column (s, t, p) its rows' taps, its title's, its scroll bar
+  static constexpr int kPadStride = P_PBT_TAP_1 - P_PBS_TAP_1;
+  static constexpr int kRowKindStride = P_PBP_KIND_2 - P_PBP_KIND_1;
   void pbSelect(int l, int idx) {
     if (l == 0) {
       pbSrc = idx;
-      pbFilter(pbTypeName(pbType));
+      pbFilter(pbWantType);
     } else if (l == 1) {
       pbType = idx;
-      pbFilter(pbTypeName(pbType));
+      pbWantType = pbTypeName(pbType);
+      pbFilter(pbWantType);
     } else {
       browse = pbList[idx];
       auditionDue = true, auditionAt = frames + kAuditionFrames;
@@ -1114,29 +1213,213 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     pbShow(l);
     bump();
   }
+  void pbFocusOn(int l) {
+    pbFocus = l + 1, pbLastFocus = pbFocus, pbOpts = false;
+  }
+  // a touch on row r (0-based) of column l: the column takes the wheel; a row with something on it is selected (taken
+  // back if the touch turns out to be a drag)
+  void pbTap(int l, int r) {
+    pbFocusOn(l);
+    touch = Touch();
+    touch.col = l, touch.at = frames;
+    int idx = pbTop[l] + r;
+    if (pbPickable(l, idx) && idx != pbSel(l)) {
+      touch.undo = true;
+      touch.prevSel = pbSel(l), touch.prevBrowse = browse, touch.prevType = pbWantType;
+      touch.prevDue = auditionDue, touch.prevAt = auditionAt;
+      pbSelect(l, idx);
+    }
+    bump();
+  }
+  void pbHead(int l) {                         // a column title's touch: the wheel, nothing else (a drag scrolls)
+    pbFocusOn(l);
+    touch = Touch();
+    touch.col = l, touch.at = frames;
+    bump();
+  }
+  void pbUntap() {                             // a drag: the selection as before its touch, the rows as dragged
+    if (!touch.undo) return;
+    touch.undo = false;
+    int l = touch.col, top = pbTop[l];
+    if (l == 2) {
+      if (!auditionDue) return;                // (loaded already: it stays)
+      browse = touch.prevBrowse, auditionDue = touch.prevDue, auditionAt = touch.prevAt;
+      return;
+    }
+    if (touch.prevSel < 0) return;
+    pbWantType = touch.prevType;
+    if (l == 0) pbSrc = touch.prevSel, pbFilter(pbWantType);
+    else pbType = touch.prevSel, pbFilter(pbTypeName(pbType));
+    pbTop[l] = top;
+    pbBarSync(l);
+  }
+  // the wheel: steps (a click each) of the selection in column l, over the titles; with nothing selected the first
+  // step selects the first row shown
+  void pbStep(int l, int steps) {
+    int cnt = pbCount(l), sel = pbSel(l), dir = steps > 0 ? 1 : -1, idx = sel;
+    if (!cnt || !steps) return;
+    if (sel < 0) {
+      idx = pbTop[l];
+      while (idx < cnt && !pbPickable(l, idx)) ++idx;
+      if (idx >= cnt) return;
+      steps -= dir;
+    }
+    for (int k = 0; k < abs(steps); ++k) {
+      int j = idx + dir;
+      while (j >= 0 && j < cnt && !pbPickable(l, j)) j += dir;
+      if (j < 0 || j >= cnt) break;
+      idx = j;
+    }
+    if (idx != sel) pbSelect(l, idx);
+    else pbShow(l);
+  }
+  // a host set of pb_nav: MPC's read-back plus the wheel's or the drag's move (or its echo of the value reported)
+  void pbNav(float v) {
+    float d = v - navHost;
+    navHost = v;
+    if (v < 0.2f || v > 0.8f) navHost = 0.5f, restDue[P_PB_NAV] = true;   // room both ways for the next moves
+    if (fabsf(d) < 1e-5f || fabsf(d) > 0.3f) return;                       // an echo, or from a value not ours
+    if (touch.col >= 0 && frames - touch.at < kTouchFrames) {               // the finger dragging
+      touch.at = frames;
+      touch.moved += fabsf(d) * kDragRows;
+      if (touch.moved >= 0.5f) pbUntap();
+      touch.acc += d * kDragRows;
+      int rows = (int)(touch.acc + (touch.acc > 0 ? 1e-4f : -1e-4f));   // (toward 0: the rest waits for the next move)
+      if (rows) touch.acc -= rows, pbScroll(touch.col, rows);
+    } else {                                   // the wheel
+      touch.col = -1;
+      int l = (pbFocus ? pbFocus : pbLastFocus) - 1;
+      pbFocusOn(l);
+      int steps = (int)lroundf(d / kWheelStep);
+      pbStep(l, steps ? steps : (d > 0 ? 1 : -1));
+    }
+    bump();
+  }
+  // a push of the wheel: SOURCE and TYPE give it to the next column, PATCHES loads the selected patch now
+  void pbPush() {
+    int l = (pbFocus ? pbFocus : pbLastFocus) - 1;
+    if (l < 2) {
+      pbFocusOn(l + 1);
+    } else {
+      pbFocusOn(2);
+      int id = patchAt(browse);
+      if (pbSel(2) >= 0 && id >= 0 && synth->storage.patch_list[id].path.generic_string() != loadedPath)
+        auditionDue = true, auditionAt = frames;
+    }
+    bump();
+  }
   void pbPage(int l, int dir) {
-    pbTop[l] = clampi(pbTop[l] + dir * kPbRows, 0, std::max(0, pbCount(l) - kPbRows));
-    restDue[pbSelParam(l)] = true;
+    pbFocusOn(l);
+    pbScroll(l, dir * kPbRows);
     bump();
   }
   std::string pbRowText(int l, int r) {
     int idx = pbTop[l] + r;
+    if (l == 2 && !pbCount(2) && r == 0) return pbWords.empty() ? "" : "No patch has \"" + pbFind + "\"";
     if (idx < 0 || idx >= pbCount(l)) return "";
     if (l == 0) return pbSources[idx];
     if (l == 1) return pbTypeName(idx);
+    if (pbList[idx] < 0) return "";
     int id = patchAt(pbList[idx]);
     return id >= 0 ? synth->storage.patch_list[id].name : "";
   }
-  std::string pbPos() {
-    int n = pbCount(2);
-    char t[48];
-    if (!n) return "none";
-    snprintf(t, sizeof t, "%d-%d / %d", pbTop[2] + 1, std::min(n, pbTop[2] + kPbRows), n);
-    return t;
+  // row r of the patch list: what it is (gen_params PB_KINDS: Plain, Title, Member, Last), its title's text, its info
+  int pbKind(int r) {
+    int idx = pbTop[2] + r;
+    if (!browsing() || idx >= pbCount(2)) return 0;
+    if (pbList[idx] < 0) return 1;
+    if (!pbGrouped()) return 0;
+    return idx + 1 >= pbCount(2) || pbList[idx + 1] < 0 ? 3 : 2;
+  }
+  std::string pbHeadText(int r) {
+    int idx = pbTop[2] + r;
+    if (idx < 0 || idx >= pbCount(2) || pbList[idx] >= 0) return "";
+    int s = -1 - pbList[idx];
+    return pbSources[s] + "   " + std::to_string(pbInGroup[s]);
+  }
+  std::string pbInfoText(int r) {             // what the lists don't say: the source (unless grouped), the type
+    int idx = pbTop[2] + r;
+    if (!pbInfo || idx < 0 || idx >= pbCount(2) || pbList[idx] < 0) return "";
+    std::string s;
+    if (pbSrc == 0 && !pbGrouped()) s = pbSources[posSource[pbList[idx]]];
+    if (pbTypes[pbType] < 0) s += (s.empty() ? "" : ", ") + pbTypeNames[posType[pbList[idx]]];
+    return s;
+  }
+  std::string pbPos() { return std::to_string(pbPatches); }
+  // the search: its words, the patch list anew
+  void pbSetFind(const std::string &s) {
+    pbFind = s;
+    pbWords.clear();
+    std::string w, ls = lower(s);
+    for (char c : ls + " ")
+      if (c == ' ') {
+        if (!w.empty()) pbWords.push_back(w), w.clear();
+      } else {
+        w += c;
+      }
+    pbFilter(pbTypeName(pbType));
+  }
+  // browser.conf (the user folder): the options, the same for every instance
+  void pbLoadConf() {
+    if (FILE *f = fopen((userDir + "/browser.conf").c_str(), "r")) {
+      char line[128], v[16];
+      while (fgets(line, sizeof line, f)) {
+        if (sscanf(line, " group_by_source = %15s", v) == 1) pbGroup = !strcmp(v, "on");
+        else if (sscanf(line, " source_and_type = %15s", v) == 1) pbInfo = !strcmp(v, "on");
+      }
+      fclose(f);
+    }
+  }
+  void pbSaveConf() {
+    if (FILE *f = fopen((userDir + "/browser.conf").c_str(), "w")) {
+      fprintf(f, "# SurgeXXL: the patch browser's OPTIONS (the pop-over's BROWSE), the same for every instance.\n"
+                 "# group_by_source: with SOURCE All and a TYPE or a search, each source's patches under its name\n"
+                 "group_by_source = %s\n"
+                 "# source_and_type: on each patch's row, its source and type where the lists don't say them\n"
+                 "source_and_type = %s\n", pbGroup ? "on" : "off", pbInfo ? "on" : "off");
+      fclose(f);
+    }
+  }
+  // ---- the on-screen keyboard (vp_view Keys): for the search now; SAVE AS and the patch's name and notes later ----
+  static const char *kbKeyName(int n) {
+    static const char *keys[] = KB_KEYS;
+    return n >= 1 && n <= KB_KEY_COUNT ? keys[n - 1] : "";
+  }
+  void kbOpen() {
+    kbText = pbFind, kbShift = 0, pbOpts = false;
+    vpView = 3;
+    bump();
+  }
+  void kbKey(int n) {
+    std::string k = kbKeyName(n);
+    if (k == "DEL") {
+      if (!kbText.empty()) kbText.pop_back();
+    } else if (k == "CLEAR") {
+      kbText.clear();
+    } else if (k == "SHIFT") {
+      kbShift = (kbShift + 1) % 3;
+    } else if (k == "DONE") {
+      vpView = vpPage;
+    } else if (kbText.size() < kKbMax && (k == "SPACE" || k.size() == 1)) {
+      char c = k == "SPACE" ? ' ' : k[0];
+      if (isalpha((unsigned char)c)) {
+        c = (char)(kbShift ? toupper((unsigned char)c) : tolower((unsigned char)c));
+        if (kbShift == 1) kbShift = 0;
+      }
+      kbText += c;
+    }
+    if (kbText != pbFind) pbSetFind(kbText);   // the list follows the typing
+    bump();
+  }
+  std::string kbInfo() {
+    if (pbWords.empty()) return "Type a part of a patch name";
+    if (!pbPatches) return "No patch found";
+    return pbPatches == 1 ? "1 patch found" : std::to_string(pbPatches) + " patches found";
   }
   void vpToggle(bool open) {
     if (open == (vpView != 0)) return;
     vpView = open ? vpPage : 0;
+    pbFocus = 0, pbOpts = false, touch = Touch();   // the wheel's column framed again once a pad has the focus
     if (open) {
       revertArmed = true, armBrowse = browse;  // the next patch loaded keeps the sound (and selection) before it
       if (pbFresh || pbSel(2) < 0) pbFromBrowse();
@@ -1177,18 +1460,49 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       case P_VP_PAGE:
         vpPage = clampi(n + 1, 1, 2);
         if (vpView) vpView = vpPage;
+        pbOpts = false;
         bump();
         return true;
-      case P_VP_VIEW: case P_VP_SHOWN: case P_VP_BACK: case P_PB_POS: return true;   // the engine's to report
+      case P_VP_VIEW: case P_VP_SHOWN: case P_VP_BACK: case P_PB_POS: case P_PB_FOCUS: case P_PB_FIND:
+      case P_PB_FIND_STATE: case P_PB_OPTS: case P_KB_TEXT: case P_KB_INFO: case P_KB_SHIFT:
+      case P_PBS_BAR_END: case P_PBT_BAR_END: case P_PBP_BAR_END:
+        return true;                           // the engine's to report
       case P_VP_REVERT: if (fires(i, v)) revert(); return true;
+      case P_PB_NAV: pbNav(v); return true;
+      case P_PB_PUSH: if (fires(i, v)) pbPush(); return true;
+      case P_PB_FIND_OPEN: if (fires(i, v)) kbOpen(); return true;
+      case P_PB_FIND_CLEAR: if (fires(i, v)) pbOpts = false, pbSetFind(""), bump(); return true;
+      case P_PB_OPTS_TAP: if (fires(i, v)) pbOpts = !pbOpts && browsing(), bump(); return true;
+      case P_PB_GROUP: case P_PB_INFO: {
+        bool &opt = i == P_PB_GROUP ? pbGroup : pbInfo;
+        if (opt != (n != 0)) {
+          opt = n != 0;
+          pbFilter(pbTypeName(pbType));
+          pbSaveConf();
+          bump();
+        }
+        return true;
+      }
+      case P_KB_KEY:
+        if (n >= 1 && n <= KB_KEY_COUNT) {
+          kbKey(n);
+          restDue[i] = true;                   // back to none: the next tap of the same key sets it again
+        }
+        return true;
       default: break;
     }
+    if (i >= P_PBS_TAP_1 && i < P_PBS_TAP_1 + 3 * kPadStride) {
+      int l = (i - P_PBS_TAP_1) / kPadStride, k = (i - P_PBS_TAP_1) % kPadStride;
+      if (k == kPbRows + 1) pbSetBar(l, v);
+      else if (fires(i, v)) k < kPbRows ? pbTap(l, k) : pbHead(l);
+      return true;
+    }
+    if (i >= P_PBP_KIND_1 && i < P_PBP_KIND_1 + kPbRows * kRowKindStride) return true;   // the engine's to report
     int l = pbListOf(i);
     if (l < 0) return false;
-    if (i == pbSelParam(l)) pbSetRow(l, n);
-    else if (i == pbSelParam(l) + 1 && fires(i, v)) pbPage(l, -1);
+    if (i == pbSelParam(l) + 1 && fires(i, v)) pbPage(l, -1);
     else if (i == pbSelParam(l) + 2 && fires(i, v)) pbPage(l, 1);
-    return true;
+    return true;                               // (a row's text, its selection: the engine's to report)
   }
   // what the pop-over's parameters read (-1: not one of them)
   int vpGet(int i, bool disp, char *buf, int len) {
@@ -1198,8 +1512,32 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
       case P_VP_SHOWN: return snprintf(buf, len, "%d", vpView ? 1 : 0);
       case P_VP_BACK: return snprintf(buf, len, "%d", vpView && haveRevert ? 1 : 0);
       case P_PB_POS: return put(buf, len, pbPos());
-      case P_VP_OPEN: case P_VP_CLOSE: case P_VP_REVERT: return snprintf(buf, len, "0");
+      case P_VP_OPEN: case P_VP_CLOSE: case P_VP_REVERT: case P_PB_PUSH: case P_PB_FIND_OPEN: case P_PB_FIND_CLEAR:
+      case P_PB_OPTS_TAP: case P_KB_KEY:
+        return snprintf(buf, len, "0");
+      case P_PB_NAV: return snprintf(buf, len, "%.6f", navHost);
+      case P_PB_FOCUS: return snprintf(buf, len, "%d", browsing() ? pbFocus : 0);
+      case P_PB_FIND: return put(buf, len, pbFind);
+      case P_PB_FIND_STATE: return snprintf(buf, len, "%d", browsing() ? (pbFind.empty() ? 1 : 2) : 0);
+      case P_PB_OPTS: return snprintf(buf, len, "%d", browsing() && pbOpts ? 1 : 0);
+      case P_PB_GROUP: return snprintf(buf, len, "%d", pbGroup ? 1 : 0);
+      case P_PB_INFO: return snprintf(buf, len, "%d", pbInfo ? 1 : 0);
+      case P_KB_TEXT: return put(buf, len, kbText + "|");
+      case P_KB_INFO: return put(buf, len, kbInfo());
+      case P_KB_SHIFT: return snprintf(buf, len, "%d", vpView == 3 ? kbShift + 1 : 0);
+      case P_PBS_BAR_END: case P_PBT_BAR_END: case P_PBP_BAR_END:
+        return snprintf(buf, len, "%.6f", pbBarEnd[i - P_PBS_BAR_END]);
       default: break;
+    }
+    if (i >= P_PBS_TAP_1 && i < P_PBS_TAP_1 + 3 * kPadStride) {
+      int l = (i - P_PBS_TAP_1) / kPadStride, k = (i - P_PBS_TAP_1) % kPadStride;
+      if (k == kPbRows + 1) return snprintf(buf, len, "%.6f", pbBarV[l]);
+      return snprintf(buf, len, "0");
+    }
+    if (i >= P_PBP_KIND_1 && i < P_PBP_KIND_1 + kPbRows * kRowKindStride) {
+      int r = (i - P_PBP_KIND_1) / kRowKindStride, k = (i - P_PBP_KIND_1) % kRowKindStride;
+      if (k == 0) return snprintf(buf, len, "%d", pbKind(r));
+      return put(buf, len, k == 1 ? pbHeadText(r) : pbInfoText(r));
     }
     int l = pbListOf(i);
     if (l < 0) return -1;
@@ -1926,7 +2264,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (!strcmp(key, "display_rev")) return snprintf(buf, len, "%u", rev);
     if (!strcmp(key, "state")) return getState(buf, len);
     finishLoad(false);
-    if (loading && strncmp(key, "pb", 2) && strncmp(key, "vp_", 3)) {   // the last answers, until the load is done
+    if (loading && strncmp(key, "pb", 2) && strncmp(key, "vp_", 3) && strncmp(key, "kb_", 3)) {   // the last answers, until the load is done
       if (!strncmp(key, "patch_name", 10)) return put(buf, len, "Loading...");
       auto c = textCache.find(key);
       return c == textCache.end() ? 0 : put(buf, len, c->second);

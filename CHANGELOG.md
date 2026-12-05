@@ -1,6 +1,44 @@
 # Changelog
 
 ## Unreleased
+- **The patch browser reworked after its first uses on devices (Force and MPC Live III)**.
+  - *The data wheel's column is framed.* The rows and the column titles are touch pads that all give the wheel the same
+    parameter (`pb_nav`), and the engine steps the column touched last: SOURCE, TYPE or PATCHES has an orange frame
+    (`pb_focus`; none until a pad is touched after opening). A tap on a column's title (SOURCE, TYPE, PATCHES) gives it
+    the wheel without changing anything; a tap on a row still selects it. A push of the wheel hands it from SOURCE to
+    TYPE to PATCHES, and on PATCHES loads the selected patch at once. The macros on BROWSE no longer take the wheel
+    (VOICE's still do), so tapping one leaves the wheel on the browser.
+  - *Drag to scroll.* A finger dragging over a column's rows scrolls them; the row its touch selected is taken back. The
+    engine tells a drag from the wheel by time: `pb_nav` moving within 0.5 s of a pad's touch is the finger.
+  - *Scroll bars.* Each column has a narrow scroll bar right of its rows, its thumb as long as the share of the list
+    shown and where those rows are (two filmstrips: the thumb's top, `pb<x>_bar`, which can be dragged, and its end,
+    `pb<x>_bar_end`, over it). UP / DOWN stay.
+  - *Group by source.* With SOURCE All and a TYPE (or a search), the patches are grouped by source: each source's under
+    a title row ("A.Liv   12") in a box (`pbp_kind_<r>`, `pbp_head_<r>`); the wheel steps over the titles. Not with
+    SOURCE All, TYPE All and no search (the groups would be the SOURCE list again).
+  - *Which Clarinet.* Each patch row shows, right of its name, what the lists don't say: its source (when SOURCE is All
+    and the list isn't grouped) and its type (when TYPE is All) (`pbp_info_<r>`).
+  - *Search, with an on-screen keyboard.* The SEARCH field over the patch list opens a keyboard over BROWSE (`vp_view`
+    Keys: digits, letters, `- ' & , . _`, SHIFT for one capital or CAPS, DEL, CLEAR, SPACE, DONE; `kb_key`, `kb_text`,
+    `kb_info`, `kb_shift`). The list follows the typing ("13 patches found"): every word typed must be in the patch's
+    name, upper or lower case alike, within the selected source and type. X clears it. The keyboard is written to be
+    used again for SAVE AS and the patch's name and notes.
+  - *OPTIONS* in the header opens a panel with *Group the patches by source* and *Source and type on each patch* (both
+    on at first), kept for every instance in the user folder's `browser.conf`.
+  - The chosen TYPE stays chosen while SOURCE changes, wherever the source has it (stepping SOURCE with the wheel
+    through a source without Leads lost Leads). The patch count beside the search is the number of patches ("131").
+  - New parameters (appended): `pb_nav`, `pb_push`, `pb_focus`, per column `pb<x>_tap_1`..`7`, `pb<x>_head`,
+    `pb<x>_bar`, per patch row `pbp_kind_<r>`, `pbp_head_<r>`, `pbp_info_<r>`, `pb_find`, `pb_find_state`,
+    `pb_find_open`, `pb_find_clear`, `pb_opts_tap`, `pb_opts`, `pb_group`, `pb_info`, `kb_key`, `kb_text`, `kb_info`,
+    `kb_shift`, `pb<x>_bar_end`. Changed (not released yet): `vp_view` has Keys, `pb<x>_sel` is the lit row only (the
+    engine's; the rows are no longer its radio buttons). `tools/panel_art.py` `vp_pads()` makes the pads, the scroll
+    bars and the pictures the engine shows, once for every page. `tools/screenshots.py popover` and `browse` show the
+    grouping, the frame, the keyboard and a search.
+  - To check on a device: that a pad's touch (a film knob whose Mouse Down is a Toggle Switch on its `Tap` handle)
+    sends its trigger and still lets MPC turn it by dragging and by the wheel; how far a drag scrolls (`kDragRows`,
+    1:1 if MPC's drag is ~250 px for the whole range); that a drag on the scroll bar's thumb scrolls (it doesn't take
+    the focus); a push of the wheel on a pad (Enter Pressed, `Push` handle); that a touch on a BROWSE macro leaves the
+    wheel on the browser.
 - **The VOICE / PATCH pop-over, from every page.** An orange triangle in the top left corner of every page opens a
   pop-over over the whole page (the triangle or CLOSE closes it). Its header has two tabs, the loaded patch's name,
   REVERT and CLOSE; the 8 macros (the patch's names for them, knob, value) are along the bottom of both sub-pages.

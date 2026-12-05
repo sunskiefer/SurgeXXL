@@ -274,8 +274,9 @@ def do_pages(skin, out, patch=PAGES_PATCH):
     print(path)
 
 
-# popover.png: the VOICE / PATCH pop-over over the OSC page, BROWSE (opened on the loaded patch's source and type) above
-# VOICE, as one picture at half size
+# popover.png: the VOICE / PATCH pop-over over the OSC page, as one picture at half size: BROWSE (opened on the loaded
+# patch's source and type, then SOURCE All tapped: its type's patches of every source, grouped by source, SOURCE framed:
+# the data wheel's), the keyboard with a search typed, VOICE
 POPOVER_STATE = """
 wait
 pick patch {patch}
@@ -284,23 +285,44 @@ wait
 run 100
 tap vp_open
 run 10
+snap opened
+tap pbs_tap_1
+run 10
 snap browse
+tap pb_find_open
+{typing}
+run 10
+snap keys
+set kb_key 0
+run 10
 set vp_page 1
 run 10
 snap voice
 """
+POPOVER_SEARCH = "warm"     # (popover.png: the loaded patch's Pads)
+STORY_SEARCH = "organ"      # (popover.gif: BROWSE_TYPE's, of every source)
+
+
+def typing(text):
+    """the keyboard's keys for text, as MPC sends a tap on each"""
+    return "\n".join(sel("kb_key", gen_params.KB_KEYS.index(" " == ch and "SPACE" or ch.upper()) + 1) + "\nrun 10"
+                     for ch in text)
+
+
+def popover_states(patch):
+    return run_script(POPOVER_STATE.format(patch=patch, typing=typing(POPOVER_SEARCH)))
 
 
 def do_popover(skin, out, patch=PAGES_PATCH):
-    states = run_script(POPOVER_STATE.format(patch=patch))
+    states = popover_states(patch)[1:]
     gap, w, h = 12, 640, 314
-    sheet = Image.new("RGB", (w, 2 * h + gap), (24, 24, 24))
+    sheet = Image.new("RGB", (w, len(states) * h + (len(states) - 1) * gap), (24, 24, 24))
     for i, st in enumerate(states):
         sheet.paste(skin.page("OSC", st).resize((w, h), Image.LANCZOS), (0, i * (h + gap)))
     path = os.path.join(out, "popover.png")
     sheet.save(path, optimize=True)
     if "--keep" in sys.argv:          # full size, to look at closely
-        for name, st in zip(("browse", "voice"), states):
+        for name, st in zip(("browse", "keys", "voice"), states):
             skin.page("OSC", st).save(os.path.join(WORK, "popover-%s.png" % name))
     print(path)
 
@@ -335,7 +357,7 @@ def sel(key, n):
 
 def browse_rows(patch):
     """the TYPE list as the pop-over opens on the patch: which row BROWSE_TYPE is on"""
-    st = run_script(POPOVER_STATE.format(patch=patch))[0]
+    st = popover_states(patch)[0]
     order = sp.param_order()
     rows = [st.display[order.index("pbt_%d" % r)] for r in range(1, gen_params.PB_ROWS + 1)]
     if BROWSE_TYPE not in rows:
@@ -346,22 +368,29 @@ def browse_rows(patch):
 def popover_story(patch=PAGES_PATCH):
     t = browse_rows(patch)
     tap = lambda k: ["tap " + k]
-    # the wheel from row 2: rows 3..7, then past the last row (Down: the list scrolls a row a click)
-    clicks = list(range(3, gen_params.PB_ROWS + 1)) + [gen_params.PB_ROWS + 1] * 4
+    keys = [("opt", "kb_key", gen_params.KB_KEYS.index(ch.upper())) for ch in STORY_SEARCH]
     return "OSC", "popover.gif", ["pick patch " + patch, "tap patch_load", "wait"], [
         ("The OSC page, %s loaded. The orange triangle top left is VOICE / PATCH." % patch, [("hold", 2.0)]),
         ("1  Tap it: the patch browser opens on the loaded patch's source and type",
          [("tap", "vp_open", tap("vp_open")), ("hold", 2.2)]),
-        ("2  Tap a type: PATCHES lists that source's %s" % BROWSE_TYPE,
-         [("tap", ("row", "t", t), [sel("pbt_sel", t)]), ("hold", 1.8)]),
+        ("2  Tap a type: PATCHES lists that source's %s; TYPE has the data wheel (framed)" % BROWSE_TYPE,
+         [("tap", ("row", "t", t), tap("pbt_tap_%d" % t)), ("hold", 2.0)]),
         ("3  Tap a patch: it loads a moment later, with its macros",
-         [("tap", ("row", "p", 2), [sel("pbp_sel", 2)]), ("hold", 2.2)]),
+         [("tap", ("row", "p", 2), tap("pbp_tap_2")), ("hold", 2.2)]),
         ("4  The data wheel steps through the list; only where it stops loads",
-         [("wheel", "pbp_sel", clicks, WHEEL_STEP), ("hold", 2.4)]),
-        ("5  REVERT: back to the sound before the browsing", [("tap", "vp_revert", tap("vp_revert")), ("hold", 2.0)]),
-        ("6  VOICE: the scenes, Scene Mode, Play Mode, Portamento, Bend...",
+         [("wheel", "pb_nav", 9, WHEEL_STEP), ("hold", 2.4)]),
+        ("5  SOURCE All: the %s of every source, each source in a box" % BROWSE_TYPE,
+         [("tap", ("row", "s", 1), tap("pbs_tap_1")), ("hold", 2.6)]),
+        ("6  Tap SEARCH: the keyboard. The list follows the typing",
+         [("tap", "pb_find_open", tap("pb_find_open")), ("hold", 1.0)] +
+         [("tap", k, [sel("kb_key", k[2] + 1), "run 10", "set kb_key 0"]) for k in keys] + [("hold", 1.6)]),
+        ("7  DONE: the patches found, grouped by source",
+         [("tap", ("opt", "kb_key", gen_params.KB_KEYS.index("DONE")),
+           [sel("kb_key", gen_params.KB_KEYS.index("DONE") + 1), "run 10", "set kb_key 0"]), ("hold", 2.6)]),
+        ("8  REVERT: back to the sound before the browsing", [("tap", "vp_revert", tap("vp_revert")), ("hold", 2.0)]),
+        ("9  VOICE: the scenes, Scene Mode, Play Mode, Portamento, Bend...",
          [("tap", ("opt", "vp_page", 1), [sel("vp_page", 1)]), ("hold", 2.4)]),
-        ("7  CLOSE, or the triangle: back to the page", [("tap", "vp_close", tap("vp_close")), ("hold", 1.6)]),
+        ("10  CLOSE, or the triangle: back to the page", [("tap", "vp_close", tap("vp_close")), ("hold", 1.6)]),
     ]
 
 
@@ -508,10 +537,11 @@ def story_script(story):
                 lines.extend(l for l in act[2] if not l.startswith("run "))
                 for _ in range(int(round(TAP_POST * MOD_FPS))):
                     frame(caption, (x, y, True))
-            elif act[0] == "wheel":                   # ("wheel", key, [option numbers], s): the data wheel, a click
-                _, key, opts, secs = act               # per option, s apart (no finger: the wheel is beside the screen)
-                for o in opts:
-                    lines.append(sel(key, o))
+            elif act[0] == "wheel":                   # ("wheel", key, clicks, s): the data wheel on pb_nav, a click
+                _, key, clicks, secs = act             # (+0.01) s apart (no finger: the wheel is beside the screen)
+                for _ in range(clicks):
+                    clock["nav"] = clock.get("nav", 0.5) + 0.01
+                    lines.append("set %s %.6f" % (key, clock["nav"]))
                     clock["clicks"] = clock.get("clicks", 0) + 1
                     for _ in range(max(1, int(round(secs * MOD_FPS)))):
                         frame(caption, ("wheel", clock["clicks"]))

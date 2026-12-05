@@ -662,7 +662,73 @@
 #define P_PBP_UP 659
 #define P_PBP_DN 660
 #define P_PB_POS 661
-#define P_COUNT 662
+#define P_PB_NAV 662
+#define P_PB_PUSH 663
+#define P_PB_FOCUS 664
+#define P_PBS_TAP_1 665
+#define P_PBS_TAP_2 666
+#define P_PBS_TAP_3 667
+#define P_PBS_TAP_4 668
+#define P_PBS_TAP_5 669
+#define P_PBS_TAP_6 670
+#define P_PBS_TAP_7 671
+#define P_PBS_HEAD 672
+#define P_PBS_BAR 673
+#define P_PBT_TAP_1 674
+#define P_PBT_TAP_2 675
+#define P_PBT_TAP_3 676
+#define P_PBT_TAP_4 677
+#define P_PBT_TAP_5 678
+#define P_PBT_TAP_6 679
+#define P_PBT_TAP_7 680
+#define P_PBT_HEAD 681
+#define P_PBT_BAR 682
+#define P_PBP_TAP_1 683
+#define P_PBP_TAP_2 684
+#define P_PBP_TAP_3 685
+#define P_PBP_TAP_4 686
+#define P_PBP_TAP_5 687
+#define P_PBP_TAP_6 688
+#define P_PBP_TAP_7 689
+#define P_PBP_HEAD 690
+#define P_PBP_BAR 691
+#define P_PBP_KIND_1 692
+#define P_PBP_HEAD_1 693
+#define P_PBP_INFO_1 694
+#define P_PBP_KIND_2 695
+#define P_PBP_HEAD_2 696
+#define P_PBP_INFO_2 697
+#define P_PBP_KIND_3 698
+#define P_PBP_HEAD_3 699
+#define P_PBP_INFO_3 700
+#define P_PBP_KIND_4 701
+#define P_PBP_HEAD_4 702
+#define P_PBP_INFO_4 703
+#define P_PBP_KIND_5 704
+#define P_PBP_HEAD_5 705
+#define P_PBP_INFO_5 706
+#define P_PBP_KIND_6 707
+#define P_PBP_HEAD_6 708
+#define P_PBP_INFO_6 709
+#define P_PBP_KIND_7 710
+#define P_PBP_HEAD_7 711
+#define P_PBP_INFO_7 712
+#define P_PB_FIND 713
+#define P_PB_FIND_STATE 714
+#define P_PB_FIND_OPEN 715
+#define P_PB_FIND_CLEAR 716
+#define P_PB_OPTS_TAP 717
+#define P_PB_OPTS 718
+#define P_PB_GROUP 719
+#define P_PB_INFO 720
+#define P_KB_KEY 721
+#define P_KB_TEXT 722
+#define P_KB_INFO 723
+#define P_KB_SHIFT 724
+#define P_PBS_BAR_END 725
+#define P_PBT_BAR_END 726
+#define P_PBP_BAR_END 727
+#define P_COUNT 728
 // the modulation targets (MOD_TARGETS, mod_pick's options 1..): their marks mm_<key> are in the same order
 #define MOD_TARGET_COUNT 73
 #define P_MM_FIRST P_MM_OSC_P1
@@ -676,6 +742,11 @@
 #define UNDO_REST 0.25f
 // the pop-over's browser: rows per list
 #define PB_ROWS 7
+// the browser's scroll bars: frames (0: none; then the thumb's top from the bottom up, its end from the top down)
+#define PB_BAR_FRAMES 32
+// the on-screen keyboard's keys (kb_key's options 1..)
+#define KB_KEYS {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "DEL", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "-", "A", "S", "D", "F", "G", "H", "J", "K", "L", "'", "&", "SHIFT", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "_", "CLEAR", "SPACE", "DONE"}
+#define KB_KEY_COUNT 47
 // the sources' short names (the list's), for the bar's prompt
 #define MOD_SOURCE_NAMES {"Velocity", "Keytrack", "Poly AT", "Channel AT", "Pitch Bend", "Mod Wheel", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Amp EG", "Filter EG", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "LFO 5", "LFO 6", "S-LFO 1", "S-LFO 2", "S-LFO 3", "S-LFO 4", "S-LFO 5", "S-LFO 6", "Timbre", "Rel. Velocity", "Random Bi", "Random Uni", "Altern. Bi", "Altern. Uni", "Breath", "Expression", "Sustain", "Lowest Key", "Highest Key", "Latest Key"}
 // per page (panel.py TABS): its source list parameter (-1: none; MOD's is NEW) and its name

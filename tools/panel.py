@@ -456,22 +456,66 @@ for _t in gen_params.MOD_PAGES:
 
 # ---------------------------------------------------------------------------------------------------------- VOICE / PATCH
 # The pop-over (src/engine.cpp, The pop-over): the triangle in every page's top left corner (vp_open) opens it over the
-# whole page; panel_art draws its two pictures (VP_ART: the header and macro strip of both, then BROWSE's or VOICE's own
-# parts), shown by vp_view, which take every touch the pop-over's controls don't. Its controls are on every page, with
-# vp=True (panel_art: drawn over the pop-over's picture, not the page, shared by all pages) and view: "browse", "voice"
-# or None (both). The header (vp_shown): the sub-page tabs (vp_page), the loaded patch, REVERT (vp_back; dimmed in the
-# picture otherwise) and CLOSE. BROWSE: SOURCE, TYPE and the patches, VP_ROWS rows each, a page up / down in each title
-# row; the rows' selection a radio group (pb<x>_sel, options 1..VP_ROWS: option 0 and the last are the data wheel's,
-# no button) that takes the data wheel. VOICE: the scenes and play mode (PATCH's VOICE frame). Both: the 8 macros.
+# whole page; panel_art draws its pictures (VP_ART: the header of all, the macro strip of BROWSE and VOICE, then
+# BROWSE's, VOICE's or the keyboard's own parts), shown by vp_view, which take every touch the pop-over's controls don't.
+# Its controls are on every page, with vp=True (panel_art: drawn over the pop-over's picture, not the page, shared by all
+# pages) and view: "browse", "voice", "keys" or None (all). The header (vp_shown): the sub-page tabs (vp_page), the
+# loaded patch, REVERT (vp_back; dimmed in the picture otherwise), OPTIONS (BROWSE's) and CLOSE.
+# BROWSE: SOURCE, TYPE and the patches, VP_ROWS rows each, with a title row (the column's name, a page up / down; the
+# patches' also the search field, its X, the count). panel_art adds what layout.conf can't say (vp_pads(): the same on
+# every page): a touch pad over each row and title (pb<x>_tap_<r>, pb<x>_head; their value pb_nav: they take the data
+# wheel), a scroll bar right of each column's rows (pb<x>_bar), and the pictures the engine shows by its parameters: the
+# selected row's frame (pb<x>_sel), the patch rows' source boxes (pbp_kind_<r>), the frame round the wheel's column
+# (pb_focus), the search's placeholder (pb_find_state), the OPTIONS panel (pb_opts, VP_OPTS) under its two switches.
+# The keyboard (vp_view Keys, the search field's tap): the text, a line about it, the keys (kb_key; SHIFT's look by
+# kb_shift, panel_art). The macros along the bottom of BROWSE and VOICE: BROWSE's don't take the data wheel (nofocus),
+# so a tap on one leaves it on the browser.
 VP_TRI = 56
 VP_HEAD = 60                  # the header's height
 VP_ROWS = gen_params.PB_ROWS
 VP_COLS = {"s": (12, 286, "SOURCE"), "t": (308, 270, "TYPE"), "p": (588, 680, "PATCHES")}
 VP_ROW_Y, VP_ROW_P, VP_ROW_H = 114, 55, 51
+VP_BAR_W = 34                 # a column's scroll bar, right of its rows
+VP_TITLE = (64, 44)           # the title row: y, height
+VP_HEAD_W = {"s": 150, "t": 134, "p": 112}    # the title's pad (the column's name), from the column's left
+VP_FIND = (704, 66, 260, 40)  # the search field
+VP_INFO_W = 206               # a patch row's source / type, at its right
 VP_MACRO_Y = 500              # the macro strip: from here to the bottom
 VP_REVERT = (868, 8, 150, 44)
-VP_ART = {"head": [], "browse": [], "voice": []}
-VP_VIEW_WHEN = {"browse": "vp_view:Browse", "voice": "vp_view:Voice", None: "vp_shown:On"}
+VP_OPTS = (628, 62, 640, 180)                 # the OPTIONS panel
+VP_OPTS_ROWS = [("pb_group", "Group the patches by source"), ("pb_info", "Source and type on each patch")]
+VP_KEYS_Y, VP_KEY_P, VP_KEY_H = 150, 94, 86   # the keyboard's rows
+VP_ART = {"head": [], "browse": [], "voice": [], "keys": []}
+VP_VIEW_WHEN = {"browse": "vp_view:Browse", "voice": "vp_view:Voice", "keys": "vp_view:Keys", None: "vp_shown:On"}
+
+
+def vp_rows(x):
+    """the rows of column x: [(x, y, w, h)] (left of its scroll bar)"""
+    cx0, cw, _ = VP_COLS[x]
+    return [(cx0, VP_ROW_Y + r * VP_ROW_P, cw - VP_BAR_W - 4, VP_ROW_H) for r in range(VP_ROWS)]
+
+
+def vp_bar(x):
+    """column x's scroll bar (x, y, w, h)"""
+    cx0, cw, _ = VP_COLS[x]
+    return (cx0 + cw - VP_BAR_W, VP_ROW_Y, VP_BAR_W, (VP_ROWS - 1) * VP_ROW_P + VP_ROW_H)
+
+
+def vp_head(x):
+    """column x's title pad (x, y, w, h)"""
+    return (VP_COLS[x][0], VP_TITLE[0], VP_HEAD_W[x], VP_TITLE[1])
+
+
+def vp_keys():
+    """the keyboard's keys: [(x, y, w, h)], in kb_key's order (gen_params.KB_ROWS)"""
+    unit = (W - 24 + 6) / 11.0
+    out = []
+    for r, row in enumerate(gen_params.KB_ROWS):
+        u = 0
+        for _, span in row:
+            out.append((int(round(12 + u * unit)), VP_KEYS_Y + r * VP_KEY_P, int(round(span * unit - 6)), VP_KEY_H))
+            u += span
+    return out
 
 
 def vp_corner(tab):
@@ -486,26 +530,42 @@ def vp_corner(tab):
     vp(seg(tab, "vp_page", [(70, 6, 180, 48), (256, 6, 180, 48)], ["BROWSE", "VOICE"], fs=28))
     vp(readout(tab, "patch_name", 452, 4, 404, VP_HEAD - 8, size=40, colour="ffffff"))
     vp(button(tab, "vp_revert", *VP_REVERT, "REVERT", style="red", fs=26)).update(when="vp_back:On")
+    vp(button(tab, "pb_opts_tap", 1026, 8, 102, 44, "OPTIONS", fs=22), "browse")
     vp(button(tab, "vp_close", 1136, 6, 132, 48, "CLOSE", style="orange", fs=28))
+    ty, th = VP_TITLE
     for x, (cx0, cw, title) in VP_COLS.items():
-        by, bh = 64, 44
-        vp(button(tab, "pb%s_up" % x, cx0 + cw - 132, by, 64, bh, "UP", fs=22), "browse")
-        vp(button(tab, "pb%s_dn" % x, cx0 + cw - 64, by, 64, bh, "DOWN", fs=22), "browse")
-        rects = [(cx0, VP_ROW_Y + r * VP_ROW_P, cw, VP_ROW_H) for r in range(VP_ROWS)]
-        for r, (rx, ry, rw, rh) in enumerate(rects):
-            vp(readout(tab, "pb%s_%d" % (x, r + 1), rx + 12, ry, rw - 24, rh, size=36 if x == "p" else 34,
-                       colour="ffffff" if x == "p" else "e8e8e8"), "browse")
-        # (after the rows' text: the topmost takes the tap)
-        vp(add(tab, "seg", "pb%s_sel" % x, rects=rects, texts=[""] * VP_ROWS, fs=22, look="select", first=1,
-               focus=True), "browse")
-    vp(readout(tab, "pb_pos", 742, 64, 180, 44, size=30, colour="cfcfcf", align="right"), "browse")
-    # the macros, both sub-pages: the patch's name for each over it, the knob, its value beside it
-    for i in range(8):
-        x0 = 12 + i * 157
-        vp(readout(tab, "macro_%d_name" % (i + 1), x0 + 4, VP_MACRO_Y + 8, 149, 32, size=30, colour="ffffff",
-                   align="center"))
-        vp(knob(tab, "macro_%d" % (i + 1), x0 + 40, VP_MACRO_Y + 74, 60, "", value=True, value_side="right", vw=86,
-                value_size=32))
+        vp(button(tab, "pb%s_up" % x, cx0 + cw - 132, ty, 64, th, "UP", fs=22), "browse")
+        vp(button(tab, "pb%s_dn" % x, cx0 + cw - 64, ty, 64, th, "DOWN", fs=22), "browse")
+        for r, (rx, ry, rw, rh) in enumerate(vp_rows(x)):
+            if x == "p":
+                vp(readout(tab, "pbp_%d" % (r + 1), rx + 12, ry, rw - 24 - VP_INFO_W, rh, size=36, colour="ffffff"),
+                   "browse")
+                vp(readout(tab, "pbp_info_%d" % (r + 1), rx + rw - 12 - VP_INFO_W, ry, VP_INFO_W, rh, size=26,
+                           colour="9a9a9a", align="right"), "browse")
+                vp(readout(tab, "pbp_head_%d" % (r + 1), rx + 12, ry, rw - 24, rh, size=32, colour="fb9013"), "browse")
+            else:
+                vp(readout(tab, "pb%s_%d" % (x, r + 1), rx + 12, ry, rw - 24, rh, size=34, colour="e8e8e8"), "browse")
+    # the patches' title row: the search field (a tap: the keyboard), its X, the count
+    fx, fy, fw, fh = VP_FIND
+    vp(readout(tab, "pb_find", fx + 40, fy, fw - 44, fh, size=30, colour="ffffff"), "browse")
+    vp(button(tab, "pb_find_open", fx, fy, fw, fh, "", style="clear"), "browse")
+    vp(button(tab, "pb_find_clear", fx + fw + 4, fy, 44, fh, "X", fs=24), "browse").update(when="pb_find_state:Text")
+    vp(readout(tab, "pb_pos", fx + fw + 50, ty, 1132 - (fx + fw + 50) - 4, th, size=30, colour="cfcfcf", align="right"),
+       "browse")
+    # OPTIONS: its panel (panel_art) and its switches
+    ox, oy, ow, oh = VP_OPTS
+    for i, (key, _) in enumerate(VP_OPTS_ROWS):
+        y = oy + 62 + i * 56
+        vp(seg(tab, key, [(ox + ow - 236, y, 108, 46), (ox + ow - 122, y, 108, 46)], ["OFF", "ON"], fs=26),
+           "browse").update(when="pb_opts:On")
+    # the macros: the patch's name for each over it, the knob, its value beside it; BROWSE's leave the wheel where it is
+    for view in ("browse", "voice"):
+        for i in range(8):
+            x0 = 12 + i * 157
+            vp(readout(tab, "macro_%d_name" % (i + 1), x0 + 4, VP_MACRO_Y + 8, 149, 32, size=30, colour="ffffff",
+                       align="center"), view)
+            vp(knob(tab, "macro_%d" % (i + 1), x0 + 40, VP_MACRO_Y + 74, 60, "", value=True, value_side="right", vw=86,
+                    value_size=32, nofocus=view == "browse"), view)
     # VOICE: the scenes, play mode (as PATCH's VOICE frame)
     vp(seg(tab, "scene", [(32, 134, 120, 60), (160, 134, 120, 60)], fs=36), "voice")
     vp(knob(tab, "split_key", 368, 160, 64, "Split Point", fs=24, value_size=32), "voice")
@@ -516,17 +576,27 @@ def vp_corner(tab):
                                   ("bend_dn", "Bend Down"), ("volume", "Volume"))):
         vp(knob(tab, k, 548 + i * 150, 318, 68, lab, fs=26, value_size=36), "voice")
     vp(button(tab, "panic", 1084, 436, 166, 46, "PANIC", style="red", fs=26), "voice")
+    # the keyboard: the text and its line, the keys (option 0, none, has no key)
+    vp(readout(tab, "kb_text", 28, 72, 880, 64, size=50, colour="ffffff"), "keys")
+    vp(readout(tab, "kb_info", 912, 72, 344, 64, size=30, colour="cfcfcf", align="right"), "keys")
+    keys = gen_params.KB_KEYS
+    vp(add(tab, "seg", "kb_key", rects=vp_keys(), texts=keys, fss=[40 if len(k) == 1 else 28 for k in keys], fs=40,
+           first=1), "keys")
 
 
 # the pop-over's pictures (panel_art draws them under its controls)
-VP_ART["head"] += [("line", 0, VP_HEAD, W, 2, (0x4a, 0x4a, 0x4a)), ("line", 0, VP_MACRO_Y - 2, W, 2, (0x4a, 0x4a, 0x4a))]
+VP_ART["head"] += [("line", 0, VP_HEAD, W, 2, (0x4a, 0x4a, 0x4a))]
+for _v in ("browse", "voice"):
+    VP_ART[_v] += [("line", 0, VP_MACRO_Y - 2, W, 2, (0x4a, 0x4a, 0x4a))]
 for _x, (_cx, _cw, _title) in VP_COLS.items():
     VP_ART["browse"].append(("text", _cx + 4, 72, 200, _title, 24, (0xcf, 0xcf, 0xcf), "left"))
-    for _r in range(VP_ROWS):
-        VP_ART["browse"].append(("band", _cx, VP_ROW_Y + _r * VP_ROW_P, _cw, VP_ROW_H))
+    for _r in vp_rows(_x):
+        VP_ART["browse"].append(("band",) + _r)
+VP_ART["browse"].append(("field",) + VP_FIND)
 VP_ART["voice"] += [("frame", 12, 76, 424, 414, "SCENE"), ("frame", 452, 76, 816, 414, "PLAY"),
                     ("header", 32, 96, 248, "EDIT SCENE"), ("header", 32, 262, 388, "SCENE MODE"),
                     ("header", 472, 98, 776, "PLAY MODE")]
+VP_ART["keys"] += [("lcd", 12, 70, W - 24, 68)]
 
 for _t in range(len(TABS)):
     vp_corner(_t)

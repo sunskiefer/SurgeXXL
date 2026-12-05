@@ -71,9 +71,9 @@ not edited here).
 
 ## The VOICE / PATCH pop-over
 
-![The pop-over's BROWSE and VOICE over the OSC page](docs/img/popover.png)
+![The pop-over over the OSC page: BROWSE grouped by source, the keyboard with a search, VOICE](docs/img/popover.png)
 
-![Browsing with the pop-over, step by step: a type, a patch, the data wheel, REVERT, VOICE](docs/img/popover.gif)
+![Browsing with the pop-over, step by step: a type, a patch, the data wheel, SOURCE All, a search, REVERT, VOICE](docs/img/popover.gif)
 
 *Rendered by `tools/screenshots.py` (`popover`, `browse`) from the plugin, with the factory patch Harmonic Sweep
 loaded, not filmed: the white circle is where the finger taps, the ring bottom right the data wheel turning.*
@@ -81,10 +81,23 @@ loaded, not filmed: the white circle is where the finger taps, the ring bottom r
 The orange triangle in the top left corner of every page opens the VOICE / PATCH pop-over over the whole page; the
 triangle again, or **CLOSE**, closes it. It stays open when you go to another page. Its tabs show:
 - **BROWSE**, the patch browser: **SOURCE** (All, Factory, User, each third-party author), **TYPE** (All, then the
-  types that source has: Basses, Leads, Pads...) and the **PATCHES** of both, seven rows each, with UP / DOWN. It opens
-  on the loaded patch's source and type. A tap on a patch loads it a moment later. After a tap on a row of a list, the
-  data wheel steps through that list (the rows scroll), and a patch loads only where the wheel stops. **REVERT** puts
-  back the sound you had before the first patch you loaded since opening the pop-over.
+  types that source has: Basses, Leads, Pads...) and the **PATCHES** of both, seven rows each. It opens on the loaded
+  patch's source and type.
+  - A tap on a row selects it; a patch loads a moment later. **REVERT** puts back the sound you had before the first
+    patch you loaded since opening the pop-over.
+  - **The data wheel** steps the selection in the column with the orange frame: the one you touched last. A tap on a
+    column's title (SOURCE, TYPE, PATCHES) gives it the wheel without changing anything. A patch loads only where the
+    wheel stops; a push of the wheel loads it at once (on SOURCE and TYPE a push moves the wheel to the next column).
+    The macros on BROWSE don't take the wheel.
+  - **Scrolling**: drag the rows with a finger, drag a column's scroll bar (its thumb shows how much of the list the
+    rows are, and where), or UP / DOWN for a page.
+  - **SEARCH** opens a keyboard: the patch list follows what you type (every word must be in the name, capitals or
+    not), within the source and type selected. **DONE** goes back to the lists, **X** clears the search.
+  - Each patch row shows its source and type where the lists don't (with SOURCE All and TYPE All: "A.Liv, Winds"), so
+    four patches called "Clarinet" can be told apart. With SOURCE All and a TYPE, or with a search, the patches are
+    grouped by source, each source in a box under its name and number of patches.
+  - **OPTIONS**: *Group the patches by source*, *Source and type on each patch*. They are kept for every instance in
+    `/sdcard/SurgeXXL/browser.conf`.
 - **VOICE**: the edited scene (A / B), Scene Mode, Split Point, Play Mode, Poly Limit, Portamento, Bend Up / Down,
   Volume and PANIC.
 

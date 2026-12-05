@@ -478,7 +478,7 @@ void testState(void *s, const char *dataDir) {
         !strcmp(k.key, "ml_no") || !strcmp(k.key, "ml_sel") || !strcmp(k.key, "ml_info"))
       continue;
     // the pop-over and what its browser lists show are the instance's view, not part of the sound
-    if (!strncmp(k.key, "vp_", 3) || !strncmp(k.key, "pb", 2)) continue;
+    if (!strncmp(k.key, "vp_", 3) || !strncmp(k.key, "pb", 2) || !strncmp(k.key, "kb_", 3)) continue;
     std::string a = get(s, k.key), b = get(t, k.key);
     if (a != b && !(k.bind == B_CONT && fabs(atof(a.c_str()) - atof(b.c_str())) < 1e-4)) {
       ++diff;
@@ -866,19 +866,41 @@ void testModList(void *s) {
 // values reported; *maxPerBlock the most in one block, *order false when the beam went backwards within a block (it
 // goes round: one wrap to the left edge is allowed).
 // The VOICE / PATCH pop-over: opened and closed from its corner, its sub-pages; the browser's three lists (SOURCE,
-// TYPE, patches): a tap on a row, the data wheel walking past the rows shown (Up / Down) and its row reported back,
-// paging, a patch loading once the selection rests, REVERT
+// TYPE, patches): a touch on a row (it selects), on a column's title (the wheel's column, nothing else), the data wheel
+// stepping the selection of that column (pb_nav, the pads' shared value; MPC's read-back plus 0.01 a click), a drag
+// (pb_nav moving right after a touch: the rows scroll, the touch's selection is taken back), the scroll bars, paging, a
+// patch loading once the selection rests (or on a push of the wheel), REVERT; grouped by source, the search with the
+// keyboard, OPTIONS
 std::string row(void *s, char x, int r) { return get(s, ("pb" + std::string(1, x) + "_" + std::to_string(r)).c_str()); }
+std::string rowKey(char x, const char *what, int r) { return "pb" + std::string(1, x) + "_" + what + "_" + std::to_string(r); }
 int rowOf(void *s, char x, const std::string &text) {
-  for (int r = 1; r <= 7; ++r)
+  for (int r = 1; r <= PB_ROWS; ++r)
     if (row(s, x, r) == text) return r;
   return 0;
 }
-void wheel(void *s, const char *k, int dir) {   // a wheel click on a focused row: MPC's read-back plus one option
-  int n = atoi(get(s, k).c_str()) + dir;
-  seti(s, k, n);
-  reportedKeys(s, 2);
+void touchRow(void *s, char x, int r) { tap(s, rowKey(x, "tap", r).c_str()); }
+void nav(void *s, double d) {                  // a move of pb_nav from what MPC read back
+  setf(s, "pb_nav", atof(get(s, "pb_nav").c_str()) + d);
+  reportedKeys(s, 1);
 }
+void wheel(void *s, int clicks) {
+  for (int i = 0; i < abs(clicks); ++i) nav(s, clicks > 0 ? 0.01 : -0.01);
+}
+void settle(void *s) { render(s, 44100 * 6 / 10); }   // past a touch: pb_nav's next move is the wheel's
+int kbKey(const char *name) {
+  static const char *keys[] = KB_KEYS;
+  for (int i = 0; i < KB_KEY_COUNT; ++i)
+    if (!strcmp(keys[i], name)) return i + 1;
+  return 0;
+}
+void type(void *s, const char *text) {
+  for (const char *c = text; *c; ++c) {
+    char k[2] = {(char)toupper((unsigned char)*c), 0};
+    seti(s, "kb_key", kbKey(*c == ' ' ? "SPACE" : k));
+    reportedKeys(s, 1);
+  }
+}
+int kind(void *s, int r) { return atoi(get(s, ("pbp_kind_" + std::to_string(r)).c_str()).c_str()); }
 void testPopover(void *s) {
   CHECK(get(s, "vp_view") == "0" && get(s, "vp_shown") == "0", "pop-over: closed at first");
   tap(s, "vp_open");
@@ -890,65 +912,206 @@ void testPopover(void *s) {
   tap(s, "vp_open");
   CHECK(get(s, "vp_view") == "2", "pop-over: opens on the sub-page last shown");
   seti(s, "vp_page", 0);
+  CHECK(get(s, "pb_focus") == "0", "browser: no column framed before a touch (%s)", get(s, "pb_focus").c_str());
   // the lists open on the browsed patch's source and type
   CHECK(row(s, 's', 1) == "All" && row(s, 's', 2) == "Factory", "browser: sources %s, %s", row(s, 's', 1).c_str(),
         row(s, 's', 2).c_str());
   // SOURCE: Factory; TYPE: Leads
   int r = rowOf(s, 's', "Factory");
   CHECK(r > 0, "browser: Factory in SOURCE");
-  seti(s, "pbs_sel", r);
-  CHECK(get(s, "pbs_sel") == std::to_string(r), "browser: Factory selected (%s)", get(s, "pbs_sel").c_str());
+  touchRow(s, 's', r);
+  CHECK(get(s, "pbs_sel") == std::to_string(r) && get(s, "pb_focus") == "1", "browser: Factory selected (%s, focus %s)",
+        get(s, "pbs_sel").c_str(), get(s, "pb_focus").c_str());
   CHECK(row(s, 't', 1) == "All", "browser: TYPE starts with All");
+  tap(s, "pbt_dn");
+  CHECK(get(s, "pb_focus") == "2", "browser: DOWN gives its column the wheel");
+  tap(s, "pbt_up");
   for (int i = 0; i < 6 && !rowOf(s, 't', "Leads"); ++i) tap(s, "pbt_dn");
   r = rowOf(s, 't', "Leads");
   CHECK(r > 0, "browser: Leads in Factory's types");
-  seti(s, "pbt_sel", r);
-  CHECK(get(s, "pb_pos") == "1-7 / 131", "browser: Factory Leads are 131 (%s)", get(s, "pb_pos").c_str());
-  // nothing here is selected yet unless the browsed patch is a factory lead: tap row 2, it loads once it rests
+  touchRow(s, 't', r);
+  CHECK(get(s, "pb_pos") == "131", "browser: Factory Leads are 131 (%s)", get(s, "pb_pos").c_str());
+  CHECK(kind(s, 1) == 0 && get(s, "pbp_info_1").empty(), "browser: one source and type: no titles, no info (%d, %s)",
+        kind(s, 1), get(s, "pbp_info_1").c_str());
+  // the list from its top (the scroll bar to the top), a touch on row 2: it loads once it rests
+  setf(s, "pbp_bar", 0.9999);   // (a drag to the top)
+  std::string first[PB_ROWS + 1];
+  for (int i = 1; i <= PB_ROWS; ++i) first[i] = row(s, 'p', i);
   std::string name = row(s, 'p', 2), before = get(s, "patch_name");
-  auto keys = reportedKeys(s, 1);
-  seti(s, "pbp_sel", 2);
-  CHECK(has(reportedKeys(s, 1), "pbp_sel"), "browser: the row reported back after a tap");
-  CHECK(get(s, "pbp_sel") == "2", "browser: row 2 selected (%s)", get(s, "pbp_sel").c_str());
+  touchRow(s, 'p', 2);
+  CHECK(get(s, "pbp_sel") == "2" && get(s, "pb_focus") == "3", "browser: row 2 selected (%s)", get(s, "pbp_sel").c_str());
   CHECK(get(s, "patch_name") == before, "browser: nothing loaded before the selection rests");
   render(s, 44100 / 2);
   waitLoaded(s);
   CHECK(get(s, "patch_name") == name, "browser: %s loaded (%s)", name.c_str(), get(s, "patch_name").c_str());
   CHECK(get(s, "vp_back") == "1", "browser: REVERT shown after a load");
-  // the wheel: rows 3..7, then past row 7 (Down): the list scrolls, the selection stays on the last row
-  for (int i = 0; i < 6; ++i) wheel(s, "pbp_sel", 1);
-  CHECK(get(s, "pbp_sel") == "7" && get(s, "pb_pos") == "2-8 / 131", "browser: the wheel past the last row scrolls (%s, %s)",
-        get(s, "pbp_sel").c_str(), get(s, "pb_pos").c_str());
+  // the wheel: rows 3..7, then past row 7: the list scrolls, the selection stays on the last row
+  settle(s);
+  wheel(s, 5);
+  CHECK(get(s, "pbp_sel") == "7" && row(s, 'p', 7) == first[7], "browser: the wheel to row 7 (%s)", get(s, "pbp_sel").c_str());
+  wheel(s, 1);
+  CHECK(get(s, "pbp_sel") == "7" && row(s, 'p', 6) == first[7], "browser: the wheel past the last row scrolls (%s)",
+        get(s, "pbp_sel").c_str());
   std::string eighth = row(s, 'p', 7);
-  echo(s, "pbp_sel");                            // MPC's echo of the row reported: nothing
-  CHECK(row(s, 'p', 7) == eighth && get(s, "pb_pos") == "2-8 / 131", "browser: an echo moves nothing");
-  for (int i = 0; i < 7; ++i) wheel(s, "pbp_sel", -1);
-  CHECK(get(s, "pbp_sel") == "1" && get(s, "pb_pos") == "1-7 / 131", "browser: the wheel back past the first row (%s, %s)",
-        get(s, "pbp_sel").c_str(), get(s, "pb_pos").c_str());
+  echo(s, "pb_nav");                             // MPC's echo of the value reported: nothing
+  echo(s, "pbp_sel");
+  CHECK(row(s, 'p', 7) == eighth && get(s, "pbp_sel") == "7", "browser: an echo moves nothing");
+  wheel(s, -7);
+  CHECK(get(s, "pbp_sel") == "1" && row(s, 'p', 1) == first[1], "browser: the wheel back to the first row (%s, %s)",
+        get(s, "pbp_sel").c_str(), row(s, 'p', 1).c_str());
+  nav(s, 0.02);                                  // a fast click: two rows
+  CHECK(get(s, "pbp_sel") == "3", "browser: a fast wheel click steps two (%s)", get(s, "pbp_sel").c_str());
+  nav(s, -0.02);
   render(s, 44100 / 2);
   waitLoaded(s);
-  CHECK(get(s, "patch_name") == row(s, 'p', 1), "browser: only where the wheel stopped loads (%s)", get(s, "patch_name").c_str());
-  // paging: the selection out of sight reads Up / Down (no row lit)
+  CHECK(get(s, "patch_name") == first[1], "browser: only where the wheel stopped loads (%s)", get(s, "patch_name").c_str());
+  // a drag: a touch on row 4 and the finger moving up at once: the rows scroll, row 4 isn't selected after all
+  touchRow(s, 'p', 4);
+  CHECK(get(s, "pbp_sel") == "4", "browser: the drag's touch selects at first");
+  for (int i = 0; i < 3; ++i) nav(s, 0.1);
+  CHECK(row(s, 'p', 1) == first[2] && get(s, "pbp_sel") == "0", "browser: the drag scrolls one row, takes the touch's "
+        "selection back (row 1 %s, lit %s)", row(s, 'p', 1).c_str(), get(s, "pbp_sel").c_str());
+  for (int i = 0; i < 3; ++i) nav(s, -0.1);
+  CHECK(row(s, 'p', 1) == first[1] && get(s, "pbp_sel") == "1", "browser: dragged back (%s)", row(s, 'p', 1).c_str());
+  render(s, 44100 / 2);
+  CHECK(get(s, "patch_name") == first[1], "browser: the dragged-over row didn't load (%s)", get(s, "patch_name").c_str());
+  // a column's title: the wheel's column, nothing selected; a push of the wheel hands it to the next column
+  std::string srcSel = get(s, "pbs_sel");
+  tap(s, "pbs_head");
+  CHECK(get(s, "pb_focus") == "1" && get(s, "pbs_sel") == srcSel, "browser: SOURCE's title gives it the wheel (%s)",
+        get(s, "pb_focus").c_str());
+  settle(s);
+  wheel(s, 1);
+  CHECK(get(s, "pbs_sel") == std::to_string(atoi(srcSel.c_str()) + 1), "browser: the wheel steps SOURCE (%s)",
+        get(s, "pbs_sel").c_str());
+  wheel(s, -1);
+  CHECK(get(s, "pbs_sel") == srcSel && get(s, "pb_pos") == "131", "browser: back to Factory, Leads still chosen (%s, %s)",
+        get(s, "pbs_sel").c_str(), get(s, "pb_pos").c_str());
+  tap(s, "pb_push");
+  CHECK(get(s, "pb_focus") == "2", "browser: a push hands the wheel to TYPE (%s)", get(s, "pb_focus").c_str());
+  tap(s, "pb_push");
+  CHECK(get(s, "pb_focus") == "3", "browser: ... and to the patches (%s)", get(s, "pb_focus").c_str());
+  wheel(s, 1);
+  tap(s, "pb_push");                             // loads at once
+  render(s, 256);
+  waitLoaded(s);
+  CHECK(get(s, "patch_name") == first[2], "browser: a push loads the selected patch at once (%s)",
+        get(s, "patch_name").c_str());
+  // the scroll bars: to the bottom, the end of the list; SOURCE's too; one that fits has none
+  // (the thumb: 7 of 131 rows, its top and end frames two edge positions apart at least)
+  CHECK(atof(get(s, "pbp_bar_end").c_str()) > 0 &&
+        atof(get(s, "pbp_bar").c_str()) > atof(get(s, "pbp_bar_end").c_str()), "browser: the thumb (%s .. %s)",
+        get(s, "pbp_bar").c_str(), get(s, "pbp_bar_end").c_str());
+  setf(s, "pbp_bar", 0.0);
+  std::string last = row(s, 'p', PB_ROWS);
+  CHECK(fabs(atof(get(s, "pbp_bar_end").c_str()) - 1.0) < 1e-4 && !last.empty(),
+        "browser: the scroll bar at the bottom: its end there (%s)", get(s, "pbp_bar_end").c_str());
   tap(s, "pbp_dn");
-  CHECK(get(s, "pb_pos") == "8-14 / 131" && get(s, "pbp_sel") == "0", "browser: DOWN pages (%s, row %s)",
-        get(s, "pb_pos").c_str(), get(s, "pbp_sel").c_str());
-  wheel(s, "pbp_sel", 1);                       // from Up: the first row shown
-  CHECK(get(s, "pbp_sel") == "1" && get(s, "pb_pos") == "8-14 / 131", "browser: the wheel from Up selects the first row");
-  tap(s, "pbp_up");
+  CHECK(last == row(s, 'p', PB_ROWS), "browser: the scroll bar had the end of the list: DOWN stays");
+  setf(s, "pbp_bar", 0.9999);   // (a drag to the top)
+  CHECK(row(s, 'p', 1) == first[1], "browser: the scroll bar to the top (%s)", row(s, 'p', 1).c_str());
+  CHECK(get(s, "pbt_bar") == "0.000000" || atof(get(s, "pbt_bar").c_str()) > 0, "browser: TYPE's bar answers");
+  // SOURCE All with Leads: grouped by source, a title row before each source's patches, the wheel over the titles
+  setf(s, "pbs_bar", 0.9999);   // (a drag to the top)
+  touchRow(s, 's', 1);
+  CHECK(atoi(get(s, "pb_pos").c_str()) > 131, "browser: All sources' Leads (%s)", get(s, "pb_pos").c_str());
+  setf(s, "pbp_bar", 0.9999);   // (a drag to the top)
+  CHECK(kind(s, 1) == 1 && get(s, "pbp_head_1").find("Factory") == 0 && row(s, 'p', 1).empty(),
+        "browser: the first row is Factory's title (%d, %s)", kind(s, 1), get(s, "pbp_head_1").c_str());
+  // the whole list, a page at a time (the last page overlaps the one before: its rows already seen are skipped): the
+  // titles' counts add up to the patches
+  auto page = [&](std::vector<std::string> &rows) {
+    rows.clear();
+    for (int i = 1; i <= PB_ROWS; ++i)
+      rows.push_back(std::to_string(kind(s, i)) + "|" + get(s, ("pbp_head_" + std::to_string(i)).c_str()) + "|" +
+                     row(s, 'p', i) + "|" + get(s, ("pbp_info_" + std::to_string(i)).c_str()));
+  };
+  int titles = 0, sum = 0;
+  std::vector<std::string> prev, cur;
+  page(cur);
+  for (int guard = 0; guard < 1000; ++guard) {
+    int skip = 0;                              // rows of this page the last one showed
+    if (!prev.empty())
+      for (int k = PB_ROWS; k > 0 && !skip; --k)
+        if (std::equal(prev.end() - k, prev.end(), cur.begin())) skip = k;
+    if (!prev.empty() && skip == PB_ROWS) break;   // DOWN at the end: the same rows
+    for (int i = skip; i < PB_ROWS; ++i)
+      if (cur[i][0] == '1') {
+        std::string h = cur[i].substr(2, cur[i].find('|', 2) - 2);
+        ++titles, sum += atoi(h.c_str() + h.rfind(' ') + 1);
+      }
+    prev = cur;
+    tap(s, "pbp_dn");
+    page(cur);
+  }
+  CHECK(titles > 5 && sum == atoi(get(s, "pb_pos").c_str()), "browser: %d titles counting %d of %s patches", titles, sum,
+        get(s, "pb_pos").c_str());
+  CHECK(kind(s, PB_ROWS) == 3, "browser: the list's last row closes its box (%d)", kind(s, PB_ROWS));
+  setf(s, "pbp_bar", 0.9999);   // (a drag to the top)
+  touchRow(s, 'p', 2);
+  settle(s);
+  bool onTitle = false;
+  for (int i = 0; i < 40; ++i) {
+    wheel(s, 1);
+    int lit = atoi(get(s, "pbp_sel").c_str());
+    if (lit < 1 || kind(s, lit) == 1) onTitle = true;
+  }
+  CHECK(!onTitle, "browser: the wheel stepped onto a title");
+  // OPTIONS: the panel; group by source off: no titles, the source on each row
+  tap(s, "pb_opts_tap");
+  CHECK(get(s, "pb_opts") == "1", "browser: OPTIONS shows its panel");
+  seti(s, "pb_group", 0);
+  setf(s, "pbp_bar", 0.9999);   // (a drag to the top)
+  CHECK(kind(s, 1) == 0 && !row(s, 'p', 1).empty() && !get(s, "pbp_info_1").empty() &&
+        get(s, "pbp_info_1").find(',') == std::string::npos,
+        "browser: ungrouped, the source on the row, not the type (%d, %s)", kind(s, 1), get(s, "pbp_info_1").c_str());
+  CHECK(exists(std::string(get(s, "test_user_dir")) + "/browser.conf"), "browser: OPTIONS kept in browser.conf");
+  touchRow(s, 'p', 1);
+  CHECK(get(s, "pb_opts") == "0", "browser: a touch elsewhere closes OPTIONS");
+  seti(s, "pb_group", 1);
+  // the search: the keyboard over BROWSE, the list following the typing (TYPE All: the four Clarinets)
+  setf(s, "pbt_bar", 0.9999);   // (a drag to the top)
+  touchRow(s, 't', 1);
+  CHECK(get(s, "pb_find_state") == "1", "search: the field empty (%s)", get(s, "pb_find_state").c_str());
+  tap(s, "pb_find_open");
+  CHECK(get(s, "vp_view") == "3" && get(s, "kb_shift") == "1" && get(s, "pb_find_state") == "0",
+        "search: the keyboard shown (%s)", get(s, "vp_view").c_str());
+  type(s, "clarinet");                           // (4 Clarinets, 2 Bass Clarinets, 2 Closeup Clarinets)
+  CHECK(get(s, "kb_text") == "clarinet|" && get(s, "pb_pos") == "8" && get(s, "kb_info") == "8 patches found",
+        "search: %s finds %s (%s)", get(s, "kb_text").c_str(), get(s, "pb_pos").c_str(), get(s, "kb_info").c_str());
+  CHECK(get(s, "kb_key") == "0", "search: the key reported back");
+  seti(s, "kb_key", kbKey("DEL"));
+  CHECK(get(s, "kb_text") == "clarine|", "search: DEL (%s)", get(s, "kb_text").c_str());
+  seti(s, "kb_key", kbKey("DONE"));
+  CHECK(get(s, "vp_view") == "1" && get(s, "pb_find") == "clarine" && get(s, "pb_find_state") == "2",
+        "search: DONE, back to the lists (%s)", get(s, "vp_view").c_str());
+  setf(s, "pbp_bar", 0.9999);   // (a drag to the top)
+  CHECK(kind(s, 1) == 1 && kind(s, 2) == 3 && row(s, 'p', 2) == "Clarinet" && get(s, "pbp_info_2") == "Winds",
+        "search: grouped, each Clarinet its source's (%d %d %s, %s)", kind(s, 1), kind(s, 2), row(s, 'p', 2).c_str(),
+        get(s, "pbp_info_2").c_str());
+  tap(s, "pb_find_open");
+  seti(s, "kb_key", kbKey("CLEAR"));
+  seti(s, "kb_key", kbKey("SHIFT"));
+  type(s, "zq");
+  CHECK(get(s, "kb_text") == "Zq|" && get(s, "kb_info") == "No patch found" && row(s, 'p', 1).find("No patch") == 0,
+        "search: SHIFT for one letter, nothing found (%s, %s, %s)", get(s, "kb_text").c_str(), get(s, "kb_info").c_str(),
+        row(s, 'p', 1).c_str());
+  seti(s, "vp_page", 0);                         // the BROWSE tab: the keyboard closes
+  CHECK(get(s, "vp_view") == "1", "search: the tab closes the keyboard");
+  tap(s, "pb_find_clear");
+  CHECK(get(s, "pb_find_state") == "1" && atoi(get(s, "pb_pos").c_str()) > 1000, "search: X clears it (%s)",
+        get(s, "pb_pos").c_str());
   // REVERT: the sound from before the first load
   tap(s, "vp_revert");
   CHECK(get(s, "patch_name") == before, "browser: REVERT back to %s (%s)", before.c_str(), get(s, "patch_name").c_str());
   CHECK(get(s, "vp_back") == "0", "browser: REVERT once");
   int rs = atoi(get(s, "pbp_sel").c_str());      // the list on the reverted patch, or none lit: not the one tried first
-  CHECK(rs < 1 || rs > 7 || row(s, 'p', rs) == before, "browser: after REVERT row %d (%s) is lit, not %s", rs,
-        rs >= 1 && rs <= 7 ? row(s, 'p', rs).c_str() : "", before.c_str());
-  // a source with no such type: TYPE back to All
-  r = rowOf(s, 's', "All");
-  seti(s, "pbs_sel", r);
-  CHECK(atoi(get(s, "pb_pos").c_str() + get(s, "pb_pos").find('/') + 1) > 131, "browser: All sources' Leads");
+  CHECK(rs < 1 || rs > PB_ROWS || row(s, 'p', rs) == before, "browser: after REVERT row %d (%s) is lit, not %s", rs,
+        rs >= 1 && rs <= PB_ROWS ? row(s, 'p', rs).c_str() : "", before.c_str());
   tap(s, "vp_open");
-  CHECK(get(s, "vp_view") == "0", "pop-over: the corner closes it");
-  printf("ok   the VOICE / PATCH pop-over\n");
+  CHECK(get(s, "vp_view") == "0" && get(s, "pb_focus") == "0" && get(s, "pbp_sel") == "0",
+        "pop-over: the corner closes it (nothing of BROWSE shown)");
+  printf("ok   the VOICE / PATCH pop-over: touch, wheel, drag, scroll bars, groups, search, OPTIONS\n");
 }
 
 int waveRun(void *s, int blocks, int *maxPerBlock, bool *order) {

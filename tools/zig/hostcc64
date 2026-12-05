@@ -1,0 +1,5 @@
+#!/bin/sh
+# LuaJIT's build tools (minilua, buildvm) must match the target's pointer size: for the 64-bit MPCs they are static 64-bit
+# programs for the build machine itself (x86-64 or aarch64).
+case "$(uname -m)" in aarch64|arm64) HOST64=aarch64-linux-musl ;; *) HOST64=x86_64-linux-musl ;; esac
+exec ${ZIG:-python3 -m ziglang} cc -target $HOST64 -static -O2 -fno-sanitize=all -Wno-date-time "$@"

@@ -32,7 +32,7 @@ def main():
     for t, pid in enumerate(panel.PAGE_IDS):
         controls, seen = [], set()
         for c in panel.controls(t):
-            if c["kind"] in ("readout", "picture", "button") or c["key"] in seen:
+            if c["kind"] in ("readout", "picture", "button", "pop") or c["key"] in seen:
                 continue
             seen.add(c["key"])
             x, y, w, h = rect(c)

@@ -326,7 +326,8 @@
    "dynamic_display": true,
    "display": "int",
    "nudge_pct": 10,
-   "poll": false
+   "poll": false,
+   "reset": false
   },
   {
    "key": "wt_prev",
@@ -1228,7 +1229,8 @@
    "max": 64,
    "default": 1,
    "dynamic_display": true,
-   "display": "int"
+   "display": "int",
+   "reset": false
   },
   {
    "key": "mod_src",
@@ -1236,8 +1238,8 @@
    "options": [
     "Velocity",
     "Keytrack",
-    "Polyphonic Aftertouch",
-    "Channel Aftertouch",
+    "Poly Aftertouch",
+    "Ch. Aftertouch",
     "Pitch Bend",
     "Modulation Wheel",
     "Macro 1",
@@ -1299,7 +1301,7 @@
    "name": "Mod Clear",
    "min": 0.0,
    "max": 1.0,
-   "momentary": true,
+   "momentary": false,
    "type": "trigger",
    "default": 0.0
   },
@@ -1546,7 +1548,8 @@
    "dynamic_display": true,
    "display": "int",
    "nudge_pct": 10,
-   "poll": false
+   "poll": false,
+   "reset": false
   },
   {
    "key": "patch_prev",
@@ -1845,6 +1848,5581 @@
   {
    "key": "macro_8_name",
    "name": "Macro 8 Name",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "wf_1",
+   "name": "Wave Top 1",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_2",
+   "name": "Wave Top 2",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_3",
+   "name": "Wave Top 3",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_4",
+   "name": "Wave Top 4",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_5",
+   "name": "Wave Top 5",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_6",
+   "name": "Wave Top 6",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_7",
+   "name": "Wave Top 7",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_8",
+   "name": "Wave Top 8",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_9",
+   "name": "Wave Top 9",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_10",
+   "name": "Wave Top 10",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_11",
+   "name": "Wave Top 11",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_12",
+   "name": "Wave Top 12",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_13",
+   "name": "Wave Top 13",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_14",
+   "name": "Wave Top 14",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_15",
+   "name": "Wave Top 15",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_16",
+   "name": "Wave Top 16",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_17",
+   "name": "Wave Top 17",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_18",
+   "name": "Wave Top 18",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_19",
+   "name": "Wave Top 19",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_20",
+   "name": "Wave Top 20",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_21",
+   "name": "Wave Top 21",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_22",
+   "name": "Wave Top 22",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_23",
+   "name": "Wave Top 23",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_24",
+   "name": "Wave Top 24",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_25",
+   "name": "Wave Top 25",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_26",
+   "name": "Wave Top 26",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_27",
+   "name": "Wave Top 27",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_28",
+   "name": "Wave Top 28",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_29",
+   "name": "Wave Top 29",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_30",
+   "name": "Wave Top 30",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_31",
+   "name": "Wave Top 31",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_32",
+   "name": "Wave Top 32",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_33",
+   "name": "Wave Top 33",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_34",
+   "name": "Wave Top 34",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_35",
+   "name": "Wave Top 35",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_36",
+   "name": "Wave Top 36",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_37",
+   "name": "Wave Top 37",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_38",
+   "name": "Wave Top 38",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_39",
+   "name": "Wave Top 39",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_40",
+   "name": "Wave Top 40",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_41",
+   "name": "Wave Top 41",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_42",
+   "name": "Wave Top 42",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_43",
+   "name": "Wave Top 43",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_44",
+   "name": "Wave Top 44",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_45",
+   "name": "Wave Top 45",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_46",
+   "name": "Wave Top 46",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_47",
+   "name": "Wave Top 47",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_48",
+   "name": "Wave Top 48",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_49",
+   "name": "Wave Top 49",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_50",
+   "name": "Wave Top 50",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_51",
+   "name": "Wave Top 51",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_52",
+   "name": "Wave Top 52",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_53",
+   "name": "Wave Top 53",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_54",
+   "name": "Wave Top 54",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_55",
+   "name": "Wave Top 55",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_56",
+   "name": "Wave Top 56",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_57",
+   "name": "Wave Top 57",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_58",
+   "name": "Wave Top 58",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_59",
+   "name": "Wave Top 59",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_60",
+   "name": "Wave Top 60",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_61",
+   "name": "Wave Top 61",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_62",
+   "name": "Wave Top 62",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_63",
+   "name": "Wave Top 63",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_64",
+   "name": "Wave Top 64",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_65",
+   "name": "Wave Top 65",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_66",
+   "name": "Wave Top 66",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_67",
+   "name": "Wave Top 67",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_68",
+   "name": "Wave Top 68",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_69",
+   "name": "Wave Top 69",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_70",
+   "name": "Wave Top 70",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_71",
+   "name": "Wave Top 71",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_72",
+   "name": "Wave Top 72",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_73",
+   "name": "Wave Top 73",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_74",
+   "name": "Wave Top 74",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_75",
+   "name": "Wave Top 75",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_76",
+   "name": "Wave Top 76",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_77",
+   "name": "Wave Top 77",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_78",
+   "name": "Wave Top 78",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_79",
+   "name": "Wave Top 79",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_80",
+   "name": "Wave Top 80",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_81",
+   "name": "Wave Top 81",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_82",
+   "name": "Wave Top 82",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_83",
+   "name": "Wave Top 83",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_84",
+   "name": "Wave Top 84",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_85",
+   "name": "Wave Top 85",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_86",
+   "name": "Wave Top 86",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_87",
+   "name": "Wave Top 87",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_88",
+   "name": "Wave Top 88",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_89",
+   "name": "Wave Top 89",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_90",
+   "name": "Wave Top 90",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_91",
+   "name": "Wave Top 91",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_92",
+   "name": "Wave Top 92",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_93",
+   "name": "Wave Top 93",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_94",
+   "name": "Wave Top 94",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_95",
+   "name": "Wave Top 95",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_96",
+   "name": "Wave Top 96",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_97",
+   "name": "Wave Top 97",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_98",
+   "name": "Wave Top 98",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_99",
+   "name": "Wave Top 99",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_100",
+   "name": "Wave Top 100",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_101",
+   "name": "Wave Top 101",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_102",
+   "name": "Wave Top 102",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_103",
+   "name": "Wave Top 103",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_104",
+   "name": "Wave Top 104",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_105",
+   "name": "Wave Top 105",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_106",
+   "name": "Wave Top 106",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_107",
+   "name": "Wave Top 107",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_108",
+   "name": "Wave Top 108",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_109",
+   "name": "Wave Top 109",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_110",
+   "name": "Wave Top 110",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_111",
+   "name": "Wave Top 111",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_112",
+   "name": "Wave Top 112",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_113",
+   "name": "Wave Top 113",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_114",
+   "name": "Wave Top 114",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_115",
+   "name": "Wave Top 115",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_116",
+   "name": "Wave Top 116",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_117",
+   "name": "Wave Top 117",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_118",
+   "name": "Wave Top 118",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_119",
+   "name": "Wave Top 119",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_120",
+   "name": "Wave Top 120",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_121",
+   "name": "Wave Top 121",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_122",
+   "name": "Wave Top 122",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_123",
+   "name": "Wave Top 123",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_124",
+   "name": "Wave Top 124",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_125",
+   "name": "Wave Top 125",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_126",
+   "name": "Wave Top 126",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_127",
+   "name": "Wave Top 127",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wf_128",
+   "name": "Wave Top 128",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_1",
+   "name": "Wave Bottom 1",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_2",
+   "name": "Wave Bottom 2",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_3",
+   "name": "Wave Bottom 3",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_4",
+   "name": "Wave Bottom 4",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_5",
+   "name": "Wave Bottom 5",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_6",
+   "name": "Wave Bottom 6",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_7",
+   "name": "Wave Bottom 7",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_8",
+   "name": "Wave Bottom 8",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_9",
+   "name": "Wave Bottom 9",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_10",
+   "name": "Wave Bottom 10",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_11",
+   "name": "Wave Bottom 11",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_12",
+   "name": "Wave Bottom 12",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_13",
+   "name": "Wave Bottom 13",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_14",
+   "name": "Wave Bottom 14",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_15",
+   "name": "Wave Bottom 15",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_16",
+   "name": "Wave Bottom 16",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_17",
+   "name": "Wave Bottom 17",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_18",
+   "name": "Wave Bottom 18",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_19",
+   "name": "Wave Bottom 19",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_20",
+   "name": "Wave Bottom 20",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_21",
+   "name": "Wave Bottom 21",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_22",
+   "name": "Wave Bottom 22",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_23",
+   "name": "Wave Bottom 23",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_24",
+   "name": "Wave Bottom 24",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_25",
+   "name": "Wave Bottom 25",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_26",
+   "name": "Wave Bottom 26",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_27",
+   "name": "Wave Bottom 27",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_28",
+   "name": "Wave Bottom 28",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_29",
+   "name": "Wave Bottom 29",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_30",
+   "name": "Wave Bottom 30",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_31",
+   "name": "Wave Bottom 31",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_32",
+   "name": "Wave Bottom 32",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_33",
+   "name": "Wave Bottom 33",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_34",
+   "name": "Wave Bottom 34",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_35",
+   "name": "Wave Bottom 35",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_36",
+   "name": "Wave Bottom 36",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_37",
+   "name": "Wave Bottom 37",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_38",
+   "name": "Wave Bottom 38",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_39",
+   "name": "Wave Bottom 39",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_40",
+   "name": "Wave Bottom 40",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_41",
+   "name": "Wave Bottom 41",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_42",
+   "name": "Wave Bottom 42",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_43",
+   "name": "Wave Bottom 43",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_44",
+   "name": "Wave Bottom 44",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_45",
+   "name": "Wave Bottom 45",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_46",
+   "name": "Wave Bottom 46",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_47",
+   "name": "Wave Bottom 47",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_48",
+   "name": "Wave Bottom 48",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_49",
+   "name": "Wave Bottom 49",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_50",
+   "name": "Wave Bottom 50",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_51",
+   "name": "Wave Bottom 51",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_52",
+   "name": "Wave Bottom 52",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_53",
+   "name": "Wave Bottom 53",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_54",
+   "name": "Wave Bottom 54",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_55",
+   "name": "Wave Bottom 55",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_56",
+   "name": "Wave Bottom 56",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_57",
+   "name": "Wave Bottom 57",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_58",
+   "name": "Wave Bottom 58",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_59",
+   "name": "Wave Bottom 59",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_60",
+   "name": "Wave Bottom 60",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_61",
+   "name": "Wave Bottom 61",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_62",
+   "name": "Wave Bottom 62",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_63",
+   "name": "Wave Bottom 63",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_64",
+   "name": "Wave Bottom 64",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_65",
+   "name": "Wave Bottom 65",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_66",
+   "name": "Wave Bottom 66",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_67",
+   "name": "Wave Bottom 67",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_68",
+   "name": "Wave Bottom 68",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_69",
+   "name": "Wave Bottom 69",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_70",
+   "name": "Wave Bottom 70",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_71",
+   "name": "Wave Bottom 71",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_72",
+   "name": "Wave Bottom 72",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_73",
+   "name": "Wave Bottom 73",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_74",
+   "name": "Wave Bottom 74",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_75",
+   "name": "Wave Bottom 75",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_76",
+   "name": "Wave Bottom 76",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_77",
+   "name": "Wave Bottom 77",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_78",
+   "name": "Wave Bottom 78",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_79",
+   "name": "Wave Bottom 79",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_80",
+   "name": "Wave Bottom 80",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_81",
+   "name": "Wave Bottom 81",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_82",
+   "name": "Wave Bottom 82",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_83",
+   "name": "Wave Bottom 83",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_84",
+   "name": "Wave Bottom 84",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_85",
+   "name": "Wave Bottom 85",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_86",
+   "name": "Wave Bottom 86",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_87",
+   "name": "Wave Bottom 87",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_88",
+   "name": "Wave Bottom 88",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_89",
+   "name": "Wave Bottom 89",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_90",
+   "name": "Wave Bottom 90",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_91",
+   "name": "Wave Bottom 91",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_92",
+   "name": "Wave Bottom 92",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_93",
+   "name": "Wave Bottom 93",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_94",
+   "name": "Wave Bottom 94",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_95",
+   "name": "Wave Bottom 95",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_96",
+   "name": "Wave Bottom 96",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_97",
+   "name": "Wave Bottom 97",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_98",
+   "name": "Wave Bottom 98",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_99",
+   "name": "Wave Bottom 99",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_100",
+   "name": "Wave Bottom 100",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_101",
+   "name": "Wave Bottom 101",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_102",
+   "name": "Wave Bottom 102",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_103",
+   "name": "Wave Bottom 103",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_104",
+   "name": "Wave Bottom 104",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_105",
+   "name": "Wave Bottom 105",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_106",
+   "name": "Wave Bottom 106",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_107",
+   "name": "Wave Bottom 107",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_108",
+   "name": "Wave Bottom 108",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_109",
+   "name": "Wave Bottom 109",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_110",
+   "name": "Wave Bottom 110",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_111",
+   "name": "Wave Bottom 111",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_112",
+   "name": "Wave Bottom 112",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_113",
+   "name": "Wave Bottom 113",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_114",
+   "name": "Wave Bottom 114",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_115",
+   "name": "Wave Bottom 115",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_116",
+   "name": "Wave Bottom 116",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_117",
+   "name": "Wave Bottom 117",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_118",
+   "name": "Wave Bottom 118",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_119",
+   "name": "Wave Bottom 119",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_120",
+   "name": "Wave Bottom 120",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_121",
+   "name": "Wave Bottom 121",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_122",
+   "name": "Wave Bottom 122",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_123",
+   "name": "Wave Bottom 123",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_124",
+   "name": "Wave Bottom 124",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_125",
+   "name": "Wave Bottom 125",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_126",
+   "name": "Wave Bottom 126",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_127",
+   "name": "Wave Bottom 127",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wb_128",
+   "name": "Wave Bottom 128",
+   "min": 0,
+   "max": 108,
+   "default": 54,
+   "dynamic_display": true,
+   "display": "int",
+   "poll": false
+  },
+  {
+   "key": "wave_tap",
+   "name": "Wave Speed",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "wave_info",
+   "name": "Wave Info",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "value_pop",
+   "name": "Value Pop-over",
+   "options": [
+    "Off",
+    "osc_p1",
+    "osc_p2",
+    "osc_p3",
+    "osc_p4",
+    "osc_p5",
+    "osc_p6",
+    "osc_p7",
+    "f1_subtype",
+    "f2_subtype",
+    "fx_p1",
+    "fx_p2",
+    "fx_p3",
+    "fx_p4",
+    "fx_p5",
+    "fx_p6",
+    "fx_p7",
+    "fx_p8",
+    "fx_p9",
+    "fx_p10",
+    "fx_p11",
+    "fx_p12"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_pick_src",
+   "name": "Mod Pick Source",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_mode",
+   "name": "Mod Pick Mode",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_pick",
+   "name": "Mod Pick Target",
+   "options": [
+    "None",
+    "osc_p1",
+    "osc_p2",
+    "osc_p3",
+    "osc_p4",
+    "osc_p5",
+    "osc_p6",
+    "osc_p7",
+    "osc_pitch",
+    "mix_o1",
+    "mix_o2",
+    "mix_o3",
+    "mix_r12",
+    "mix_r23",
+    "mix_noise",
+    "mix_pfg",
+    "fm_depth",
+    "noise_color",
+    "osc_drift",
+    "sc_volume",
+    "sc_pan",
+    "sc_width",
+    "f1_cutoff",
+    "f1_res",
+    "f1_env",
+    "f1_ktrk",
+    "f2_cutoff",
+    "f2_res",
+    "f2_env",
+    "f2_ktrk",
+    "feedback",
+    "f_balance",
+    "highpass",
+    "ws_drive",
+    "aeg_a",
+    "aeg_d",
+    "aeg_s",
+    "aeg_r",
+    "feg_a",
+    "feg_d",
+    "feg_s",
+    "feg_r",
+    "lfo_rate",
+    "lfo_phase",
+    "lfo_amp",
+    "lfo_deform",
+    "lfo_delay",
+    "lfo_attack",
+    "lfo_hold",
+    "lfo_decay",
+    "lfo_sustain",
+    "lfo_release",
+    "fx_p1",
+    "fx_p2",
+    "fx_p3",
+    "fx_p4",
+    "fx_p5",
+    "fx_p6",
+    "fx_p7",
+    "fx_p8",
+    "fx_p9",
+    "fx_p10",
+    "fx_p11",
+    "fx_p12",
+    "send_1",
+    "send_2",
+    "send_3",
+    "send_4",
+    "ret_1",
+    "ret_2",
+    "ret_3",
+    "ret_4",
+    "portamento",
+    "volume",
+    "Rest"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_done",
+   "name": "Mod Pick Done",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "mod_bar",
+   "name": "Mod Pick Prompt",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "mm_osc_p1",
+   "name": "Mod Mark Osc Param 1",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p2",
+   "name": "Mod Mark Osc Param 2",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p3",
+   "name": "Mod Mark Osc Param 3",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p4",
+   "name": "Mod Mark Osc Param 4",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p5",
+   "name": "Mod Mark Osc Param 5",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p6",
+   "name": "Mod Mark Osc Param 6",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_p7",
+   "name": "Mod Mark Osc Param 7",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_pitch",
+   "name": "Mod Mark Osc Pitch",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_o1",
+   "name": "Mod Mark Osc 1 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_o2",
+   "name": "Mod Mark Osc 2 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_o3",
+   "name": "Mod Mark Osc 3 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_r12",
+   "name": "Mod Mark Ring 1x2 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_r23",
+   "name": "Mod Mark Ring 2x3 Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_noise",
+   "name": "Mod Mark Noise Level",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_mix_pfg",
+   "name": "Mod Mark Pre-Filter Gain",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fm_depth",
+   "name": "Mod Mark FM Depth",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_noise_color",
+   "name": "Mod Mark Noise Color",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_osc_drift",
+   "name": "Mod Mark Osc Drift",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_sc_volume",
+   "name": "Mod Mark Scene Volume",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_sc_pan",
+   "name": "Mod Mark Scene Pan",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_sc_width",
+   "name": "Mod Mark Scene Width",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f1_cutoff",
+   "name": "Mod Mark Filter 1 Cutoff",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f1_res",
+   "name": "Mod Mark Filter 1 Resonance",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f1_env",
+   "name": "Mod Mark Filter 1 FEG Amount",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f1_ktrk",
+   "name": "Mod Mark Filter 1 Keytrack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f2_cutoff",
+   "name": "Mod Mark Filter 2 Cutoff",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f2_res",
+   "name": "Mod Mark Filter 2 Resonance",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f2_env",
+   "name": "Mod Mark Filter 2 FEG Amount",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f2_ktrk",
+   "name": "Mod Mark Filter 2 Keytrack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feedback",
+   "name": "Mod Mark Feedback",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_f_balance",
+   "name": "Mod Mark Filter Balance",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_highpass",
+   "name": "Mod Mark Highpass",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ws_drive",
+   "name": "Mod Mark Waveshaper Drive",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_aeg_a",
+   "name": "Mod Mark Amp EG Attack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_aeg_d",
+   "name": "Mod Mark Amp EG Decay",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_aeg_s",
+   "name": "Mod Mark Amp EG Sustain",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_aeg_r",
+   "name": "Mod Mark Amp EG Release",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feg_a",
+   "name": "Mod Mark Filter EG Attack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feg_d",
+   "name": "Mod Mark Filter EG Decay",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feg_s",
+   "name": "Mod Mark Filter EG Sustain",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_feg_r",
+   "name": "Mod Mark Filter EG Release",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_rate",
+   "name": "Mod Mark LFO Rate",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_phase",
+   "name": "Mod Mark LFO Phase",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_amp",
+   "name": "Mod Mark LFO Amplitude",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_deform",
+   "name": "Mod Mark LFO Deform",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_delay",
+   "name": "Mod Mark LFO EG Delay",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_attack",
+   "name": "Mod Mark LFO EG Attack",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_hold",
+   "name": "Mod Mark LFO EG Hold",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_decay",
+   "name": "Mod Mark LFO EG Decay",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_sustain",
+   "name": "Mod Mark LFO EG Sustain",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_lfo_release",
+   "name": "Mod Mark LFO EG Release",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p1",
+   "name": "Mod Mark FX Param 1",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p2",
+   "name": "Mod Mark FX Param 2",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p3",
+   "name": "Mod Mark FX Param 3",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p4",
+   "name": "Mod Mark FX Param 4",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p5",
+   "name": "Mod Mark FX Param 5",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p6",
+   "name": "Mod Mark FX Param 6",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p7",
+   "name": "Mod Mark FX Param 7",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p8",
+   "name": "Mod Mark FX Param 8",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p9",
+   "name": "Mod Mark FX Param 9",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p10",
+   "name": "Mod Mark FX Param 10",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p11",
+   "name": "Mod Mark FX Param 11",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_fx_p12",
+   "name": "Mod Mark FX Param 12",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_send_1",
+   "name": "Mod Mark Send 1",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_send_2",
+   "name": "Mod Mark Send 2",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_send_3",
+   "name": "Mod Mark Send 3",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_send_4",
+   "name": "Mod Mark Send 4",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ret_1",
+   "name": "Mod Mark Return 1",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ret_2",
+   "name": "Mod Mark Return 2",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ret_3",
+   "name": "Mod Mark Return 3",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_ret_4",
+   "name": "Mod Mark Return 4",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_portamento",
+   "name": "Mod Mark Portamento",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mm_volume",
+   "name": "Mod Mark Volume",
+   "options": [
+    "None",
+    "Mod",
+    "Source",
+    "Can't",
+    "Selected"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_sel",
+   "name": "Mod Pick Selected",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_has",
+   "name": "Mod Pick Has Routings",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_clear_all",
+   "name": "Mod Pick Clear All",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "msrc_1",
+   "name": "Mod Source Mark Velocity",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_2",
+   "name": "Mod Source Mark Keytrack",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_3",
+   "name": "Mod Source Mark Poly AT",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_4",
+   "name": "Mod Source Mark Channel AT",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_5",
+   "name": "Mod Source Mark Pitch Bend",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_6",
+   "name": "Mod Source Mark Mod Wheel",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_7",
+   "name": "Mod Source Mark Macro 1",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_8",
+   "name": "Mod Source Mark Macro 2",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_9",
+   "name": "Mod Source Mark Macro 3",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_10",
+   "name": "Mod Source Mark Macro 4",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_11",
+   "name": "Mod Source Mark Macro 5",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_12",
+   "name": "Mod Source Mark Macro 6",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_13",
+   "name": "Mod Source Mark Macro 7",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_14",
+   "name": "Mod Source Mark Macro 8",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_15",
+   "name": "Mod Source Mark Amp EG",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_16",
+   "name": "Mod Source Mark Filter EG",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_17",
+   "name": "Mod Source Mark LFO 1",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_18",
+   "name": "Mod Source Mark LFO 2",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_19",
+   "name": "Mod Source Mark LFO 3",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_20",
+   "name": "Mod Source Mark LFO 4",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_21",
+   "name": "Mod Source Mark LFO 5",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_22",
+   "name": "Mod Source Mark LFO 6",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_23",
+   "name": "Mod Source Mark S-LFO 1",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_24",
+   "name": "Mod Source Mark S-LFO 2",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_25",
+   "name": "Mod Source Mark S-LFO 3",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_26",
+   "name": "Mod Source Mark S-LFO 4",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_27",
+   "name": "Mod Source Mark S-LFO 5",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_28",
+   "name": "Mod Source Mark S-LFO 6",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_29",
+   "name": "Mod Source Mark Timbre",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_30",
+   "name": "Mod Source Mark Rel. Velocity",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_31",
+   "name": "Mod Source Mark Random Bi",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_32",
+   "name": "Mod Source Mark Random Uni",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_33",
+   "name": "Mod Source Mark Altern. Bi",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_34",
+   "name": "Mod Source Mark Altern. Uni",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_35",
+   "name": "Mod Source Mark Breath",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_36",
+   "name": "Mod Source Mark Expression",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_37",
+   "name": "Mod Source Mark Sustain",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_38",
+   "name": "Mod Source Mark Lowest Key",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_39",
+   "name": "Mod Source Mark Highest Key",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "msrc_40",
+   "name": "Mod Source Mark Latest Key",
+   "options": [
+    "Off",
+    "Other",
+    "Here",
+    "Pick",
+    "Pick Other",
+    "Pick Here"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_ask",
+   "name": "Mod Pick Clear Ask",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_clear_here",
+   "name": "Mod Pick Clear Page",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "mod_clear_every",
+   "name": "Mod Pick Clear Every",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "mod_ask_cancel",
+   "name": "Mod Pick Clear Cancel",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "mod_pick_src_1",
+   "name": "Mod Pick Source Mixer",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_pick_src_2",
+   "name": "Mod Pick Source Filter",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_pick_src_3",
+   "name": "Mod Pick Source Env/Lfo",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_pick_src_6",
+   "name": "Mod Pick Source Fx",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_pick_src_7",
+   "name": "Mod Pick Source Patch",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0
+  },
+  {
+   "key": "mod_pick_src_5",
+   "name": "Mod New Source",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_row_1",
+   "name": "Mod List Row 1",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_num_1",
+   "name": "Mod List Number 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_src_1",
+   "name": "Mod List Source 1",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_tgt_1",
+   "name": "Mod List Target 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_depth_1",
+   "name": "Mod List Depth 1",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_row_2",
+   "name": "Mod List Row 2",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_num_2",
+   "name": "Mod List Number 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_src_2",
+   "name": "Mod List Source 2",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_tgt_2",
+   "name": "Mod List Target 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_depth_2",
+   "name": "Mod List Depth 2",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_row_3",
+   "name": "Mod List Row 3",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_num_3",
+   "name": "Mod List Number 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_src_3",
+   "name": "Mod List Source 3",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_tgt_3",
+   "name": "Mod List Target 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_depth_3",
+   "name": "Mod List Depth 3",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_row_4",
+   "name": "Mod List Row 4",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_num_4",
+   "name": "Mod List Number 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_src_4",
+   "name": "Mod List Source 4",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_tgt_4",
+   "name": "Mod List Target 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_depth_4",
+   "name": "Mod List Depth 4",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_row_5",
+   "name": "Mod List Row 5",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_num_5",
+   "name": "Mod List Number 5",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_src_5",
+   "name": "Mod List Source 5",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_tgt_5",
+   "name": "Mod List Target 5",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_depth_5",
+   "name": "Mod List Depth 5",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_row_6",
+   "name": "Mod List Row 6",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_num_6",
+   "name": "Mod List Number 6",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_src_6",
+   "name": "Mod List Source 6",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_tgt_6",
+   "name": "Mod List Target 6",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_depth_6",
+   "name": "Mod List Depth 6",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_row_7",
+   "name": "Mod List Row 7",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_num_7",
+   "name": "Mod List Number 7",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_src_7",
+   "name": "Mod List Source 7",
+   "options": [
+    "-",
+    "Velocity",
+    "Keytrack",
+    "Poly AT",
+    "Channel AT",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Macro 1",
+    "Macro 2",
+    "Macro 3",
+    "Macro 4",
+    "Macro 5",
+    "Macro 6",
+    "Macro 7",
+    "Macro 8",
+    "Amp EG",
+    "Filter EG",
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "S-LFO 1",
+    "S-LFO 2",
+    "S-LFO 3",
+    "S-LFO 4",
+    "S-LFO 5",
+    "S-LFO 6",
+    "Timbre",
+    "Rel. Velocity",
+    "Random Bi",
+    "Random Uni",
+    "Altern. Bi",
+    "Altern. Uni",
+    "Breath",
+    "Expression",
+    "Sustain",
+    "Lowest Key",
+    "Highest Key",
+    "Latest Key",
+    "Rest"
+   ],
+   "default": 0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_tgt_7",
+   "name": "Mod List Target 7",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_depth_7",
+   "name": "Mod List Depth 7",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "dynamic_display": true
+  },
+  {
+   "key": "ml_sel",
+   "name": "Mod List Selected",
+   "options": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_up",
+   "name": "Mod List Up",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "ml_down",
+   "name": "Mod List Down",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "ml_pos",
+   "name": "Mod List Position",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_info",
+   "name": "Mod List Info",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "ml_clear",
+   "name": "Mod List Clear",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "ml_clear_all",
+   "name": "Mod List Clear All",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "ml_ask",
+   "name": "Mod List Clear Ask",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "ml_yes",
+   "name": "Mod List Clear Yes",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "ml_no",
+   "name": "Mod List Clear Cancel",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": false,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "vp_open",
+   "name": "Voice Patch Pop-over",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "vp_close",
+   "name": "Voice Patch Close",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "vp_page",
+   "name": "Voice Patch Sub-page",
+   "options": [
+    "Browse",
+    "Voice"
+   ],
+   "default": 0
+  },
+  {
+   "key": "vp_view",
+   "name": "Voice Patch View",
+   "options": [
+    "Closed",
+    "Browse",
+    "Voice"
+   ],
+   "default": 0
+  },
+  {
+   "key": "vp_shown",
+   "name": "Voice Patch Shown",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "vp_back",
+   "name": "Voice Patch Can Revert",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "vp_revert",
+   "name": "Patch Revert",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_1",
+   "name": "Browser Source 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbs_2",
+   "name": "Browser Source 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbs_3",
+   "name": "Browser Source 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbs_4",
+   "name": "Browser Source 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbs_5",
+   "name": "Browser Source 5",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbs_6",
+   "name": "Browser Source 6",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbs_7",
+   "name": "Browser Source 7",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbs_sel",
+   "name": "Browser Source Row",
+   "options": [
+    "Up",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "Down"
+   ],
+   "default": 1,
+   "reset": false
+  },
+  {
+   "key": "pbs_up",
+   "name": "Browser Source Up",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbs_dn",
+   "name": "Browser Source Down",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_1",
+   "name": "Browser Type 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbt_2",
+   "name": "Browser Type 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbt_3",
+   "name": "Browser Type 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbt_4",
+   "name": "Browser Type 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbt_5",
+   "name": "Browser Type 5",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbt_6",
+   "name": "Browser Type 6",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbt_7",
+   "name": "Browser Type 7",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbt_sel",
+   "name": "Browser Type Row",
+   "options": [
+    "Up",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "Down"
+   ],
+   "default": 1,
+   "reset": false
+  },
+  {
+   "key": "pbt_up",
+   "name": "Browser Type Up",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbt_dn",
+   "name": "Browser Type Down",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_1",
+   "name": "Browser Patch 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_2",
+   "name": "Browser Patch 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_3",
+   "name": "Browser Patch 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_4",
+   "name": "Browser Patch 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_5",
+   "name": "Browser Patch 5",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_6",
+   "name": "Browser Patch 6",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_7",
+   "name": "Browser Patch 7",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pbp_sel",
+   "name": "Browser Patch Row",
+   "options": [
+    "Up",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "Down"
+   ],
+   "default": 1,
+   "reset": false
+  },
+  {
+   "key": "pbp_up",
+   "name": "Browser Patch Up",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pbp_dn",
+   "name": "Browser Patch Down",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_pos",
+   "name": "Browser Position",
    "min": 0.0,
    "max": 1.0,
    "default": 0.0,

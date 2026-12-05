@@ -261,6 +261,14 @@ else()
   IF(LUAJIT_DISABLE_JIT)
     LIST(APPEND TARGET_ARCH "LUAJIT_DISABLE_JIT")   # SurgeXXL: buildvm built for the host in a cross build
   ENDIF()
+  # SurgeXXL: the byte order, as LuaJIT's own Makefile passes it. vm_arm64.dasc picks a bytecode's operand offsets by
+  # ENDIAN_LE; without it a little-endian arm64 VM read them as big-endian and crashed in the first Formula LFO
+  LJ_TEST_ARCH_VALUE(LJ_LE 1)
+  IF(LJ_LE_1)
+    SET(DASM_FLAGS ${DASM_FLAGS} -D ENDIAN_LE)
+  ELSE()
+    SET(DASM_FLAGS ${DASM_FLAGS} -D ENDIAN_BE)
+  ENDIF()
   LJ_TEST_ARCH_VALUE(LJ_ARCH_BITS 64)
   IF(LJ_ARCH_BITS_64)
     SET(DASM_FLAGS ${DASM_FLAGS} -D P64)
@@ -367,7 +375,10 @@ else()
     add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${_target}
       COMMAND ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/buildvm ARGS -m ${_mode} -o ${CMAKE_CURRENT_BINARY_DIR}/${_target} ${ARGN}
       WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-      DEPENDS buildvm ${ARGN}
+      # SurgeXXL: and on buildvm's sources. In a cross build buildvm is a custom target with no output file, so
+      # depending on it only orders the steps: a changed buildvm_arch.h (dynasm's flags) rebuilt buildvm but left
+      # the old lj_vm.S in the build directory.
+      DEPENDS buildvm ${SRC_BUILDVM} ${ARGN}
       )
   endmacro(add_buildvm_target)
 

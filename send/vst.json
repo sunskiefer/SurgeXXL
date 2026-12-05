@@ -1,0 +1,14 @@
+{
+  "name": "SurgeXXL Audio Send",
+  "vendor": "L'Cronx",
+  "uid": "AnSa",
+  "version": 1000,
+  "so": "surgexxl_send.so",
+  "params": "params.json",
+  "layout": "layout.conf",
+  "title_font": "../art/fonts/TitilliumWeb-SemiBold.ttf",
+  "effect": true,
+  "cc": false,
+  "nrpn": false,
+  "skin_post": "skin_post.py"
+}

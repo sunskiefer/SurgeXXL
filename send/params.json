@@ -1,0 +1,9 @@
+{
+ "name": "SurgeXXL Audio Send",
+ "params": [
+  {"key": "send", "name": "Send Level", "min": -24.0, "max": 12.0, "default": 0.0, "unit": "dB", "dynamic_display": true},
+  {"key": "thru", "name": "Track Output", "options": ["Silent", "Input"], "default": 1},
+  {"key": "status", "name": "Link", "min": 0, "max": 1, "type": "readout", "display": "string"},
+  {"key": "level", "name": "Input Level", "min": 0, "max": 1, "type": "readout", "display": "string"}
+ ]
+}

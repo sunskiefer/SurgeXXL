@@ -25,6 +25,12 @@
    on Linux it replaces `~/Documents/Surge XT` as Surge's user folder (Patches, Wavetables, ...).
 4. `libs/LuaJitLib/CMakeLists.txt`: with `LUAJIT_DISABLE_JIT` the define also reaches LuaJIT's architecture tests
    (so DynASM gets no `-D JIT`) and the cross-built `buildvm`; upstream's CMake mixes a JIT VM with a no-JIT build.
+5. `libs/LuaJitLib/CMakeLists.txt`: DynASM gets the byte order (`-D ENDIAN_LE` / `-D ENDIAN_BE`, from `LJ_LE`), as
+   LuaJIT's own Makefile passes it. `vm_arm64.dasc` picks each bytecode's operand offsets by it; without it every
+   aarch64 build (the 64-bit MPCs', and the offline tests on an aarch64 machine) read them as big-endian and crashed
+   in the first Formula LFO (`lj_BC_ISGE`, 2026-12-04). The Force's `vm_arm.dasc` doesn't use it.
+   The generated `lj_vm.S` / `lj_*def.h` also depend on buildvm's sources (`buildvm_arch.h` included): in a cross build
+   buildvm is a custom target without an output file, so a flag change rebuilt buildvm and kept the old `lj_vm.S`.
 
 ### Build settings (CMakeLists.txt, tools/armv7-zig.cmake)
 
@@ -34,5 +40,5 @@ gone and NEON on, the rest, Airwindows included, builds and passes the offline t
 modulators run in LuaJIT's interpreter: no JIT code pages inside MPC). The device build targets the Force's Cortex-A17
 with NEON and 64-bit file offsets.
 
-To re-vendor a newer Surge: copy the same folders from the new tag, re-apply the four changes (search "SurgeXXL"),
+To re-vendor a newer Surge: copy the same folders from the new tag, re-apply the five changes (search "SurgeXXL"),
 run `test/dump_facts` to refresh `tools/surge_facts.json`, then `test/run_tests.sh`.

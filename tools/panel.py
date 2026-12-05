@@ -12,17 +12,24 @@ the descriptions here. Coordinates are page pixels (x 0..1280, y 0..628); layout
 (y + 86).
 
 Q-Links come from qlinks.json, the file the SurgeXXL Q-Link Map saves (format "qlink-map 1", as BAZZLINE's): per page,
-knob n = Q-Link page (n-1)//8 + 1, knob (n-1)%8 + 1. A page missing from it gets the default order (DEFAULT_QLINKS).
+number n = Q-Link page (n-1)//16 + 1, knob bank ((n-1)//8)%2 + 1 (the Force's KNOBS button), knob (n-1)%8 + 1. A page
+missing from it gets the default order (DEFAULT_QLINKS).
 """
 import json
+import math
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_params  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 Y0 = 86
 W, H = 1280, 628
 BG = (0x28, 0x28, 0x28)
 QLINK_FILE = os.path.join(ROOT, "qlinks.json")
+BANK = 8              # one knob bank: the Force's eight Q-Link knobs
+QLINK_PAGE = 2 * BANK  # one Q-Link (sub-)page: MPC's 16 Q-Links, two knob banks the KNOBS button switches between
 
 TABS = ["OSC", "MIXER", "FILTER", "ENV / LFO", "STEP SEQ", "MOD", "FX", "PATCH"]
 PAGE_IDS = ["osc", "mixer", "filter", "envlfo", "stepseq", "mod", "fx", "patch"]
@@ -44,10 +51,23 @@ def options(key):
 #   ckss    VCV's CKSS switch (an Off/On option): x, y, k
 #   fader   BAZZLINE's mixer fader: x, y, s (scale of its 40 x 182 px box)
 #   lit     BAZZLINE's lit key (an Off/On option): x, y, size
-#   seg     option buttons: rects [(x, y, w, h)] one per option, texts, font size
+#   seg     option buttons: rects [(x, y, w, h)] one per option, texts, font size; look="select": nothing drawn but an
+#           orange frame round the selected one (a list's selected row, over its cell)
+#   hslider a horizontal bipolar slider (the MOD list's DEPTH): x, y, w, h, value_rect (its value text), value_size
 #   button  a trigger: x, y, w, h, text, style (dark / orange / red)
-#   popup   a field that opens the option list (mpc-vst-plugins popup): x, y, w, h
+#   popup   a field that opens the option list (mpc-vst-plugins popup): x, y, w, h; face="TEXT": drawn as an orange
+#           button (no value text); field="row": its box is part of the field, shown and hidden with it (when=)
 #   readout live text: x, y, w, h, size, colour, align
+#   wave    the live waveform: x, y, cols columns of col_w px, h tall (wf_1..wf_<cols>, one level per px)
+#   modbar  pick mode's prompt bar (modulation from the page, gen_params mod_pick): x, y, w, h, texts [(x, y, w, s,
+#           size, colour, align)], dims [("knob", cx, cy, s) | ("button", x, y, w, h, text)]: the dimmed stand-ins
+#           drawn in its picture for controls shown only sometimes, ask (x, y, w, h): the panel over them while
+#           mod_ask is On; shown while mod_mode is On, over the page, with its controls (when="mod_mode:On",
+#           "mod_sel:On", "mod_has:On", "mod_ask:On"). A page with a modbar also gets the MOD triangle (the popup with tri=True)
+#           and, from panel_art, a mark and a tap plate on each of its modulation targets (gen_params.MOD_TARGETS)
+#   pop     value pop-overs (key: the option parameter that says which is up, 0 none, n gen_params.POP_KEYS[n - 1]): one
+#           per keys[i], w wide, over that control's value text (its row, 12 px taller, at its size) and centred on it,
+#           kept inside x0..x1 (default: the frame it is in)
 C = []
 
 
@@ -85,8 +105,54 @@ def readout(tab, key, x, y, w, h, size=20, colour="fb9013", align="left"):
     return add(tab, "readout", key, x=x, y=y, w=w, h=h, size=size, colour=colour, align=align)
 
 
-def popup(tab, key, x, y, w, h):
-    return add(tab, "popup", key, x=x, y=y, w=w, h=h)
+def popup(tab, key, x, y, w, h, **kw):
+    return add(tab, "popup", key, x=x, y=y, w=w, h=h, **kw)
+
+
+# Pick mode: the MOD triangle in the top right corner of every page with modulation targets (gen_params.MOD_PAGES) opens
+# that page's source list (gen_params.mod_list_key: MOD_LIST, 7 columns of 58 px tall cells under their headings, over
+# the whole page below the triangle); a source picked shows the bar across the top (BAR): the prompt, then DEPTH, CLEAR
+# and CL.ALL, and away from them DONE. DEPTH and CLEAR are shown while a routing is selected (mod_sel), CL.ALL while the
+# source has one (mod_has); otherwise the bar's picture has them dimmed (the modbar's dims). CL.ALL's question (mod_ask)
+# covers them (the modbar's ask) with THIS PAGE, ALL PAGES and CANCEL. mod_corner() builds the same corner and bar on
+# every such page (after the page's own controls: main() checks that the bar and the triangle cover no modulation
+# target, which pick mode must be able to tap). The bar may cover other controls while pick mode is on (ENV / LFO's
+# LFO buttons, FX's slot buttons, MIXER's fader names): it starts at x 176, left of FILTER's Drive, so that its DEPTH
+# knob is MOD_DEPTH_S px, big enough to turn with a finger.
+MOD_LIST_GROUPS = [("MIDI", 6), ("MACROS", 8), ("ENVELOPES", 2), ("VOICE LFO", 6), ("SCENE LFO", 6),
+                   ("RANDOM / MPE", 6), ("CC / KEYS", 6)]
+MOD_LIST = {"x": 13, "y": 60, "cw": 170, "rh": 58, "gap": 8, "vgap": 6, "pad": 8, "head": 40}
+MOD_BLUE = (0x4a, 0xa8, 0xff)
+MOD_BAR_H = 70
+MOD_TRI = 56
+MOD_DEPTH_S = 60
+BAR = (176, 2, 940, MOD_BAR_H)
+
+
+def mod_corner(tab):
+    """the MOD triangle and pick mode's bar on page tab"""
+    popup(tab, gen_params.mod_list_key(tab), W - 2 - MOD_TRI, 0, MOD_TRI, MOD_TRI, tri=True)
+    x, y, w, h = BAR
+    by, bh = y + 9, h - 18                           # the buttons
+    knob_cx, knob_cy, knob_s = x + 484, y + h // 2, MOD_DEPTH_S
+    clear = (x + 620, by, 88, bh)
+    clear_all = (x + 716, by, 88, bh)
+    done = (x + w - 96, by, 86, bh)
+    ask = (x + 390, y + 4, w - 394, h - 8)
+    add(tab, "modbar", "mod_mode", x=x, y=y, w=w, h=h, ask=ask,
+        texts=[(x + 382, knob_cy - 13, 60, "DEPTH", 20, (0xcf, 0xcf, 0xcf), "right")],
+        dims=[("knob", knob_cx, knob_cy, knob_s), ("button",) + clear + ("CLEAR",),
+              ("button",) + clear_all + ("CL.ALL",)])
+    readout(tab, "mod_bar", x + 12, y + 4, 378, h - 8, size=38, colour="7cc4ff").update(when="mod_mode:On")
+    knob(tab, "mod_depth", knob_cx, knob_cy, knob_s, "", value=True, value_side="right", vw=98, value_size=34,
+         when="mod_sel:On")
+    button(tab, "mod_clear", *clear, "CLEAR", style="red", fs=24).update(when="mod_sel:On")
+    button(tab, "mod_clear_all", *clear_all, "CL.ALL", style="red", fs=24).update(when="mod_has:On")
+    button(tab, "mod_done", *done, "DONE", style="orange", fs=26).update(when="mod_mode:On")
+    ax = ask[0] + 10
+    button(tab, "mod_clear_here", ax, by, 150, bh, "THIS PAGE", style="red", fs=24).update(when="mod_ask:On")
+    button(tab, "mod_clear_every", ax + 160, by, 160, bh, "ALL PAGES", style="red", fs=24).update(when="mod_ask:On")
+    button(tab, "mod_ask_cancel", x + w - 124, by, 114, bh, "CANCEL", style="dark", fs=24).update(when="mod_ask:On")
 
 
 # Baked (static) artwork: frames with a title tab, sub-headers, text, LCD windows, lines.
@@ -105,6 +171,21 @@ def text(tab, x, y, w, s, size=16, colour=(255, 255, 255), align="center"):
     ART[tab].append(("text", x, y, w, s, size, colour, align))
 
 
+def text_ink(tab, cx, cy, s, size=16, colour=(255, 255, 255)):
+    """lettering whose ink (not its font line box) is centred on (cx, cy)"""
+    ART[tab].append(("ink", cx, cy, s, size, colour))
+
+
+def dial_labels(tab, p, cx, cy, r, sweep, texts, size=26, colour=(255, 255, 255)):
+    """an option knob's option names around it, each at r px out along the angle its frame's pointer points (the
+    knob's frames: -sweep .. +sweep degrees from straight up, options evenly spaced, as panel_art.knob_frames)"""
+    n = len(p["options"])
+    assert len(texts) == n
+    for i, s in enumerate(texts):
+        a = math.radians(-sweep + 2 * sweep * i / (n - 1))
+        text_ink(tab, cx + r * math.sin(a), cy - r * math.cos(a), s, size, colour)
+
+
 def lcd(tab, x, y, w, h):
     ART[tab].append(("lcd", x, y, w, h))
 
@@ -115,44 +196,56 @@ def line(tab, x, y, w, h, colour=(0x3e, 0x3e, 0x3e)):
 
 # ---------------------------------------------------------------------------------------------------------- 0 OSC
 T = 0
+# Sized for the Force's ~215 ppi screen (tools/text_audit.py): drawn lettering in Barlow Condensed, 22-30 px; live text
+# (MPC font heights, ~1.52 x a font px): values 38-40, the wavetable name 56. The sliders are 100 px apart so their
+# values and two-line names fit; the Pitch / Octave column gave up the room.
 frame(T, 12, 26, 1256, 590, "OSCILLATORS")
 line(T, 268, 52, 2, 540)
-line(T, 946, 52, 2, 540)
-header(T, 36, 50, 210, "OSC")
-seg(T, "osc_sel", grid(36, 86, 66, 50, 3, 3), fs=26)
-header(T, 36, 150, 210, "TYPE")
-seg(T, "osc_type", grid(36, 186, 102, 36, 2, 12), fs=15)
-add(T, "ckss", "osc_keytrack", x=62, y=466, k=3)
-add(T, "ckss", "osc_retrig", x=168, y=466, k=3)
-text(T, 26, 442, 120, "On", 14, (0xcf, 0xcf, 0xcf))
-text(T, 132, 442, 120, "On", 14, (0xcf, 0xcf, 0xcf))
-text(T, 26, 534, 120, "Keytrack", 18)
-text(T, 132, 534, 120, "Retrigger", 18)
-# the wavetable: name and folder, its picture, browsing
-lcd(T, 292, 52, 636, 140)
-readout(T, "wt_name", 304, 62, 410, 40, size=26)
-readout(T, "wt_folder", 304, 108, 410, 26, size=15, colour="c97a1c")
-add(T, "picture", "wt_pic", x=720, y=58, w=200, h=128)
-button(T, "wt_prev", 292, 202, 58, 40, "<")
-button(T, "wt_next", 356, 202, 58, 40, ">")
-button(T, "wt_cat_prev", 420, 202, 120, 40, "< FOLDER", fs=15)
-button(T, "wt_cat_next", 546, 202, 120, 40, "FOLDER >", fs=15)
-button(T, "wt_rescan", 672, 202, 110, 40, "RESCAN", fs=15)
-knob(T, "wt", 868, 222, 44, "", value=False)
-text(T, 800, 248, 136, "TABLE", 13, (0xcf, 0xcf, 0xcf))
-# the type's seven parameters (their names per type: LABEL_STRIPS)
+line(T, 980, 52, 2, 540)
+header(T, 36, 50, 222, "OSC")
+seg(T, "osc_sel", grid(36, 86, 70, 50, 3, 3), fs=30)
+header(T, 36, 150, 222, "TYPE")
+seg(T, "osc_type", grid(32, 186, 110, 36, 2, 12), fs=26)
+add(T, "ckss", "osc_keytrack", x=66, y=474, k=3)
+add(T, "ckss", "osc_retrig", x=182, y=474, k=3)
+text(T, 32, 446, 110, "ON", 22, (0xcf, 0xcf, 0xcf))
+text(T, 148, 446, 110, "ON", 22, (0xcf, 0xcf, 0xcf))
+text(T, 32, 544, 110, "Keytrack", 26)
+text(T, 148, 544, 110, "Retrigger", 26)
+# the wavetable: name and folder, the live waveform, browsing
+lcd(T, 292, 52, 668, 140)
+readout(T, "wt_name", 302, 54, 380, 64, size=56)
+readout(T, "wt_folder", 302, 118, 380, 40, size=40, colour="c97a1c")
+# the selected oscillator's waveform, live: WAVE_COLS columns of col_w px, each a filmstrip of its levels (panel_art)
+add(T, "wave", "wf_1", x=692, y=58, col_w=2, cols=gen_params.WAVE_COLS, h=gen_params.WAVE_LEVELS)
+# a tap on it steps its speed (a clear button over it); the line under it: the speed and the plugin's timing
+button(T, "wave_tap", 692, 58, 2 * gen_params.WAVE_COLS, gen_params.WAVE_LEVELS, "", style="clear")
+readout(T, "wave_info", 692, 166, 2 * gen_params.WAVE_COLS, 25, size=28, colour="8a6a3a")
+button(T, "wt_prev", 292, 202, 60, 44, "<", fs=30)
+button(T, "wt_next", 358, 202, 60, 44, ">", fs=30)
+button(T, "wt_cat_prev", 424, 202, 132, 44, "< FOLDER", fs=24)
+button(T, "wt_cat_next", 562, 202, 132, 44, "FOLDER >", fs=24)
+button(T, "wt_rescan", 700, 202, 120, 44, "RESCAN", fs=24)
+knob(T, "wt", 932, 224, 44, "", value=False)
+text(T, 830, 213, 72, "TABLE", 22, (0xcf, 0xcf, 0xcf), align="right")
+# the type's seven parameters (their names per type, two lines: panel_art's per-type strips)
 for i in range(7):
-    slider(T, "osc_p%d" % (i + 1), 300 + i * 90, 262, 2.85, labels_by="osc_type")
-knob(T, "osc_pitch", 1106, 140, 130, "Pitch", fs=22)
-knob(T, "osc_octave", 1106, 372, 96, "", detents=True, value=False)
-for i, t in enumerate(options("osc_octave")):
-    import math
-    a = math.radians(-149.4 + i * 49.8)
-    text(T, int(1106 + 70 * math.sin(a) - 22), int(372 - 70 * math.cos(a) - 11), 44, t, 16)
-text(T, 1046, 448, 120, "Octave", 22)
+    slider(T, "osc_p%d" % (i + 1), 290 + i * 100, 262, 2.7, labels_by="osc_type", lfs=26, llines=2, lmaxw=96,
+           value_size=38)
+# a value MPC would cut ("Inharmo...") shown whole for a second after its slider is set, kept between the column lines
+add(T, "pop", "value_pop", keys=["osc_p%d" % (i + 1) for i in range(7)], w=240, x0=274, x1=976)
+knob(T, "osc_pitch", 1124, 140, 130, "Pitch", fs=30, value_size=40)
+# Octave: its seven detents 45 degrees apart (not Rogan's +-149.4 sweep), so -2 / +2 sit level with the knob's centre
+# and -3 / +3 on the diagonals; each option's number centred (by its ink) on the line its pointer points along
+knob(T, "osc_octave", 1124, 404, 96, "", detents=True, value=False, sweep=135)
+dial_labels(T, P["osc_octave"], 1124, 404, 80, 135, options("osc_octave"), 26)
+text(T, 1064, 512, 120, "Octave", 30)
 
 # ---------------------------------------------------------------------------------------------------------- 1 MIXER
+# All pages are sized as the OSC page (tools/text_audit.py): lettering 22 px ALL CAPS or 24-26 px, values at MPC height
+# 34-38, headers 24.
 T = 1
+DIM = (0xcf, 0xcf, 0xcf)
 frame(T, 12, 26, 896, 590, "MIXER")
 frame(T, 924, 26, 344, 590, "SCENE")
 CH = [("o1", "OSC 1"), ("o2", "OSC 2"), ("o3", "OSC 3"), ("r12", "RING 1x2"), ("r23", "RING 2x3"), ("noise", "NOISE"),
@@ -161,168 +254,285 @@ for i, (k, name) in enumerate(CH):
     x0 = 30 + i * 124
     if i:
         line(T, x0 - 7, 52, 2, 546, (0x3a, 0x3a, 0x3a))
-    text(T, x0, 50, 112, name, 16)
-    add(T, "fader", "mix_%s" % k, x=x0 + 26, y=80, s=1.5, lcd=(x0 + 12, 362, 88, 32))
+    text(T, x0, 48, 112, name, 22)
+    add(T, "fader", "mix_%s" % k, x=x0 + 26, y=84, s=1.5, lcd=(x0 + 4, 364, 104, 38), lcd_size=38)
     if k == "pfg":
-        text(T, x0, 412, 112, "GAIN", 15, (0xcf, 0xcf, 0xcf))
+        text(T, x0, 416, 112, "GAIN", 22, DIM)
         continue
-    add(T, "lit", "mute_%s" % k, x=x0 + 20, y=406, size=30)
-    add(T, "lit", "solo_%s" % k, x=x0 + 62, y=406, size=30)
-    text(T, x0 + 5, 440, 60, "MUTE", 13, (0xcf, 0xcf, 0xcf))
-    text(T, x0 + 47, 440, 60, "SOLO", 13, (0xcf, 0xcf, 0xcf))
-    text(T, x0, 474, 112, "ROUTE", 13, (0xcf, 0xcf, 0xcf))
-    seg(T, "route_%s" % k, [(x0 + 2, 496, 32, 34), (x0 + 36, 496, 44, 34), (x0 + 82, 496, 32, 34)], fs=12)
+    add(T, "lit", "mute_%s" % k, x=x0 + 10, y=414, size=40)
+    add(T, "lit", "solo_%s" % k, x=x0 + 62, y=414, size=40)
+    text(T, x0 - 4, 460, 68, "MUTE", 22, DIM)
+    text(T, x0 + 48, 460, 68, "SOLO", 22, DIM)
+    text(T, x0, 496, 112, "ROUTE", 22, DIM)
+    seg(T, "route_%s" % k, [(x0 - 4, 524, 32, 44), (x0 + 30, 524, 52, 44), (x0 + 84, 524, 32, 44)], fs=22)
 header(T, 944, 50, 304, "FM ROUTING")
-seg(T, "fm_routing", grid(944, 88, 150, 36, 2, 4), fs=15)
-knob(T, "fm_depth", 990, 222, 70, "FM Depth", fs=15)
-knob(T, "noise_color", 1096, 222, 70, "Noise Color", fs=15)
-knob(T, "osc_drift", 1202, 222, 70, "Osc Drift", fs=15)
-header(T, 944, 304, 304, "OUTPUT")
-add(T, "fader", "sc_volume", x=962, y=334, s=1.32, lcd=None)
-text(T, 930, 576, 120, "VOLUME", 15)
-knob(T, "sc_pan", 1150, 384, 70, "Pan", fs=15)
-knob(T, "sc_width", 1150, 500, 70, "Width", fs=15)
+seg(T, "fm_routing", grid(944, 88, 150, 40, 2, 4), fs=26)
+knob(T, "fm_depth", 990, 238, 64, "FM Depth", fs=24, value_size=36)
+knob(T, "noise_color", 1096, 238, 64, "Noise Color", fs=24, value_size=36)
+knob(T, "osc_drift", 1202, 238, 64, "Osc Drift", fs=24, value_size=36)
+header(T, 944, 344, 304, "OUTPUT")
+text(T, 930, 380, 112, "VOLUME", 22)
+add(T, "fader", "sc_volume", x=966, y=410, s=1.0, lcd=None)
+knob(T, "sc_pan", 1112, 444, 64, "Pan", fs=24, value_size=36)
+knob(T, "sc_width", 1210, 444, 64, "Width", fs=24, value_size=36)
 
 # ---------------------------------------------------------------------------------------------------------- 2 FILTER
 T = 2
-frame(T, 12, 26, 860, 116, "CONFIG")
-frame(T, 888, 26, 380, 116, "WAVESHAPER")
-frame(T, 12, 176, 470, 440, "FILTER 1")
-frame(T, 498, 176, 284, 440, "BLOCK")
-frame(T, 798, 176, 470, 440, "FILTER 2")
-seg(T, "fb_config", grid(30, 62, 98, 56, 8, 8), fs=16)
-popup(T, "ws_type", 906, 62, 214, 52)
-knob(T, "ws_drive", 1196, 86, 58, "", value=False)
-text(T, 1150, 118, 92, "DRIVE", 13, (0xcf, 0xcf, 0xcf))
+frame(T, 12, 26, 860, 128, "CONFIG")
+frame(T, 888, 26, 380, 128, "WAVESHAPER")
+frame(T, 12, 190, 470, 426, "FILTER 1")
+frame(T, 498, 190, 284, 426, "BLOCK")
+frame(T, 798, 190, 470, 426, "FILTER 2")
+seg(T, "fb_config", grid(30, 60, 98, 56, 8, 8), fs=26)
+popup(T, "ws_type", 906, 60, 260, 56)
+knob(T, "ws_drive", 1210, 84, 52, "", value=False)
+text(T, 1160, 116, 100, "DRIVE", 22, DIM)
 for n, x0 in ((1, 12), (2, 798)):
-    popup(T, "f%d_type" % n, x0 + 18, 202, 230, 46)
-    knob(T, "f%d_subtype" % n, x0 + 410, 216, 40, "", value=True, vw=90)
-    text(T, x0 + 348, 210, 60, "SUB", 13, (0xcf, 0xcf, 0xcf), align="right")
+    popup(T, "f%d_type" % n, x0 + 18, 214, 250, 50)
+    knob(T, "f%d_subtype" % n, x0 + 406, 236, 40, "", value=True, vw=90, value_size=30)
+    text(T, x0 + 270, 228, 90, "SUB", 22, DIM, align="right")
     for i, (k, lab) in enumerate((("cutoff", "Cutoff"), ("res", "Resonance"), ("env", "FEG Amt"), ("ktrk", "Keytrack"))):
-        slider(T, "f%d_%s" % (n, k), x0 + 32 + i * 110, 272, 2.75, lab)
-add(T, "lit", "f2_linkres", x=818, y=572, size=30)
-text(T, 852, 576, 150, "LINK RESONANCE", 13, align="left")
-add(T, "lit", "f2_offset", x=1010, y=572, size=30)
-text(T, 1044, 576, 220, "FILTER 2 OFFSET MODE", 13, align="left")
+        slider(T, "f%d_%s" % (n, k), x0 + 32 + i * 110, 296, 2.3, lab, fs=26, value_size=36)
+add(T, "pop", "value_pop", keys=["f1_subtype", "f2_subtype"], w=270)    # "High -> High -> High, Second"
+add(T, "lit", "f2_linkres", x=818, y=572, size=34)
+text(T, 858, 578, 150, "LINK RESONANCE", 22, align="left")
+add(T, "lit", "f2_offset", x=1016, y=572, size=34)
+text(T, 1056, 578, 210, "FILTER 2 OFFSET MODE", 22, align="left")
 for i, (k, lab) in enumerate((("feedback", "Feedback"), ("f_balance", "Balance"), ("highpass", "Highpass"))):
-    slider(T, k, 514 + i * 88, 272, 2.75, lab, colour="yellow", fs=16)
+    slider(T, k, 518 + i * 90, 296, 2.3, lab, colour="yellow", fs=24, value_size=32)
 
 # ---------------------------------------------------------------------------------------------------------- 3 ENV / LFO
 T = 3
 frame(T, 12, 26, 616, 590, "ENVELOPES")
 frame(T, 644, 26, 624, 590, "LFO")
+# the two envelopes one above the other (side by side their eight sliders were too close for readable values)
 for gi, (pre, title, col) in enumerate((("aeg", "AMP EG", "red"), ("feg", "FILTER EG", "yellow"))):
-    x0 = 30 + gi * 298
-    header(T, x0, 50, 284, title)
+    y0 = 50 + gi * 286
+    header(T, 30, y0, 580, title)
     for i, k in enumerate("adsr"):
-        slider(T, "%s_%s" % (pre, k), x0 + 4 + i * 72, 98, 2.6, k.upper(), colour=col, fs=22)
-    seg(T, "%s_mode" % pre, [(x0 + 6, 404, 134, 40), (x0 + 144, 404, 134, 40)], ["DIGITAL", "ANALOG"], fs=15)
-    for i, (k, lab) in enumerate((("ash", "ATK SHAPE"), ("dsh", "DEC SHAPE"), ("rsh", "REL SHAPE"))):
-        text(T, x0 + i * 96, 458, 92, lab, 12, (0xcf, 0xcf, 0xcf))
-        knob(T, "%s_%s" % (pre, k), x0 + 46 + i * 96, 504, 50, "", detents=True, value=True)
-seg(T, "lfo_sel", grid(660, 52, 94, 44, 6, 6, gx=5), fs=15)
-seg(T, "lfo_shape", grid(660, 112, 113, 36, 5, 10), fs=14)
+        slider(T, "%s_%s" % (pre, k), 46 + i * 96, y0 + 38, 1.5, k.upper(), colour=col, fs=30, value_size=34)
+    seg(T, "%s_mode" % pre, [(424, y0 + 40, 186, 40), (424, y0 + 86, 186, 40)], ["DIGITAL", "ANALOG"], fs=22)
+    for i, (k, lab) in enumerate((("ash", "ATK"), ("dsh", "DEC"), ("rsh", "REL"))):
+        text(T, 420, y0 + 138 + i * 48, 50, lab, 22, DIM, align="left")
+        knob(T, "%s_%s" % (pre, k), 490, y0 + 150 + i * 48, 40, "", detents=True, value=True, value_side="right",
+             vw=106, value_size=30)
+seg(T, "lfo_sel", grid(660, 52, 94, 44, 6, 6, gx=5), fs=24)
+seg(T, "lfo_shape", grid(660, 104, 113, 40, 5, 10), fs=24)
 for i, (k, lab) in enumerate((("lfo_rate", "Rate"), ("lfo_phase", "Phase"), ("lfo_amp", "Amplitude"),
                               ("lfo_deform", "Deform"))):
-    knob(T, k, 712 + i * 144, 244, 76, lab, fs=16)
-text(T, 660, 342, 90, "TRIGGER", 14, (0xcf, 0xcf, 0xcf), align="left")
-seg(T, "lfo_trig", [(746, 334, 110, 36), (860, 334, 124, 36), (988, 334, 104, 36)], fs=14)
-add(T, "lit", "lfo_uni", x=1108, y=337, size=30)
-text(T, 1142, 342, 120, "UNIPOLAR", 14, align="left")
-header(T, 660, 388, 590, "LFO EG")
+    knob(T, k, 728 + i * 144, 252, 68, lab, fs=26, value_size=36)
+text(T, 660, 368, 100, "TRIGGER", 22, DIM, align="left")
+seg(T, "lfo_trig", [(760, 360, 98, 40), (864, 360, 122, 40), (992, 360, 96, 40)], fs=24)
+add(T, "lit", "lfo_uni", x=1100, y=362, size=36)
+text(T, 1144, 368, 108, "UNIPOLAR", 22, align="left")
+header(T, 660, 414, 590, "LFO EG")
 for i, k in enumerate(("delay", "attack", "hold", "decay", "sustain", "release")):
-    slider(T, "lfo_%s" % k, 672 + i * 98, 424, 1.65, k.capitalize(), fs=14)
+    slider(T, "lfo_%s" % k, 676 + i * 98, 450, 1.1, k.capitalize(), fs=24, value_size=32)
 
 # ---------------------------------------------------------------------------------------------------------- 4 STEP SEQ
 T = 4
 frame(T, 12, 26, 1256, 590, "STEP SEQUENCER")
-text(T, 30, 54, 560, "The selected LFO plays these steps when its shape is Step Seq.", 15, (0xcf, 0xcf, 0xcf),
-     align="left")
-seg(T, "lfo_sel", grid(650, 50, 94, 40, 6, 6, gx=5), fs=14)
+text(T, 30, 52, 600, "The selected LFO plays these steps", 22, DIM, align="left")
+text(T, 30, 78, 600, "when its shape is Step Seq.", 22, DIM, align="left")
+seg(T, "lfo_sel", grid(650, 50, 94, 44, 6, 6, gx=5), fs=24)
 for i in range(16):
-    slider(T, "seq_%d" % (i + 1), 34 + i * 74, 112, 2.6, str(i + 1), colour="orange", fs=18, bipolar=True)
-knob(T, "seq_start", 480, 560, 50, "", value=True)
-knob(T, "seq_end", 800, 560, 50, "", value=True)
-text(T, 300, 552, 140, "LOOP START", 15, align="right")
-text(T, 836, 552, 140, "LOOP END", 15, align="left")
+    slider(T, "seq_%d" % (i + 1), 34 + i * 74, 116, 2.5, str(i + 1), colour="orange", fs=26, bipolar=True,
+           value_size=38)
+knob(T, "seq_start", 480, 524, 50, "", value=True, value_size=32)
+knob(T, "seq_end", 800, 524, 50, "", value=True, value_size=32)
+text(T, 280, 512, 160, "LOOP START", 24, align="right")
+text(T, 840, 512, 160, "LOOP END", 24, align="left")
 
 # ---------------------------------------------------------------------------------------------------------- 5 MOD
+# The edited scene's routings as a list (src/engine.cpp, The MOD list), as the desktop Surge XT's: ML_ROWS rows of
+# number, SOURCE (a popup of the sources, MOD_LIST's grid: a pick re-routes the row), TARGET (a tap selects the row: a
+# radio group over the target cells, lit round the selected one) and DEPTH (a horizontal slider, its value beside it);
+# under them NEW (the MOD page's own source list: pick mode, the target tapped on another page), CLEAR (the selected
+# row), CLEAR ALL (asks: YES / CANCEL), what was done (ml_info), and the rows shown with UP / DOWN. A row's controls are
+# shown while it has a routing (ml_row_r). The rows' depths are the page's Q-Links.
 T = 5
+ML = {"x": 24, "y": 84, "rh": 58, "pitch": 64}
+ML_COLS = {"num": (24, 56), "src": (88, 250), "tgt": (350, 452), "depth": (814, 300), "value": (1120, 140)}
+ML_BAR_Y, ML_BAR_H = 546, 54
+
+
+def ml_row_y(r):
+    return ML["y"] + r * ML["pitch"]
+
+
 frame(T, 12, 26, 1256, 590, "MODULATION")
-header(T, 30, 50, 240, "SCENE")
-seg(T, "scene", [(30, 86, 110, 44), (146, 86, 110, 44)], fs=22)
-header(T, 300, 50, 340, "ROUTING")
-knob(T, "mod_slot", 360, 120, 64, "", value=True)
-text(T, 400, 92, 220, "Turn for the next routing; past the last: NEW", 13, (0xcf, 0xcf, 0xcf), align="left")
-header(T, 30, 170, 1220, "SOURCE")
-popup(T, "mod_src", 30, 206, 240, 50)
-header(T, 30, 290, 1220, "TARGET")
-lcd(T, 30, 326, 900, 70)
-readout(T, "mod_target", 44, 334, 870, 54, size=28)
-button(T, "mod_learn", 950, 326, 150, 70, "LEARN", style="orange", fs=24)
-button(T, "mod_clear", 1110, 326, 140, 70, "CLEAR", style="red", fs=22)
-readout(T, "mod_info", 30, 404, 900, 30, size=16, colour="cfcfcf")
-header(T, 30, 446, 1220, "DEPTH")
-knob(T, "mod_depth", 120, 530, 90, "", value=True)
-text(T, 200, 500, 1000, "LEARN, then touch or turn a control on any page: it becomes the target of the routing "
-     "shown (or of a NEW one from the source above).", 15, (0xcf, 0xcf, 0xcf), align="left")
+for name, (x, w) in (("#", ML_COLS["num"]), ("SOURCE", ML_COLS["src"]), ("TARGET", ML_COLS["tgt"]),
+                     ("DEPTH", ML_COLS["depth"])):
+    text(T, x + (8 if name != "#" else 0), 46, w, name, 22, DIM, align="center" if name == "#" else "left")
+line(T, 24, 78, 1232, 2, (0x4a, 0x4a, 0x4a))
+for r in range(gen_params.ML_ROWS):
+    y = ml_row_y(r)
+    ART[T].append(("band", 20, y, 1240, ML["rh"]))      # the row's band (panel_art), empty or not
+    n = r + 1
+    readout(T, "ml_num_%d" % n, ML_COLS["num"][0], y, ML_COLS["num"][1], ML["rh"], size=34, colour="cfcfcf",
+            align="center").update(when="ml_row_%d:On" % n)
+    popup(T, "ml_src_%d" % n, ML_COLS["src"][0], y + 3, ML_COLS["src"][1], ML["rh"] - 6, when="ml_row_%d:On" % n,
+          field="row")
+    readout(T, "ml_tgt_%d" % n, ML_COLS["tgt"][0] + 6, y, ML_COLS["tgt"][1] - 12, ML["rh"], size=38,
+            colour="ffffff").update(when="ml_row_%d:On" % n)
+    add(T, "hslider", "ml_depth_%d" % n, x=ML_COLS["depth"][0], y=y, w=ML_COLS["depth"][1], h=ML["rh"],
+        value_rect=(ML_COLS["value"][0], y, ML_COLS["value"][1], ML["rh"]), value_size=36,
+        when="ml_row_%d:On" % n, qlink=True)
+# the selection: a radio group over the target cells (a tap selects the row), the selected one outlined
+add(T, "seg", "ml_sel", rects=[(ML_COLS["tgt"][0], ml_row_y(r), ML_COLS["tgt"][1], ML["rh"])
+                               for r in range(gen_params.ML_ROWS)], texts=[""] * gen_params.ML_ROWS, fs=22,
+    look="select", when="ml_row_1:On")
+line(T, 24, ML_BAR_Y - 10, 1232, 2, (0x4a, 0x4a, 0x4a))
+by, bh = ML_BAR_Y, ML_BAR_H
+popup(T, gen_params.mod_list_key(T), 24, by, 130, bh, face="NEW")
+button(T, "ml_clear", 164, by, 130, bh, "CLEAR", style="red", fs=26)
+button(T, "ml_clear_all", 304, by, 170, bh, "CLEAR ALL", style="red", fs=26)
+readout(T, "ml_info", 486, by, 470, bh, size=30, colour="7cc4ff")
+button(T, "ml_yes", 740, by, 96, bh, "YES", style="red", fs=26).update(when="ml_ask:On")
+button(T, "ml_no", 844, by, 112, bh, "CANCEL", style="dark", fs=26).update(when="ml_ask:On")
+readout(T, "ml_pos", 960, by, 116, bh, size=30, colour="cfcfcf", align="center")
+button(T, "ml_up", 1080, by, 84, bh, "UP", fs=26)
+button(T, "ml_down", 1170, by, 90, bh, "DOWN", fs=26)
 
 # ---------------------------------------------------------------------------------------------------------- 6 FX
 T = 6
 frame(T, 12, 26, 452, 590, "FX SLOTS")
 frame(T, 480, 26, 788, 590, "EFFECT")
 for r, name in enumerate(("A INSERT", "B INSERT", "SEND", "GLOBAL")):
-    text(T, 26, 72 + r * 86, 92, name, 15, (0xcf, 0xcf, 0xcf), align="left")
-seg(T, "fx_sel", grid(120, 52, 78, 64, 4, 16, gx=6, gy=22), fs=22)
-header(T, 28, 400, 420, "SENDS (SCENE)")
+    text(T, 26, 72 + r * 86, 92, name, 22, DIM, align="left")
+seg(T, "fx_sel", grid(120, 52, 78, 64, 4, 16, gx=6, gy=22), fs=26)
+header(T, 28, 384, 420, "SENDS (SCENE)")
 for i in range(4):
-    knob(T, "send_%d" % (i + 1), 80 + i * 104, 462, 48, "Send %d" % (i + 1), fs=13, value=False)
-header(T, 28, 508, 420, "RETURNS")
+    knob(T, "send_%d" % (i + 1), 80 + i * 104, 440, 44, "Send %d" % (i + 1), fs=22, value=False)
+header(T, 28, 496, 420, "RETURNS")
 for i in range(4):
-    knob(T, "ret_%d" % (i + 1), 80 + i * 104, 566, 48, "Return %d" % (i + 1), fs=13, value=False)
-popup(T, "fx_type", 500, 54, 260, 58)
-add(T, "lit", "fx_on", x=944, y=68, size=30)
-text(T, 980, 72, 50, "ON", 16, align="left")
+    knob(T, "ret_%d" % (i + 1), 80 + i * 104, 552, 44, "Return %d" % (i + 1), fs=22, value=False)
+popup(T, "fx_type", 500, 54, 300, 58)
+add(T, "lit", "fx_on", x=944, y=64, size=38)
+text(T, 990, 70, 60, "ON", 24, align="left")
 for i in range(12):
-    knob(T, "fx_p%d" % (i + 1), 560 + (i % 6) * 128, 196 + (i // 6) * 190, 80, "", labels_by="fx_type", value=True)
-text(T, 500, 538, 200, "FX CHAIN", 14, (0xcf, 0xcf, 0xcf), align="left")
-seg(T, "fx_bypass", grid(500, 562, 180, 40, 4, 4, gx=6), fs=14)
+    knob(T, "fx_p%d" % (i + 1), 560 + (i % 6) * 128, 192 + (i // 6) * 188, 76, "", labels_by="fx_type", value=True,
+         lfs=24, llines=2, lmaxw=124, value_size=38, vw=124)
+add(T, "pop", "value_pop", keys=["fx_p%d" % (i + 1) for i in range(12)], w=250)    # "Crunchy Groove Wear"
+text(T, 500, 538, 200, "FX CHAIN", 22, DIM, align="left")
+seg(T, "fx_bypass", grid(500, 564, 180, 42, 4, 4, gx=6), fs=24)
 
 # ---------------------------------------------------------------------------------------------------------- 7 PATCH
 T = 7
 frame(T, 12, 26, 760, 590, "PATCH")
 frame(T, 788, 26, 480, 590, "VOICE")
-lcd(T, 30, 54, 724, 100)
-readout(T, "patch_browse", 44, 60, 696, 56, size=40)
-readout(T, "patch_cat", 44, 116, 696, 30, size=16, colour="c97a1c")
-button(T, "patch_prev", 30, 166, 64, 46, "<", fs=20)
-button(T, "patch_next", 100, 166, 64, 46, ">", fs=20)
-button(T, "cat_prev", 176, 166, 110, 46, "< CAT", fs=15)
-button(T, "cat_next", 292, 166, 110, 46, "CAT >", fs=15)
-button(T, "patch_load", 470, 166, 130, 46, "LOAD", style="orange", fs=20)
-button(T, "patch_save", 610, 166, 130, 46, "SAVE", fs=20)
-knob(T, "patch", 434, 190, 34, "", value=False)
-text(T, 30, 226, 120, "LOADED", 13, (0xcf, 0xcf, 0xcf), align="left")
-readout(T, "patch_name", 100, 220, 650, 30, size=20, colour="ffffff")
-header(T, 30, 262, 724, "MACROS")
+lcd(T, 30, 54, 724, 104)
+readout(T, "patch_browse", 44, 56, 696, 64, size=56)
+readout(T, "patch_cat", 44, 118, 696, 38, size=38, colour="c97a1c")
+button(T, "patch_prev", 30, 168, 64, 48, "<", fs=30)
+button(T, "patch_next", 100, 168, 64, 48, ">", fs=30)
+button(T, "cat_prev", 176, 168, 110, 48, "< CAT", fs=24)
+button(T, "cat_next", 292, 168, 110, 48, "CAT >", fs=24)
+button(T, "patch_load", 470, 168, 130, 48, "LOAD", style="orange", fs=26)
+button(T, "patch_save", 610, 168, 130, 48, "SAVE", fs=26)
+knob(T, "patch", 434, 192, 34, "", value=False)
+text(T, 30, 230, 120, "LOADED", 22, DIM, align="left")
+readout(T, "patch_name", 124, 222, 630, 40, size=38, colour="ffffff")
+header(T, 30, 268, 724, "MACROS")
 for i in range(8):
     cx = 74 + i * 90
-    knob(T, "macro_%d" % (i + 1), cx, 340, 66, "", value=True, value_dy=24)
-    readout(T, "macro_%d_name" % (i + 1), cx - 44, 375, 88, 22, size=14, colour="ffffff", align="center")
+    knob(T, "macro_%d" % (i + 1), cx, 346, 66, "", value=True, value_dy=34, value_size=34)
+    readout(T, "macro_%d_name" % (i + 1), cx - 44, 381, 88, 30, size=26, colour="ffffff", align="center")
 header(T, 806, 50, 120, "SCENE")
-seg(T, "scene", [(806, 86, 60, 44), (872, 86, 60, 44)], fs=22)
+seg(T, "scene", [(806, 86, 60, 44), (872, 86, 60, 44)], fs=26)
 header(T, 960, 50, 290, "SCENE MODE")
-seg(T, "scene_mode", grid(960, 86, 142, 36, 2, 4), ["Single", "Key Split", "Dual", "Ch. Split"], fs=14)
-header(T, 806, 168, 444, "PLAY MODE")
-seg(T, "play_mode", grid(806, 204, 143, 36, 3, 6), fs=14)
+seg(T, "scene_mode", grid(960, 86, 142, 38, 2, 4), ["Single", "Key Split", "Dual", "Ch. Split"], fs=26)
+header(T, 806, 172, 444, "PLAY MODE")
+seg(T, "play_mode", grid(806, 208, 143, 38, 3, 6), fs=26)
 for i, (k, lab) in enumerate((("poly_limit", "Poly Limit"), ("portamento", "Portamento"), ("bend_up", "Bend Up"))):
-    knob(T, k, 872 + i * 156, 346, 74, lab, fs=15)
+    knob(T, k, 872 + i * 156, 336, 70, lab, fs=26, value_size=38)
 for i, (k, lab) in enumerate((("volume", "Volume"), ("bend_dn", "Bend Down"), ("split_key", "Split Point"))):
-    knob(T, k, 872 + i * 156, 470, 74, lab, fs=15)
-button(T, "panic", 1010, 572, 220, 36, "PANIC", style="red", fs=20)
+    knob(T, k, 872 + i * 156, 472, 70, lab, fs=26, value_size=38)
+button(T, "panic", 1010, 578, 220, 32, "PANIC", style="red", fs=24)
+
+# ---------------------------------------------------------------------------------------------------------- MOD corners
+for _t in gen_params.MOD_PAGES:
+    mod_corner(_t)
+
+# ---------------------------------------------------------------------------------------------------------- VOICE / PATCH
+# The pop-over (src/engine.cpp, The pop-over): the triangle in every page's top left corner (vp_open) opens it over the
+# whole page; panel_art draws its two pictures (VP_ART: the header and macro strip of both, then BROWSE's or VOICE's own
+# parts), shown by vp_view, which take every touch the pop-over's controls don't. Its controls are on every page, with
+# vp=True (panel_art: drawn over the pop-over's picture, not the page, shared by all pages) and view: "browse", "voice"
+# or None (both). The header (vp_shown): the sub-page tabs (vp_page), the loaded patch, REVERT (vp_back; dimmed in the
+# picture otherwise) and CLOSE. BROWSE: SOURCE, TYPE and the patches, VP_ROWS rows each, a page up / down in each title
+# row; the rows' selection a radio group (pb<x>_sel, options 1..VP_ROWS: option 0 and the last are the data wheel's,
+# no button) that takes the data wheel. VOICE: the scenes and play mode (PATCH's VOICE frame). Both: the 8 macros.
+VP_TRI = 56
+VP_HEAD = 60                  # the header's height
+VP_ROWS = gen_params.PB_ROWS
+VP_COLS = {"s": (12, 286, "SOURCE"), "t": (308, 270, "TYPE"), "p": (588, 680, "PATCHES")}
+VP_ROW_Y, VP_ROW_P, VP_ROW_H = 114, 55, 51
+VP_MACRO_Y = 500              # the macro strip: from here to the bottom
+VP_REVERT = (868, 8, 150, 44)
+VP_ART = {"head": [], "browse": [], "voice": []}
+VP_VIEW_WHEN = {"browse": "vp_view:Browse", "voice": "vp_view:Voice", None: "vp_shown:On"}
+
+
+def vp_corner(tab):
+    """the VOICE / PATCH pop-over on page tab"""
+    def vp(c, view=None, when=True):
+        c.update(vp=True, view=view)
+        if when:
+            c["when"] = VP_VIEW_WHEN[view]
+        return c
+
+    vp(button(tab, "vp_open", 2, 0, VP_TRI, VP_TRI, "", style="clear"), when=False)
+    vp(seg(tab, "vp_page", [(70, 6, 180, 48), (256, 6, 180, 48)], ["BROWSE", "VOICE"], fs=28))
+    vp(readout(tab, "patch_name", 452, 4, 404, VP_HEAD - 8, size=40, colour="ffffff"))
+    vp(button(tab, "vp_revert", *VP_REVERT, "REVERT", style="red", fs=26)).update(when="vp_back:On")
+    vp(button(tab, "vp_close", 1136, 6, 132, 48, "CLOSE", style="orange", fs=28))
+    for x, (cx0, cw, title) in VP_COLS.items():
+        by, bh = 64, 44
+        vp(button(tab, "pb%s_up" % x, cx0 + cw - 132, by, 64, bh, "UP", fs=22), "browse")
+        vp(button(tab, "pb%s_dn" % x, cx0 + cw - 64, by, 64, bh, "DOWN", fs=22), "browse")
+        rects = [(cx0, VP_ROW_Y + r * VP_ROW_P, cw, VP_ROW_H) for r in range(VP_ROWS)]
+        for r, (rx, ry, rw, rh) in enumerate(rects):
+            vp(readout(tab, "pb%s_%d" % (x, r + 1), rx + 12, ry, rw - 24, rh, size=36 if x == "p" else 34,
+                       colour="ffffff" if x == "p" else "e8e8e8"), "browse")
+        # (after the rows' text: the topmost takes the tap)
+        vp(add(tab, "seg", "pb%s_sel" % x, rects=rects, texts=[""] * VP_ROWS, fs=22, look="select", first=1,
+               focus=True), "browse")
+    vp(readout(tab, "pb_pos", 742, 64, 180, 44, size=30, colour="cfcfcf", align="right"), "browse")
+    # the macros, both sub-pages: the patch's name for each over it, the knob, its value beside it
+    for i in range(8):
+        x0 = 12 + i * 157
+        vp(readout(tab, "macro_%d_name" % (i + 1), x0 + 4, VP_MACRO_Y + 8, 149, 32, size=30, colour="ffffff",
+                   align="center"))
+        vp(knob(tab, "macro_%d" % (i + 1), x0 + 40, VP_MACRO_Y + 74, 60, "", value=True, value_side="right", vw=86,
+                value_size=32))
+    # VOICE: the scenes, play mode (as PATCH's VOICE frame)
+    vp(seg(tab, "scene", [(32, 134, 120, 60), (160, 134, 120, 60)], fs=36), "voice")
+    vp(knob(tab, "split_key", 368, 160, 64, "Split Point", fs=24, value_size=32), "voice")
+    vp(seg(tab, "scene_mode", grid(32, 298, 194, 52, 2, 4), ["Single", "Key Split", "Dual", "Ch. Split"], fs=28),
+       "voice")
+    vp(seg(tab, "play_mode", grid(472, 136, 252, 48, 3, 6), fs=28), "voice")
+    for i, (k, lab) in enumerate((("poly_limit", "Poly Limit"), ("portamento", "Portamento"), ("bend_up", "Bend Up"),
+                                  ("bend_dn", "Bend Down"), ("volume", "Volume"))):
+        vp(knob(tab, k, 548 + i * 150, 318, 68, lab, fs=26, value_size=36), "voice")
+    vp(button(tab, "panic", 1084, 436, 166, 46, "PANIC", style="red", fs=26), "voice")
+
+
+# the pop-over's pictures (panel_art draws them under its controls)
+VP_ART["head"] += [("line", 0, VP_HEAD, W, 2, (0x4a, 0x4a, 0x4a)), ("line", 0, VP_MACRO_Y - 2, W, 2, (0x4a, 0x4a, 0x4a))]
+for _x, (_cx, _cw, _title) in VP_COLS.items():
+    VP_ART["browse"].append(("text", _cx + 4, 72, 200, _title, 24, (0xcf, 0xcf, 0xcf), "left"))
+    for _r in range(VP_ROWS):
+        VP_ART["browse"].append(("band", _cx, VP_ROW_Y + _r * VP_ROW_P, _cw, VP_ROW_H))
+VP_ART["voice"] += [("frame", 12, 76, 424, 414, "SCENE"), ("frame", 452, 76, 816, 414, "PLAY"),
+                    ("header", 32, 96, 248, "EDIT SCENE"), ("header", 32, 262, 388, "SCENE MODE"),
+                    ("header", 472, 98, 776, "PLAY MODE")]
+
+for _t in range(len(TABS)):
+    vp_corner(_t)
 
 # ---------------------------------------------------------------------------------------------------------- Q-Links
-# The first order of each page's knobs (8 per Q-Link page); qlinks.json (the Q-Link Map) replaces it. "-": empty knob.
+# The first order of each page's knobs (16 per Q-Link page, two banks of 8); qlinks.json (the Q-Link Map) replaces it. "-": empty knob.
 DEFAULT_QLINKS = {
     "osc": ["osc_p1", "osc_p2", "osc_p3", "osc_p4", "osc_p5", "osc_p6", "osc_p7", "osc_pitch",
             "wt", "osc_octave", "osc_type", "osc_sel", "osc_keytrack", "osc_retrig"],
@@ -337,7 +547,7 @@ DEFAULT_QLINKS = {
                "lfo_delay", "lfo_attack", "lfo_hold", "lfo_decay", "lfo_sustain", "lfo_release", "aeg_mode",
                "feg_mode"],
     "stepseq": ["seq_%d" % (i + 1) for i in range(16)] + ["seq_start", "seq_end", "lfo_sel"],
-    "mod": ["mod_depth", "mod_slot", "mod_src", "scene"],
+    "mod": ["ml_depth_%d" % (r + 1) for r in range(gen_params.ML_ROWS)],
     "fx": ["fx_p1", "fx_p2", "fx_p3", "fx_p4", "fx_p5", "fx_p6", "fx_p7", "fx_p8",
            "fx_p9", "fx_p10", "fx_p11", "fx_p12", "fx_type", "fx_sel", "fx_on", "fx_bypass",
            "send_1", "send_2", "send_3", "send_4", "ret_1", "ret_2", "ret_3", "ret_4"],
@@ -363,7 +573,8 @@ def qlink_map_json():
     for t, pid in enumerate(PAGE_IDS):
         order = qlink_order(t)
         out["pages"][pid] = {"name": TABS[t], "knobs": [
-            {"n": i + 1, "qlinkPage": i // 8 + 1, "knob": i % 8 + 1, "key": None if k == "-" else k,
+            {"n": i + 1, "qlinkPage": i // QLINK_PAGE + 1, "bank": i // BANK % 2 + 1, "knob": i % BANK + 1,
+             "key": None if k == "-" else k,
              "name": None if k == "-" else names[k]} for i, k in enumerate(order)]}
     return out
 
@@ -374,7 +585,9 @@ def controls(tab):
 
 def qlink_order(tab):
     """the page's knob order (keys, "-" for an empty knob): qlinks.json, else the default"""
-    allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button"))
+    allowed = set(c["key"] for c in controls(tab) if c["kind"] not in ("readout", "picture", "button", "wave", "pop",
+                                                                         "modbar") and (not c.get("when") or c.get("qlink"))
+                  and not c.get("tri") and not c.get("face") and c["key"] not in gen_params.ML_SRC_KEYS)
     if os.path.exists(QLINK_FILE):
         data = json.load(open(QLINK_FILE))
         pg = data.get("pages", {}).get(PAGE_IDS[tab])
@@ -396,9 +609,10 @@ def qlink_order(tab):
 
 
 def qlink_pages(tab):
-    """the page's Q-Link pages: 8 knobs each (the Force's eight Q-Link knobs), as BAZZLINE; "-" keeps a knob empty"""
+    """the page's Q-Link pages: 16 Q-Links each, knobs 1-8 on bank 1 and 9-16 on bank 2 (the Force's KNOBS button, the
+    MPC One's Q-Link button, or a tap on a control switches banks); "-" keeps a knob empty"""
     order = qlink_order(tab)
-    pages = [order[i:i + 8] for i in range(0, len(order), 8)]
+    pages = [order[i:i + QLINK_PAGE] for i in range(0, len(order), QLINK_PAGE)]
     return [p for p in pages if any(k != "-" for k in p)] or [[]]
 
 
@@ -423,8 +637,10 @@ def touch_box(c):
         return (c["x"], c["y"], int(14 * c["k"]), int(20.64 * c["k"]))
     if k == "lit":
         return (c["x"], c["y"], c["size"], c["size"])
-    if k in ("button", "popup", "readout", "picture"):
+    if k in ("button", "popup", "readout", "picture", "hslider"):
         return (c["x"], c["y"], c["w"], c["h"])
+    if k == "wave":
+        return (c["x"], c["y"], c["cols"] * c["col_w"], c["h"])
     raise SystemExit("touch_box: %s" % k)
 
 
@@ -442,8 +658,9 @@ def layout_lines():
         L.append("[tab %s]" % name)
         for c in controls(t):
             k = c["kind"]
-            if k == "picture":
+            if k in ("picture", "wave", "pop", "modbar"):
                 continue
+            n0 = len(L)
             if k == "seg":
                 xs = [r[0] for r in c["rects"]]
                 ys = [r[1] for r in c["rects"]]
@@ -452,11 +669,15 @@ def layout_lines():
                 y1 = max(r[1] + r[3] for r in c["rects"])
                 L.append('enum_h cx=%d cy=%d w=%d h=%d label="" key=%s' % ((x0 + x1) // 2, (y0 + y1) // 2 + Y0,
                                                                          x1 - x0, y1 - y0, c["key"]))
+                if c.get("vp"):          # (the pop-over's: hidden with it; MOD's row selection never had its when=)
+                    L[-1] += " when=%s" % c["when"]
                 continue
             x, y, w, h = touch_box(c)
             cx, cy = x + w // 2, y + h // 2 + Y0
             if k == "slider" or k == "fader":
                 L.append('slider_v cx=%d cy=%d w=%d h=%d label="" key=%s ns=0 bw=%d' % (cx, cy, w, h, c["key"], w))
+            elif k == "hslider":
+                L.append('slider_h cx=%d cy=%d w=%d h=%d label="" key=%s ns=0 bw=%d' % (cx, cy, w, h, c["key"], w))
             elif k == "knob":
                 L.append('knob cx=%d cy=%d r=%d label="" key=%s ns=0 bw=%d' % (cx, cy, max(8, w // 2), c["key"], w))
             elif k in ("ckss", "lit"):
@@ -467,13 +688,53 @@ def layout_lines():
                 L.append('popup cx=%d cy=%d w=%d h=%d key=%s' % (cx, cy, w, h, c["key"]))
             elif k == "readout":
                 L.append('readout cx=%d cy=%d w=%d h=%d key=%s' % (cx, cy, w, h, c["key"]))
+            if c.get("when") and len(L) > n0:
+                L[-1] += " when=%s" % c["when"]
         for name_, keys in zip(qlink_names(t), qlink_pages(t)):
             L.append('qlinks "%s" = %s' % (name_, ",".join(keys)))
         L.append("")
     return L
 
 
+def check_mod_pages():
+    """gen_params.MOD_TARGET_PAGE (the engine's: which page each target is on) against where the layout puts them"""
+    for t in range(len(TABS)):
+        for c in controls(t):
+            if c["key"] in gen_params.MOD_TARGETS and not c.get("vp"):   # (the pop-over's are on every page)
+                want = gen_params.MOD_TARGET_PAGE[gen_params.MOD_TARGETS.index(c["key"])]
+                if want != t:
+                    raise SystemExit("panel: %s is on page %d, gen_params.MOD_PAGE_PREFIX says %d" % (c["key"], t, want))
+    names = [n.replace(" ", "") for n in gen_params.MOD_PAGE_NAMES]
+    if names != [n.replace(" ", "") for n in TABS]:
+        raise SystemExit("panel: gen_params.MOD_PAGE_NAMES %s are not the TABS" % gen_params.MOD_PAGE_NAMES)
+    # the bar and the triangle cover no modulation target (a covered one couldn't be tapped in pick mode); other
+    # controls they may cover
+    for t in gen_params.MOD_PAGES:
+        tri = next(touch_box(c) for c in controls(t) if c.get("tri"))
+        for c in controls(t):
+            if c["key"] not in gen_params.MOD_TARGETS or c.get("when") or c.get("vp"):
+                continue
+            for r in (c["rects"] if c["kind"] == "seg" else [touch_box(c)]):
+                for name, b in (("bar", BAR), ("MOD triangle", tri)):
+                    if r[0] < b[0] + b[2] and b[0] < r[0] + r[2] and r[1] < b[1] + b[3] and b[1] < r[1] + r[3]:
+                        raise SystemExit("panel: the pick mode %s covers %s on %s" % (name, c["key"], TABS[t]))
+
+
+def check_vp_corner():
+    """the pop-over's triangle covers no control of any page (it is on top of them all)"""
+    for t in range(len(TABS)):
+        tri = next(touch_box(c) for c in controls(t) if c["key"] == "vp_open")
+        for c in controls(t):
+            if c.get("vp"):
+                continue
+            for r in (c["rects"] if c["kind"] == "seg" else [touch_box(c)] if c["kind"] not in ("pop", "modbar") else []):
+                if r[0] < tri[0] + tri[2] and tri[0] < r[0] + r[2] and r[1] < tri[1] + tri[3] and tri[1] < r[1] + r[3]:
+                    raise SystemExit("panel: the VOICE / PATCH triangle covers %s on %s" % (c["key"], TABS[t]))
+
+
 def main():
+    check_mod_pages()
+    check_vp_corner()
     if "--qlinks-json" in sys.argv:       # write qlinks.json from the present order (first time, or to reset it)
         json.dump(qlink_map_json(), open(QLINK_FILE, "w"), indent=1)
         print("panel: qlinks.json written")

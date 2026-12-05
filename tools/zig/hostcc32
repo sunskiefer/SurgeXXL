@@ -1,6 +1,8 @@
 #!/bin/sh
 # LuaJIT's build tools (minilua, buildvm) must match the target's pointer size: for the 32-bit Force they are built as
-# static 32-bit x86 Linux programs, which run on any x86-64 Linux build machine.
+# static 32-bit x86 Linux programs, which run on any x86-64 Linux build machine. On an ARM build machine (a Raspberry Pi,
+# an ARM Mac's Linux VM) they are static 32-bit ARM programs instead, which a 64-bit ARM kernel runs natively.
+case "$(uname -m)" in aarch64|arm64|armv7l|armv8l) HOST32=arm-linux-musleabihf ;; *) HOST32=x86-linux-musl ;; esac
 args=""
 for a in "$@"; do [ "$a" = "-m32" ] || args="$args '$a'"; done
-eval exec ${ZIG:-python3 -m ziglang} cc -target x86-linux-musl -static -O2 -fno-sanitize=all -Wno-date-time $args
+eval exec ${ZIG:-python3 -m ziglang} cc -target $HOST32 -static -O2 -fno-sanitize=all -Wno-date-time $args

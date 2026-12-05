@@ -88,7 +88,7 @@ label.act { font: 600 14px/1 var(--body); color: var(--fg); background: var(--ra
   <header>
     <div style="display:grid;gap:6px;min-width:0">
       <h1>SurgeXXL <span>Q-LINK MAP</span></h1>
-      <p class="lede">Number the controls in the order you want them on the knobs. <b>1-8</b> is the first Q-Link page (Force knobs 1-8), <b>9-16</b> the second, and so on. Tap a control on the picture to give it the next number (tap again to take it off), or type a number in the list. To leave a knob empty, type a higher number (skipping one leaves that knob empty) or use <b>Leave empty</b> under the knobs. Your numbers save automatically.</p>
+      <p class="lede">Number the controls in the order you want them on the knobs. <b>1-16</b> is the first Q-Link page: <b>1-8</b> on the Force's knobs 1-8, <b>9-16</b> on the same knobs after the KNOBS button (the second knob bank). <b>17-32</b> is the second Q-Link page, and so on. Tap a control on the picture to give it the next number (tap again to take it off), or type a number in the list. To leave a knob empty, type a higher number (skipping one leaves that knob empty) or use <b>Leave empty</b> under the knobs. Your numbers save automatically.</p>
     </div>
     <div class="status" id="status" data-s="loading">Loading…</div>
   </header>
@@ -190,7 +190,7 @@ function renderStage() {
   }
 }
 
-function where(n) { return n ? "page " + Math.ceil(n / 8) + " · knob " + (((n - 1) % 8) + 1) : "not on a knob"; }
+function where(n) { return n ? "page " + Math.ceil(n / 16) + " · bank " + (Math.floor((n - 1) / 8) % 2 + 1) + " · knob " + (((n - 1) % 8) + 1) : "not on a knob"; }
 
 function renderRows() {
   const rows = $("rows");
@@ -234,7 +234,7 @@ function renderBanks() {
   for (let p = 0; p < pages; p++) {
     const bank = document.createElement("div"); bank.className = "bank";
     const h = document.createElement("h3");
-    h.textContent = page().name + " · Q-Link page " + (p + 1);
+    h.textContent = page().name + " · Q-Link page " + (Math.floor(p / 2) + 1) + " · knob bank " + (p % 2 + 1) + (p % 2 ? " (KNOBS)" : "");
     const sm = document.createElement("small"); sm.textContent = "numbers " + (p * 8 + 1) + "-" + (p * 8 + 8);
     h.appendChild(sm);
     const k = document.createElement("div"); k.className = "knobs";
@@ -345,7 +345,7 @@ function exportData() {
   for (const p of DATA.pages) {
     out.pages[p.id] = {
       name: p.name,
-      knobs: state.orders[p.id].map((k, i) => ({ n: i + 1, qlinkPage: Math.floor(i / 8) + 1, knob: (i % 8) + 1, key: k || null,
+      knobs: state.orders[p.id].map((k, i) => ({ n: i + 1, qlinkPage: Math.floor(i / 16) + 1, bank: Math.floor(i / 8) % 2 + 1, knob: (i % 8) + 1, key: k || null,
                                                  name: k ? (p.controls.find((c) => c.key === k) || {}).name || k : null }))
     };
   }

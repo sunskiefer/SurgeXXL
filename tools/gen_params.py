@@ -15,6 +15,7 @@ in Surge XT. Binding patterns (src/engine.cpp, resolve()):
     %l  the selected LFO's Surge index (0-2 voice LFOs 1-3, 6-8 scene LFOs 1-3)
     %x  the selected FX slot's Surge storage number (fx1..fx16, in Surge's slot order)
 """
+import io
 import json
 import os
 
@@ -33,6 +34,9 @@ MIX_CHANNELS = [("o1", "Osc 1"), ("o2", "Osc 2"), ("o3", "Osc 3"), ("r12", "Ring
 MIX_SURGE = {"o1": "o1", "o2": "o2", "o3": "o3", "r12": "ring12", "r23": "ring23", "noise": "noise"}
 PLAY_MODES = ["Poly", "Mono", "Mono ST", "Mono FP", "Mono ST+FP", "Latch"]   # Surge's 6, short for the buttons
 MOD_SOURCES = FACTS["mod_sources"][1:]          # Surge's modsources after "Off" (index = Surge's number - 1)
+# the two longest, shortened so the MOD page's SOURCE field can show every name whole at a readable size
+MOD_SOURCES = [{"Polyphonic Aftertouch": "Poly Aftertouch", "Channel Aftertouch": "Ch. Aftertouch"}.get(n, n)
+               for n in MOD_SOURCES]
 
 
 def factory_patches():
@@ -111,6 +115,8 @@ def eng_opts(key, name, options, default=0, **kw):
     return p
 
 
+# reset=False: a double tap on the control keeps MPC's value overlay instead of setting it back to its default (vst.json
+# "double_tap"): for a position in a list (a wavetable, a patch, a routing), where a default means nothing
 def eng_num(key, name, lo, hi, default, **kw):
     p = {"key": key, "name": name, "min": lo, "max": hi, "default": default, "dynamic_display": True,
          "bind": ["engine"]}
@@ -121,6 +127,20 @@ def eng_num(key, name, lo, hi, default, **kw):
 def trigger(key, name):
     return {"key": key, "name": name, "min": 0.0, "max": 1.0, "momentary": True, "type": "trigger", "default": 0.0,
             "bind": ["engine"]}
+
+
+# Pick mode's buttons and lists are steps of MPC's UNDO history (src/engine.cpp, undoableSet). UNDO sets a parameter back
+# to what MPC read before the tap, and sends nothing if that is what it reads now (a Force, 2026-12-02), so after a tap
+# the engine reports each at the other of two rests (UNDO_REST): a trigger 0 or 0.25, a list or mod_pick option 0 or
+# its last ("Rest", no cell or plate). These triggers are the engine's to report (not momentary: the wrapper would put
+# them back to 0).
+UNDO_REST = 0.25
+
+
+def pick_trigger(key, name):
+    p = trigger(key, name)
+    p["momentary"] = False
+    return p
 
 
 def readout(key, name):
@@ -149,7 +169,7 @@ P += [
     cont("osc_pitch", "Osc Pitch", "%s_osc%o_pitch"),
     onoff("osc_keytrack", "Osc Keytrack", "%s_osc%o_keytrack"),
     onoff("osc_retrig", "Osc Retrigger", "%s_osc%o_retrigger"),
-    eng_num("wt", "Wavetable", 0, len(wt_pictures()) - 1, 0, display="int", nudge_pct=10, poll=False),
+    eng_num("wt", "Wavetable", 0, len(wt_pictures()) - 1, 0, display="int", nudge_pct=10, poll=False, reset=False),
     trigger("wt_prev", "Wavetable Prev"), trigger("wt_next", "Wavetable Next"),
     trigger("wt_cat_prev", "WT Folder Prev"), trigger("wt_cat_next", "WT Folder Next"),
     trigger("wt_rescan", "WT Rescan"),
@@ -222,10 +242,10 @@ P += [
 ]
 # MOD (the edited scene's modulation routings, and the global ones)
 P += [
-    eng_num("mod_slot", "Mod Slot", 1, 64, 1, display="int"),
+    eng_num("mod_slot", "Mod Slot", 1, 64, 1, display="int", reset=False),
     eng_opts("mod_src", "Mod Source", MOD_SOURCES, 0),
     eng_num("mod_depth", "Mod Depth", -1.0, 1.0, 0.0),
-    trigger("mod_learn", "Mod Learn"), trigger("mod_clear", "Mod Clear"),
+    trigger("mod_learn", "Mod Learn"), pick_trigger("mod_clear", "Mod Clear"),
     readout("mod_target", "Mod Target"), readout("mod_info", "Mod Info"),
 ]
 # FX (the selected slot)
@@ -240,7 +260,7 @@ P += [cont("ret_%d" % (i + 1), "Return %d" % (i + 1), "volume_FX%d" % (i + 1)) f
 P += [opt("fx_bypass", "FX Chain", "fx_bypass", ["All FX", "No Send", "No Send/Glb", "All Off"])]
 # PATCH / VOICE
 P += [
-    eng_num("patch", "Patch", 0, factory_patches() - 1, 0, display="int", nudge_pct=10, poll=False),
+    eng_num("patch", "Patch", 0, factory_patches() - 1, 0, display="int", nudge_pct=10, poll=False, reset=False),
     trigger("patch_prev", "Patch Prev"), trigger("patch_next", "Patch Next"),
     trigger("cat_prev", "Category Prev"), trigger("cat_next", "Category Next"),
     trigger("patch_load", "Load Patch"), trigger("patch_save", "Save Patch"),
@@ -258,6 +278,143 @@ P += [
 # MACROS (Surge's 8 macro controls, with the patch's own names)
 P += [eng_num("macro_%d" % (i + 1), "Macro %d" % (i + 1), 0.0, 1.0, 0.0) for i in range(8)]
 P += [readout("macro_%d_name" % (i + 1), "Macro %d Name" % (i + 1)) for i in range(8)]
+# ---- 0.3.0 -----------------------------------------------------------------------------------------------------------
+# The OSC page's live waveform: one cycle of the selected oscillator as WAVE_COLS columns. Each column is the highest
+# (wf_N) and the lowest (wb_N) level the cycle reaches inside it, 0..WAVE_LEVELS-1 (the middle one is zero), which the
+# engine sets and reports itself (mpc_engine_changed); panel_art draws a filmstrip for each of the two that every
+# column shows, stacked. Display only: the engine ignores a host write.
+WAVE_COLS, WAVE_LEVELS = 128, 109   # 109 levels of 1 px: a 109 px tall strip of 109 frames (11881 px)
+P += [eng_num("wf_%d" % (i + 1), "Wave Top %d" % (i + 1), 0, WAVE_LEVELS - 1, (WAVE_LEVELS - 1) // 2, display="int",
+              poll=False) for i in range(WAVE_COLS)]
+P += [eng_num("wb_%d" % (i + 1), "Wave Bottom %d" % (i + 1), 0, WAVE_LEVELS - 1, (WAVE_LEVELS - 1) // 2,
+              display="int", poll=False) for i in range(WAVE_COLS)]
+# a tap on the waveform steps its speed (OFF and the sweep's paces); the line under it shows the speed and the plugin's
+# own timing (its peak share of an audio block, late blocks), counted from the tap
+P += [trigger("wave_tap", "Wave Speed"), readout("wave_info", "Wave Info")]
+# Value pop-overs: MPC cuts a value text too wide for its box ("Inharmo..."), so after the host sets one of these to a
+# value MPC would cut, the whole text pops up over the value row for a second (src/engine.cpp, Value pop-overs). Which
+# one is up (0: none, n: POP_KEYS[n - 1]): the engine sets and reports it itself (mpc_engine_changed); the skin shows
+# pop-over n while it is at n (IndexedEnabling). Display only: a host write is ignored. POP_KEYS: every control whose
+# value text is Surge's own words (the survey of all pages, 2026-11-29: OSC, FILTER and FX; the others' numbers fit).
+POP_KEYS = (["osc_p%d" % (i + 1) for i in range(7)] + ["f1_subtype", "f2_subtype"] +
+            ["fx_p%d" % (i + 1) for i in range(12)])
+P += [eng_opts("value_pop", "Value Pop-over", ["Off"] + POP_KEYS)]
+# Modulation from any page (src/engine.cpp, Pick mode): the MOD triangle in a page's corner opens the source list
+# (mod_pick_src, a popup); picking a source turns pick mode on (mod_mode, which the engine sets and reports: it shows the
+# prompt bar and a tap plate over every control that can be a target). The engine puts mod_pick_src back to its option 0
+# (no source, no cell for it in the list) right after a pick, so no cell stays lit and a tap on any cell, the same source
+# again too, is a change MPC sends. A tap on a plate sets mod_pick to that control's number (MOD_TARGETS[n - 1]): the
+# routing from the source to it is made (or, made already, selected), and the bar's DEPTH (mod_depth) and CLEAR
+# (mod_clear) act on it; the engine puts mod_pick back to 0 a moment later (the plate's lit image is the flash). CL.ALL
+# (mod_clear_all) asks (mod_ask): THIS PAGE (mod_clear_here) removes the source's routings to what the page shows, ALL
+# PAGES (mod_clear_every) all of them, CANCEL (mod_ask_cancel) neither. DONE (mod_done) ends pick mode. mod_sel: a routing
+# is selected (DEPTH and CLEAR shown, else dimmed); mod_has: the source has a routing (CLEAR ALL shown, else dimmed).
+# mm_<key>: what each target's mark shows (None; Mod: some routing targets it; Source: the picked source does; Can't:
+# the picked source can't modulate it; Selected: the routing DEPTH and CLEAR act on). msrc_<n>: the mark on source n's
+# cell in the open list (Off while no list is open; Other: it has routings, none on this page; Here: one on this page
+# at least; the same three with "Pick": it is pick mode's source). All these the engine sets and reports; they are
+# display only: a host write that isn't a tap is ignored.
+MOD_TARGETS = [p["key"] for p in P if p["bind"][0] == "cont"]
+# the source list's names: Surge's, short enough for its cells; its group headings in panel.py (MOD_LIST_GROUPS)
+MOD_PICK_NAMES = (["Velocity", "Keytrack", "Poly AT", "Channel AT", "Pitch Bend", "Mod Wheel"] +
+                  ["Macro %d" % (i + 1) for i in range(8)] + ["Amp EG", "Filter EG"] +
+                  ["LFO %d" % (i + 1) for i in range(6)] + ["S-LFO %d" % (i + 1) for i in range(6)] +
+                  ["Timbre", "Rel. Velocity", "Random Bi", "Random Uni", "Altern. Bi", "Altern. Uni", "Breath",
+                   "Expression", "Sustain", "Lowest Key", "Highest Key", "Latest Key"])
+assert len(MOD_PICK_NAMES) == len(MOD_SOURCES)
+MARK_STATES = ["None", "Mod", "Source", "Can't", "Selected"]
+SRC_MARK_STATES = ["Off", "Other", "Here", "Pick", "Pick Other", "Pick Here"]
+P += [eng_opts("mod_pick_src", "Mod Pick Source", ["-"] + MOD_PICK_NAMES + ["Rest"], 0),
+      eng_opts("mod_mode", "Mod Pick Mode", ["Off", "On"]),
+      eng_opts("mod_pick", "Mod Pick Target", ["None"] + MOD_TARGETS + ["Rest"]),
+      pick_trigger("mod_done", "Mod Pick Done"),
+      readout("mod_bar", "Mod Pick Prompt")]
+P += [eng_opts("mm_%s" % k, "Mod Mark %s" % next(p["name"] for p in P if p["key"] == k), MARK_STATES)
+      for k in MOD_TARGETS]
+P += [eng_opts("mod_sel", "Mod Pick Selected", ["Off", "On"]),
+      eng_opts("mod_has", "Mod Pick Has Routings", ["Off", "On"]),
+      pick_trigger("mod_clear_all", "Mod Pick Clear All")]
+P += [eng_opts("msrc_%d" % (i + 1), "Mod Source Mark %s" % n, SRC_MARK_STATES) for i, n in enumerate(MOD_PICK_NAMES)]
+P += [eng_opts("mod_ask", "Mod Pick Clear Ask", ["Off", "On"]),
+      pick_trigger("mod_clear_here", "Mod Pick Clear Page"), pick_trigger("mod_clear_every", "Mod Pick Clear Every"),
+      pick_trigger("mod_ask_cancel", "Mod Pick Clear Cancel")]
+# the page each target is on (panel.py checks it against the layout): the source list's "Here" marks
+MOD_PAGE_PREFIX = [("osc_p", 0), ("mix_", 1), ("fm_", 1), ("noise_", 1), ("osc_drift", 1), ("sc_", 1), ("f1_", 2),
+                   ("f2_", 2), ("feedback", 2), ("f_balance", 2), ("highpass", 2), ("ws_", 2), ("aeg_", 3), ("feg_", 3),
+                   ("lfo_", 3), ("send_", 6), ("ret_", 6), ("fx_", 6), ("portamento", 7), ("volume", 7)]
+MOD_TARGET_PAGE = [next(t for pre, t in MOD_PAGE_PREFIX if k.startswith(pre)) for k in MOD_TARGETS]
+# Every page with a target has the MOD triangle (panel.mod_corner) and its own source list: mod_pick_src on page 0 (OSC,
+# the first), mod_pick_src_<t> on page t (appended later), so the engine knows the page a source was picked on. The
+# page names (panel.py TABS, which checks them) go into CL.ALL's question.
+MOD_PAGES = sorted(set(MOD_TARGET_PAGE))
+MOD_PAGE_NAMES = ["OSC", "MIXER", "FILTER", "ENV/LFO", "STEP SEQ", "MOD", "FX", "PATCH"]
+
+
+def mod_list_key(t):
+    """page t's source list parameter"""
+    return "mod_pick_src" if t == 0 else "mod_pick_src_%d" % t
+
+
+P += [eng_opts(mod_list_key(t), "Mod Pick Source %s" % MOD_PAGE_NAMES[t].title(), ["-"] + MOD_PICK_NAMES + ["Rest"], 0)
+      for t in MOD_PAGES if t]
+# The MOD page as a list of the edited scene's routings (src/engine.cpp, The MOD list), as the desktop Surge XT's
+# modulation list: ML_ROWS rows at a time, sorted by target in the pages' order (src/engine.cpp mlSlots), then source.
+# Per row r: ml_row_r (the row has a routing: its controls shown), ml_num_r (its number in the list), ml_src_r (its
+# source: a popup of MOD_PICK_NAMES whose field shows the source; a pick re-routes it from that source, keeping target
+# and depth; the value rests as a pick mode list's does, so each pick is a step of MPC's UNDO), ml_tgt_r (the target's
+# name), ml_depth_r (depth and polarity, -1..1: a horizontal slider). ml_sel: the selected row (a tap on a target, or
+# a touch of a row's controls), which CLEAR removes. ml_up / ml_down: a page of rows up / down; ml_pos what the rows
+# show ("1-7 / 12"). NEW (mod_pick_src_5) is the MOD page's own source list: a pick starts
+# pick mode, as from a page's MOD triangle, and its target is tapped on another page. CLEAR ALL (ml_clear_all) asks
+# (ml_ask, the question in ml_info): YES (ml_yes) removes every routing in the list, CANCEL (ml_no) none. ml_info: what
+# was done, or pick mode's prompt. The engine sets and reports all but the taps; a host write of the rest is ignored.
+ML_ROWS = 7
+MOD_LIST_PAGES = MOD_PAGES + [5]
+P += [eng_opts(mod_list_key(5), "Mod New Source", ["-"] + MOD_PICK_NAMES + ["Rest"], 0)]
+MOD_LIST_KEYS = [mod_list_key(t) for t in MOD_LIST_PAGES]
+for r in range(1, ML_ROWS + 1):
+    P += [eng_opts("ml_row_%d" % r, "Mod List Row %d" % r, ["Off", "On"]),
+          readout("ml_num_%d" % r, "Mod List Number %d" % r),
+          eng_opts("ml_src_%d" % r, "Mod List Source %d" % r, ["-"] + MOD_PICK_NAMES + ["Rest"], 0,
+                   dynamic_display=True),
+          readout("ml_tgt_%d" % r, "Mod List Target %d" % r),
+          eng_num("ml_depth_%d" % r, "Mod List Depth %d" % r, -1.0, 1.0, 0.0)]
+P += [eng_opts("ml_sel", "Mod List Selected", [str(r) for r in range(1, ML_ROWS + 1)]),
+      trigger("ml_up", "Mod List Up"), trigger("ml_down", "Mod List Down"),
+      readout("ml_pos", "Mod List Position"), readout("ml_info", "Mod List Info"),
+      pick_trigger("ml_clear", "Mod List Clear"), pick_trigger("ml_clear_all", "Mod List Clear All"),
+      eng_opts("ml_ask", "Mod List Clear Ask", ["Off", "On"]),
+      pick_trigger("ml_yes", "Mod List Clear Yes"), pick_trigger("ml_no", "Mod List Clear Cancel")]
+ML_SRC_KEYS = ["ml_src_%d" % r for r in range(1, ML_ROWS + 1)]
+# the popups drawn as the MOD source list (panel_art: MOD_LIST's grid, its group headings, option 0 and Rest no cell)
+GRID_LIST_KEYS = MOD_LIST_KEYS + ML_SRC_KEYS
+# The VOICE / PATCH pop-over (src/engine.cpp, The pop-over), over every page from the triangle in its top left corner
+# (vp_open, a tap opens or closes it; CLOSE: vp_close). Its sub-pages (vp_page, the tabs in its header): BROWSE, the
+# patch browser, and VOICE, the scenes and play mode. vp_view (Closed or the sub-page shown), vp_shown (open at all) and
+# vp_back (REVERT can take the sound back) the engine sets and reports; the skin shows the pop-over's parts by them.
+# The browser: three lists side by side, PB_ROWS rows each: SOURCE (All, Factory, User, the third-party authors), TYPE
+# (All and the types the source has: the patch folders' names) and the patches of that source and type. Per list x in
+# s, t, p: pb<x>_<r> the row's text, pb<x>_sel the selected row (a radio group over the rows; option 0 "Up" and the last
+# "Down" have no button: they are the data wheel stepping past the first or last row shown, so the wheel walks the whole
+# list), pb<x>_up / pb<x>_dn a page of rows up / down. A patch tapped (or reached with the wheel) loads once the
+# selection has rested kAuditionFrames; REVERT (vp_revert) puts back the sound from before the first one since the
+# pop-over opened. pb_pos: the patch rows shown ("8-14 / 131").
+PB_ROWS = 7
+PB_LISTS = ("s", "t", "p")
+VP_VIEWS = ["Closed", "Browse", "Voice"]
+P += [trigger("vp_open", "Voice Patch Pop-over"), trigger("vp_close", "Voice Patch Close"),
+      eng_opts("vp_page", "Voice Patch Sub-page", VP_VIEWS[1:]),
+      eng_opts("vp_view", "Voice Patch View", VP_VIEWS),
+      eng_opts("vp_shown", "Voice Patch Shown", ["Off", "On"]),
+      eng_opts("vp_back", "Voice Patch Can Revert", ["Off", "On"]),
+      trigger("vp_revert", "Patch Revert")]
+for x, name in zip(PB_LISTS, ("Source", "Type", "Patch")):
+    P += [readout("pb%s_%d" % (x, r), "Browser %s %d" % (name, r)) for r in range(1, PB_ROWS + 1)]
+    P += [eng_opts("pb%s_sel" % x, "Browser %s Row" % name, ["Up"] + [str(r) for r in range(1, PB_ROWS + 1)] + ["Down"],
+                   1, reset=False),
+          trigger("pb%s_up" % x, "Browser %s Up" % name), trigger("pb%s_dn" % x, "Browser %s Down" % name)]
+P += [readout("pb_pos", "Browser Position")]
+PB_SEL_KEYS = ["pb%s_sel" % x for x in PB_LISTS]
 
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]
@@ -269,15 +426,50 @@ for p in P:
 KIND = {"cont": "B_CONT", "int": "B_INT", "bool": "B_BOOL", "intr": "B_INTR", "engine": "B_ENGINE"}
 
 
+class Out(io.StringIO):
+    """a generated file, written only when its text changed: an unchanged source keeps its time, so ninja doesn't
+    recompile the engine (and relink Surge) on every build"""
+
+    def __init__(self, path):
+        super().__init__()
+        self.path = path
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        if exc[0] is None:
+            text = self.getvalue()
+            if not os.path.exists(self.path) or open(self.path).read() != text:
+                with open(self.path, "w") as f:
+                    f.write(text)
+
+
 def main():
     out = [dict((k, v) for k, v in p.items() if k != "bind") for p in P]
     json.dump({"name": "SurgeXXL", "params": out}, open(os.path.join(ROOT, "params.json"), "w"), indent=1)
-    with open(os.path.join(ROOT, "src", "param_ids.h"), "w") as f:
+    with Out(os.path.join(ROOT, "src", "param_ids.h")) as f:
         f.write("// GENERATED by tools/gen_params.py -- do not edit. VST parameter indices (append-only).\n#pragma once\n")
         for i, k in enumerate(keys):
             f.write("#define P_%s %d\n" % (k.upper(), i))
         f.write("#define P_COUNT %d\n" % len(keys))
-    with open(os.path.join(ROOT, "src", "param_table.inc"), "w") as f:
+        f.write("// the modulation targets (MOD_TARGETS, mod_pick's options 1..): their marks mm_<key> are in the same order\n")
+        f.write("#define MOD_TARGET_COUNT %d\n#define P_MM_FIRST P_MM_%s\n" % (len(MOD_TARGETS), MOD_TARGETS[0].upper()))
+        f.write("// the page (panel.py TABS) each target is on, and the source list's marks msrc_<n> (mod_pick_src's options 1..)\n")
+        f.write("#define MOD_TARGET_PAGES {%s}\n" % ", ".join(str(t) for t in MOD_TARGET_PAGE))
+        f.write("#define MOD_SOURCE_COUNT %d\n#define P_MSRC_FIRST P_MSRC_1\n" % len(MOD_PICK_NAMES))
+        f.write("// the MOD list's rows on the page\n#define ML_ROWS %d\n" % ML_ROWS)
+        f.write("// pick mode's second rest (UNDO_REST): a trigger's; a list's and mod_pick's is their last option, \"Rest\"\n")
+        f.write("#define UNDO_REST %gf\n" % UNDO_REST)
+        f.write("// the pop-over's browser: rows per list\n#define PB_ROWS %d\n" % PB_ROWS)
+        f.write("// the sources' short names (the list's), for the bar's prompt\n#define MOD_SOURCE_NAMES {%s}\n" %
+                ", ".join('"%s"' % n for n in MOD_PICK_NAMES))
+        f.write("// per page (panel.py TABS): its source list parameter (-1: none; MOD's is NEW) and its name\n")
+        f.write("#define MOD_PAGE_COUNT %d\n#define MOD_LIST_PARAMS {%s}\n#define MOD_PAGE_NAMES {%s}\n" % (
+            len(MOD_PAGE_NAMES), ", ".join("P_%s" % mod_list_key(t).upper() if t in MOD_LIST_PAGES else "-1"
+                                           for t in range(len(MOD_PAGE_NAMES))),
+            ", ".join('"%s"' % n for n in MOD_PAGE_NAMES)))
+    with Out(os.path.join(ROOT, "src", "param_table.inc")) as f:
         f.write("// GENERATED by tools/gen_params.py -- do not edit. {key, binding, Surge storage-name pattern, option\n"
                 "// count, the Surge value of each option (B_INT), min, max (VST units)}\n")
         for p in P:
@@ -288,7 +480,7 @@ def main():
             lo, hi = (0.0, float(max(nopt - 1, 1))) if p.get("options") else (float(p["min"]), float(p["max"]))
             f.write('{"%s", %s, "%s", %d, {%s}, %sf, %sf},\n' % (p["key"], KIND[b[0]], pat, len(vals),
                                                                 ", ".join(str(v) for v in vals), repr(lo), repr(hi)))
-    with open(os.path.join(ROOT, "src", "wt_pictures.inc"), "w") as f:
+    with Out(os.path.join(ROOT, "src", "wt_pictures.inc")) as f:
         f.write("// GENERATED by tools/gen_params.py -- do not edit. Factory and third-party wavetables with a picture\n"
                 "// (index + 1 = the wt_pic value that shows it; tools/wt_art.py draws them).\n")
         for rel in wt_pictures():

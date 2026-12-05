@@ -939,6 +939,9 @@ void testPopover(void *s) {
   tap(s, "vp_revert");
   CHECK(get(s, "patch_name") == before, "browser: REVERT back to %s (%s)", before.c_str(), get(s, "patch_name").c_str());
   CHECK(get(s, "vp_back") == "0", "browser: REVERT once");
+  int rs = atoi(get(s, "pbp_sel").c_str());      // the list on the reverted patch, or none lit: not the one tried first
+  CHECK(rs < 1 || rs > 7 || row(s, 'p', rs) == before, "browser: after REVERT row %d (%s) is lit, not %s", rs,
+        rs >= 1 && rs <= 7 ? row(s, 'p', rs).c_str() : "", before.c_str());
   // a source with no such type: TYPE back to All
   r = rowOf(s, 's', "All");
   seti(s, "pbs_sel", r);

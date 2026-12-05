@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The README's pictures, rendered from the plugin itself: no Force needed, so they follow every change to the pages.
 
-    python3 tools/screenshots.py [all|osc|pages|anim|mod|check]... [--out DIR] [--keep] [--rebuild] [--patch NAME]
+    python3 tools/screenshots.py [all|osc|pages|popover|browse|anim|mod|check]... [--out DIR] [--keep] [--rebuild]
+                                                                                                    [--patch NAME]
                                                                                      (after ./build.sh --skin-only)
 
 The plugin (wrapper and engine, test/shot_host.c, built for this machine with the offline tests) is driven by a script,
@@ -14,6 +15,8 @@ around the plugin (the track and plugin bar above, the page tabs below) come fro
           docs/img/osc-force.png: the same in the Force's frame, the mockup of the capture (check compares the two)
   pages   docs/img/pages.png: the eight pages (2 x 4, half size), with a factory patch loaded
   popover docs/img/popover.png: the VOICE / PATCH pop-over's BROWSE and VOICE over the OSC page (half size)
+  browse  docs/img/popover.gif: the pop-over used step by step, as mod's: opened from the OSC page, a type and a patch
+          picked, the data wheel stepping through the patches, REVERT, VOICE, CLOSE
   anim    docs/img/waveform.gif: the OSC page while its controls turn, the live waveform redrawn as on the device
   mod     docs/img/mod-pick.gif and mod-edit.gif: the MOD corner used step by step (a tap marker where the finger goes,
           the step under the page): routing LFO 1 from the OSC page; editing and clearing routings on FILTER
@@ -319,6 +322,49 @@ ANIM = [
 ]
 
 
+# popover.gif: the pop-over over the OSC page, step by step (the MOD corner's storyboard, an orange caption bar)
+WHEEL_STEP = 0.25           # s between data wheel clicks
+BROWSE_TYPE = "Keys"        # the TYPE picked (another than --patch's own, so the list changes)
+
+
+def sel(key, n):
+    """option n of an option list, set as MPC sends it (pick would step through the options before it: on the
+    browser's rows each one moves the selection)"""
+    return "set %s %.6f" % (key, n / (len(panel.options(key)) - 1))
+
+
+def browse_rows(patch):
+    """the TYPE list as the pop-over opens on the patch: which row BROWSE_TYPE is on"""
+    st = run_script(POPOVER_STATE.format(patch=patch))[0]
+    order = sp.param_order()
+    rows = [st.display[order.index("pbt_%d" % r)] for r in range(1, gen_params.PB_ROWS + 1)]
+    if BROWSE_TYPE not in rows:
+        sys.exit("browse: no %s among the types shown when the pop-over opens on %s: %s" % (BROWSE_TYPE, patch, rows))
+    return rows.index(BROWSE_TYPE) + 1
+
+
+def popover_story(patch=PAGES_PATCH):
+    t = browse_rows(patch)
+    tap = lambda k: ["tap " + k]
+    # the wheel from row 2: rows 3..7, then past the last row (Down: the list scrolls a row a click)
+    clicks = list(range(3, gen_params.PB_ROWS + 1)) + [gen_params.PB_ROWS + 1] * 4
+    return "OSC", "popover.gif", ["pick patch " + patch, "tap patch_load", "wait"], [
+        ("The OSC page, %s loaded. The orange triangle top left is VOICE / PATCH." % patch, [("hold", 2.0)]),
+        ("1  Tap it: the patch browser opens on the loaded patch's source and type",
+         [("tap", "vp_open", tap("vp_open")), ("hold", 2.2)]),
+        ("2  Tap a type: PATCHES lists that source's %s" % BROWSE_TYPE,
+         [("tap", ("row", "t", t), [sel("pbt_sel", t)]), ("hold", 1.8)]),
+        ("3  Tap a patch: it loads a moment later, with its macros",
+         [("tap", ("row", "p", 2), [sel("pbp_sel", 2)]), ("hold", 2.2)]),
+        ("4  The data wheel steps through the list; only where it stops loads",
+         [("wheel", "pbp_sel", clicks, WHEEL_STEP), ("hold", 2.4)]),
+        ("5  REVERT: back to the sound before the browsing", [("tap", "vp_revert", tap("vp_revert")), ("hold", 2.0)]),
+        ("6  VOICE: the scenes, Scene Mode, Play Mode, Portamento, Bend...",
+         [("tap", ("opt", "vp_page", 1), [sel("vp_page", 1)]), ("hold", 2.4)]),
+        ("7  CLOSE, or the triangle: back to the page", [("tap", "vp_close", tap("vp_close")), ("hold", 1.6)]),
+    ]
+
+
 def anim_script():
     """the shot_host script for ANIM: a snap per frame, the blocks between them from the frame times"""
     lines = ["wait", "on 48 90", "run 200"]
@@ -414,6 +460,13 @@ def filter_story():
 
 def where_xy(t, where):
     """the page px a finger goes to"""
+    if isinstance(where, tuple) and where[0] == "row":       # ("row", list, n): a row of the pop-over's browser
+        cx0, cw, _ = panel.VP_COLS[where[1]]
+        return cx0 + cw / 2, panel.VP_ROW_Y + (where[2] - 1) * panel.VP_ROW_P + panel.VP_ROW_H / 2
+    if isinstance(where, tuple) and where[0] == "opt":       # ("opt", key, i): option i of a seg on the page
+        c = next(c for c in panel.controls(t) if c["key"] == where[1] and c.get("rects"))
+        x, y, w, h = c["rects"][where[2]]
+        return x + w / 2, y + h / 2
     if where == "tri":
         c = next(c for c in panel.controls(t) if c.get("tri"))
     elif isinstance(where, tuple) and where[0] == "src":
@@ -455,6 +508,13 @@ def story_script(story):
                 lines.extend(l for l in act[2] if not l.startswith("run "))
                 for _ in range(int(round(TAP_POST * MOD_FPS))):
                     frame(caption, (x, y, True))
+            elif act[0] == "wheel":                   # ("wheel", key, [option numbers], s): the data wheel, a click
+                _, key, opts, secs = act               # per option, s apart (no finger: the wheel is beside the screen)
+                for o in opts:
+                    lines.append(sel(key, o))
+                    clock["clicks"] = clock.get("clicks", 0) + 1
+                    for _ in range(max(1, int(round(secs * MOD_FPS)))):
+                        frame(caption, ("wheel", clock["clicks"]))
             elif act[0] == "turn":
                 _, w, key, a, b, secs = act
                 x, y = where_xy(t, w)
@@ -476,38 +536,58 @@ def finger(img, x, y, pressed):
     return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
 
 
-def with_caption(img, caption):
+def with_caption(img, caption, colour=panel.MOD_BLUE):
     out = Image.new("RGB", (img.size[0], img.size[1] + CAPTION_H), (0x16, 0x16, 0x16))
     out.paste(img, (0, 0))
     d = ImageDraw.Draw(out)
     f = ImageFont.truetype(panel_art.FONT, 32)
-    d.rectangle((0, img.size[1], img.size[0], img.size[1] + 2), fill=panel.MOD_BLUE)
+    d.rectangle((0, img.size[1], img.size[0], img.size[1] + 2), fill=colour)
     d.text((24, img.size[1] + CAPTION_H / 2 + 1), caption, font=f, fill=(255, 255, 255), anchor="lm")
     return out
 
 
+def wheel_mark(img, n):
+    """the data wheel turning (it is beside the screen): a ring with a notch, moved a step each click, bottom right"""
+    cx, cy, r = img.size[0] - 70, img.size[1] - 70, 44
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.ellipse((cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6), fill=(17, 17, 17, 220))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, 255), width=6)
+    a = math.radians(-90 + 30 * n)
+    d.ellipse((cx + 0.62 * r * math.cos(a) - 8, cy + 0.62 * r * math.sin(a) - 8,
+               cx + 0.62 * r * math.cos(a) + 8, cy + 0.62 * r * math.sin(a) + 8), fill=(255, 255, 255, 255))
+    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+
+
 def do_mod(skin, out, keep=False):
     for story in (osc_story(), filter_story()):
-        page, name = story[0], story[1]
-        script, frames = story_script(story)
-        states = run_script(script)
-        assert len(states) == len(frames), (len(states), len(frames))
-        fdir = os.path.join(WORK, "frames_" + name.split(".")[0])
-        shutil.rmtree(fdir, ignore_errors=True)
-        os.makedirs(fdir)
-        for i, (st, (caption, fing)) in enumerate(zip(states, frames)):
-            img = skin.page(page, st)
-            if fing:
-                img = finger(img, *fing)
-            with_caption(img, caption).save(os.path.join(fdir, "f%04d.png" % i), compress_level=1)
-        path = os.path.join(out, name)
-        subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(MOD_FPS), "-i",
-                               os.path.join(fdir, "f%04d.png"), "-vf",
-                               "split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];"
-                               "[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", path])
-        if not keep:
-            shutil.rmtree(fdir)
-        print("%s (%d frames, %.1f s, %d kB)" % (path, len(frames), len(frames) / MOD_FPS, os.path.getsize(path) // 1024))
+        do_story(skin, out, story, keep)
+
+
+def do_story(skin, out, story, keep=False, colour=panel.MOD_BLUE):
+    """a storyboard (osc_story...) rendered as a GIF in out, with a caption bar of colour"""
+    page, name = story[0], story[1]
+    script, frames = story_script(story)
+    states = run_script(script)
+    assert len(states) == len(frames), (len(states), len(frames))
+    fdir = os.path.join(WORK, "frames_" + name.split(".")[0])
+    shutil.rmtree(fdir, ignore_errors=True)
+    os.makedirs(fdir)
+    for i, (st, (caption, fing)) in enumerate(zip(states, frames)):
+        img = skin.page(page, st)
+        if fing and fing[0] == "wheel":
+            img = wheel_mark(img, fing[1])
+        elif fing:
+            img = finger(img, *fing)
+        with_caption(img, caption, colour).save(os.path.join(fdir, "f%04d.png" % i), compress_level=1)
+    path = os.path.join(out, name)
+    subprocess.check_call(["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(MOD_FPS), "-i",
+                           os.path.join(fdir, "f%04d.png"), "-vf",
+                           "split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];"
+                           "[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", path])
+    if not keep:
+        shutil.rmtree(fdir)
+    print("%s (%d frames, %.1f s, %d kB)" % (path, len(frames), len(frames) / MOD_FPS, os.path.getsize(path) // 1024))
 
 
 def main():
@@ -525,7 +605,7 @@ def main():
     keep = "--keep" in args
     what = [a for a in args if not a.startswith("--")] or ["all"]
     if "all" in what:
-        what = ["osc", "pages", "popover", "anim", "mod", "check"]
+        what = ["osc", "pages", "popover", "browse", "anim", "mod", "check"]
     if not os.path.exists(os.path.join(sp.SKIN, "TUI.json")):
         sys.exit("no skin: ./build.sh --skin-only first")
     build_driver()
@@ -538,6 +618,9 @@ def main():
     if "popover" in what:
         os.makedirs(WORK, exist_ok=True)
         do_popover(skin, out, patch)
+    if "browse" in what:
+        os.makedirs(WORK, exist_ok=True)
+        do_story(skin, out, popover_story(patch), keep, panel_art.ORANGE)
     if "anim" in what:
         do_anim(skin, out, keep)
     if "mod" in what:

@@ -338,6 +338,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
   uint64_t auditionAt = 0;
   std::string revertState;              // the sound before the first patch the browser loaded (REVERT)
   bool haveRevert = false, revertArmed = false;
+  int armBrowse = 0, revertBrowse = 0;  // the browse position when REVERT was armed; the one REVERT puts back
 
   float outL[BLOCK_SIZE], outR[BLOCK_SIZE];
   int outPos = BLOCK_SIZE;
@@ -1137,7 +1138,7 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     if (open == (vpView != 0)) return;
     vpView = open ? vpPage : 0;
     if (open) {
-      revertArmed = true;                      // the next patch loaded keeps the sound before it
+      revertArmed = true, armBrowse = browse;  // the next patch loaded keeps the sound (and selection) before it
       if (pbFresh || pbSel(2) < 0) pbFromBrowse();
       pbShow(2);
     }
@@ -1150,8 +1151,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     int id = patchAt(browse);
     if (id < 0 || synth->storage.patch_list[id].path.generic_string() == loadedPath) return;
     if (revertArmed) {
-      revertState = stateString();
-      haveRevert = !revertState.empty(), revertArmed = false;
+      revertState = stateString();     // (its browse position is already the new patch's: revertBrowse is the old)
+      haveRevert = !revertState.empty(), revertArmed = false, revertBrowse = armBrowse;
     }
     loadBrowsed();
   }
@@ -1161,6 +1162,8 @@ struct Inst : public SurgeSynthesizer::PluginLayer {
     finishLoad(true);
     setState(revertState.c_str());
     haveRevert = false, revertArmed = true, loadedPath.clear();
+    browse = armBrowse = revertBrowse;  // the selection as before the browsing (lit if it's in the list shown);
+                                        // SOURCE and TYPE stay where the browsing was
     pbShow(2);
     sxxl::Diag::get().log("REVERT: %s", loadedName.c_str());
     bump();

@@ -73,7 +73,10 @@ not edited here).
 
 ![The pop-over's BROWSE and VOICE over the OSC page](docs/img/popover.png)
 
-*Rendered by `tools/screenshots.py popover` from the plugin, with the factory patch Harmonic Sweep loaded.*
+![Browsing with the pop-over, step by step: a type, a patch, the data wheel, REVERT, VOICE](docs/img/popover.gif)
+
+*Rendered by `tools/screenshots.py` (`popover`, `browse`) from the plugin, with the factory patch Harmonic Sweep
+loaded, not filmed: the white circle is where the finger taps, the ring bottom right the data wheel turning.*
 
 The orange triangle in the top left corner of every page opens the VOICE / PATCH pop-over over the whole page; the
 triangle again, or **CLOSE**, closes it. It stays open when you go to another page. Its tabs show:
@@ -254,13 +257,14 @@ Releases: mpc-vst-plugins' `tools/release.py` (docs/RELEASING.md there), license
 
 ## Screenshots
 
-`python3 tools/screenshots.py [all|osc|pages|anim|mod|check]` (after `./build.sh --skin-only`) renders the pictures above
+`python3 tools/screenshots.py [all|osc|pages|popover|browse|anim|mod|check]` (after `./build.sh --skin-only`) renders the pictures above
 from the plugin itself, so they follow every change to the pages without a Force. `test/shot_host.c` (built with the
 offline tests for this machine) drives the whole plugin as MPC does, from a script (load a patch, turn controls, play a
 note) and reports what MPC would show: every parameter's value and display text, each waveform column as the beam
 passed it. `tools/skin_preview.py` draws that with the skin's own pictures and fonts. It writes `docs/img/pages.png` (with routings
-made through pick mode, `MOCK_MODS`), `docs/img/waveform.gif`, `docs/img/mod-pick.gif` and `docs/img/mod-edit.gif`
-(pick mode step by step, from a storyboard: captions, a marker where the finger taps), `docs/img/osc.png` (the catalog's 1280x628) and `docs/img/osc-force.png`: the OSC page pasted
+made through pick mode, `MOCK_MODS`), `docs/img/popover.png` (the pop-over's
+BROWSE and VOICE), `docs/img/waveform.gif`, `docs/img/mod-pick.gif`, `docs/img/mod-edit.gif` and `docs/img/popover.gif`
+(pick mode and the pop-over step by step, from storyboards: captions, a marker where the finger taps or the wheel turns), `docs/img/osc.png` (the catalog's 1280x628) and `docs/img/osc-force.png`: the OSC page pasted
 into a real capture of a Force (MPC's track bar and tabs around it), a mockup of the capture at the top of this page.
 
 `check` renders the capture's state and compares it with the capture: 99 % of the plugin's pixels are identical (the

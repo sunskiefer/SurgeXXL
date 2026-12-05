@@ -17,7 +17,10 @@
   `pbs_`/`pbt_`/`pbp_<row>`, `_sel`, `_up`, `_dn`, and `pb_pos`. `tools/panel.py` `vp_corner()` puts it on every page;
   `tools/panel_art.py` draws its two pictures once and shares its controls' images and definitions between the pages,
   and tells a key on the page from the same key in the pop-over (PATCH's macros, scene, play mode) by layout order.
-  `tools/screenshots.py popover` renders `docs/img/popover.png`. Not yet tried on a device: whether a tap on a browser
+  `tools/screenshots.py popover` renders `docs/img/popover.png`, and `browse` `docs/img/popover.gif`: the browser used
+  step by step as `mod`'s storyboards (a type and a patch tapped, the data wheel stepping past the rows, REVERT, VOICE,
+  CLOSE; a ring for the wheel, an orange caption bar). REVERT also puts back the browser's selection from before the
+  browsing (it kept the first patch tried lit, beside the reverted sound); SOURCE and TYPE stay where you browsed. Not yet tried on a device: whether a tap on a browser
   row gives it the data wheel (the rows are radio buttons that take MPC's focus).
 - **Formula LFO patches no longer crash an aarch64 build.** Surge's LuaJIT CMake didn't pass DynASM the byte order, so
   LuaJIT's aarch64 interpreter decoded every bytecode's operands as big-endian and crashed in the first Formula LFO:

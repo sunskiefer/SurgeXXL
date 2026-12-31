@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.3.0
+- **New look**, on every page: a black metal panel with raised letters, knobs with a black centre that turn in place inside a line of
+  amber light, dark amber LCD screens, keys whose letters light. Every fader and slider is a knob now. Nothing was removed.
+- **New patch browser** (PATCH): FACTORY, 3RD PARTY, MPE, USER and FAV, big rows in two columns, a folder page with counts, page
+  up/down, the next folder, the next letter, favourites, INIT. Folders are kept together (they were scattered over one list by name).
+- **Patches load by themselves** when the choice rests for a third of a second: the sound fades out and in, none is skipped, turning
+  on during a load counts, and keys pressed during a load play when it is there. LOAD is on OSC, PATCH and MACROS.
+- SAVE names a patch after the one it came from: "Lead Sky - SurgeXXL 003".
+- Values under the knobs are short (three figures) and big.
+- Fixed: the PITCH knob showed halves of two pictures; the Window and Audio In oscillators had other types' knob names.
+- Thirteen pages on the same eight tabs: press a tab again for its next page.
+
+## 0.2.2 (test build, never released)
+
+- MPE: pitch, slide and pressure glide to where the finger is instead of stepping, so going over the edge of a pad's middle, out or back, is not heard.
+
+## 0.2.1 (test build, never released)
+- **MPE.** Notes keep a channel of their own inside SurgeXXL, so each can bend, slide and be pressed on its own; the MPE
+  patches (PATCH page, factory folder MPE) play as they were made. Up to 15 notes, within the patch's voice limit.
+- Works with the MPE pads of the tablet app (Force Virtual Controller for Android 1.0.8): its pads press the Force's own
+  pads, and the finger's movement is added to the note that pad made. The app reaches the plugin only through its SSH
+  login; nothing new listens on the network.
+- What a pad's sides move can be chosen in the app (cutoff, resonance, drive, detune, wave, FM, vibrato, volume and
+  more), limited to what the loaded patch really uses. The choice is kept in the project, never in a saved patch.
+- Two MIDI ports in MPC: **MPE Pads** (what the tablet plays, when RECORD is on in the app) and **MPE In** (an MPE
+  controller or a recorded MIDI track into SurgeXXL).
+- Nothing removed; the pages, parameters and Q-Links are as in 0.2.0, and 0.2.0's projects load.
+
 ## 0.2.0
 - **Fixed: SurgeXXL loaded nothing (or took MPC down when a track switched to it) on every Force.** MPC's service runs
   with no `HOME` variable, and Surge's start-up asked for the home folder before anything else, so no instance could

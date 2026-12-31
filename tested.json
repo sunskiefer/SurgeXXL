@@ -1,3 +1,4 @@
 [
-  { "version": "0.2.0", "device": "Akai Force", "firmware": "3.9.1", "date": "2026-10-25" }
+  { "version": "0.2.0", "device": "Akai Force", "firmware": "3.9.1", "date": "2026-10-25" },
+  { "version": "0.3.0", "device": "Akai Force", "firmware": "3.9.1", "date": "2026-12-31" }
 ]

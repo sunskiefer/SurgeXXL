@@ -1850,6 +1850,238 @@
    "default": 0.0,
    "display": "string",
    "type": "readout"
+  },
+  {
+   "key": "pb_tab",
+   "name": "Patch List",
+   "options": [
+    "Factory",
+    "3rd Party",
+    "MPE",
+    "User",
+    "Favourites"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pb_sel",
+   "name": "Patch Row",
+   "options": [
+    "-",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pb_fav",
+   "name": "Patch Favourite",
+   "options": [
+    "Off",
+    "On"
+   ],
+   "default": 0
+  },
+  {
+   "key": "pb_folders",
+   "name": "Patch Folders",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_up",
+   "name": "Patch Page Up",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_down",
+   "name": "Patch Page Down",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_letter",
+   "name": "Patch Next Letter",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_init",
+   "name": "Init Patch",
+   "min": 0.0,
+   "max": 1.0,
+   "momentary": true,
+   "type": "trigger",
+   "default": 0.0
+  },
+  {
+   "key": "pb_where",
+   "name": "Patch Folder",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pb_count",
+   "name": "Patch Number",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "display": "string",
+   "type": "readout"
+  },
+  {
+   "key": "pb_row_1",
+   "name": "Patch Row 1",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_2",
+   "name": "Patch Row 2",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_3",
+   "name": "Patch Row 3",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_4",
+   "name": "Patch Row 4",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_5",
+   "name": "Patch Row 5",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_6",
+   "name": "Patch Row 6",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_7",
+   "name": "Patch Row 7",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_8",
+   "name": "Patch Row 8",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_9",
+   "name": "Patch Row 9",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_10",
+   "name": "Patch Row 10",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_11",
+   "name": "Patch Row 11",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_12",
+   "name": "Patch Row 12",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_13",
+   "name": "Patch Row 13",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
+  },
+  {
+   "key": "pb_row_14",
+   "name": "Patch Row 14",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "dynamic_display": true,
+   "poll": false
   }
  ]
 }

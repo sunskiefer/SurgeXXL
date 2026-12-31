@@ -18,7 +18,7 @@ python3 tools/panel.py --check   # layout.conf matches tools/panel.py and qlinks
 mkdir -p build/host build/gen
 [ -x build/host/shadow_art ] || gcc -O2 -w -I"$MPC_VST/tools/vendor/force-shadow/tools" -x c -o build/host/shadow_art "$MPC_VST/tools/shadow_art.c" -lm
 rm -rf build/skin
-SHADOW_TITLE_FONT="$PWD/art/fonts/TitilliumWeb-SemiBold.ttf" SHADOW_ART="$PWD/build/host/shadow_art" \
+SHADOW_TITLE_FONT="$PWD/art/fonts/Roboto-Medium-latin.ttf" SHADOW_ART="$PWD/build/host/shadow_art" \
   python3 "$MPC_VST/tools/gen_vst.py" vst.json 2>&1 | grep -v -e "TOUCH" -e "EDGE" || true   # panel_art places every control
 [ -f build/params.h ] && [ -d "build/skin/$NAME/Plugin Skins" ]
 python3 tools/panel_art.py "build/skin/$NAME/Plugin Skins"

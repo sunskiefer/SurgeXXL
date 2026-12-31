@@ -21,11 +21,11 @@ import gen_params  # noqa: E402
 
 ROOT = gen_params.ROOT
 DATA = os.path.join(ROOT, "third_party", "surge", "resources", "data")
-CACHE = os.path.join(ROOT, "build", "wt_art")
-FONT = os.path.join(ROOT, "art", "fonts", "TitilliumWeb-SemiBold.ttf")
+CACHE = os.path.join(ROOT, "build", "wt_art_030")
+FONT = os.path.join(ROOT, "art", "fonts", "Roboto-Medium-latin.ttf")
 SS = 3
-LCD = (0x12, 0x12, 0x12)
-ORANGE = (0xfb, 0x90, 0x13)
+LCD = (0, 0, 0)             # drawn white on black: tools/panel_art.py lays it on the screen in its amber
+ORANGE = (255, 255, 255)
 _list = None
 
 
@@ -127,11 +127,11 @@ def draw(frames, w, h):
 def generic(w, h):
     img = Image.new("RGB", (w * SS, h * SS), LCD)
     d = ImageDraw.Draw(img)
-    f = ImageFont.truetype(FONT, 15 * SS)
-    d.line([(10 * SS, h * SS / 2), ((w - 10) * SS, h * SS / 2)], fill=(0x55, 0x33, 0x0c), width=2 * SS)
-    d.text((w * SS / 2, h * SS / 2 - 16 * SS), "NO PICTURE", font=f, fill=(0x80, 0x4c, 0x10), anchor="mm")
-    d.text((w * SS / 2, h * SS / 2 + 16 * SS), "user table / no wavetable", font=ImageFont.truetype(FONT, 11 * SS),
-           fill=(0x80, 0x4c, 0x10), anchor="mm")
+    f = ImageFont.truetype(FONT, 24 * SS)
+    d.line([(10 * SS, h * SS / 2), ((w - 10) * SS, h * SS / 2)], fill=(90, 90, 90), width=2 * SS)
+    d.text((w * SS / 2, h * SS / 2 - 16 * SS), "NO PICTURE", font=f, fill=(150, 150, 150), anchor="mm")
+    d.text((w * SS / 2, h * SS / 2 + 16 * SS), "user table / no wavetable", font=ImageFont.truetype(FONT, 20 * SS),
+           fill=(150, 150, 150), anchor="mm")
     return img
 
 

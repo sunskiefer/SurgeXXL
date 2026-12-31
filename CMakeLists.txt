@@ -2,7 +2,7 @@
 # build.sh drives this: it generates build/gen (params.h, vst2_wrap.c) first, then configures with the armv7 toolchain
 # (tools/armv7-zig.cmake) for the Force, or natively for the x86 tests (test/run_tests.sh).
 cmake_minimum_required(VERSION 3.21)
-project(SurgeXXL VERSION 0.2.0 LANGUAGES C CXX ASM)
+project(SurgeXXL VERSION 0.3.0 LANGUAGES C CXX ASM)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,7 +24,7 @@ set(LUAJIT_DISABLE_JIT ON CACHE BOOL "" FORCE)   # Lua (formula modulators) inte
 add_subdirectory(third_party/surge EXCLUDE_FROM_ALL)
 
 add_library(surgexxl SHARED src/engine.cpp ${SXXL_GEN}/vst2_wrap.c)
-target_include_directories(surgexxl PRIVATE src ${SXXL_GEN} ${MPC_VST}/wrapper)
+target_include_directories(surgexxl PRIVATE third_party/alsa src ${SXXL_GEN} ${MPC_VST}/wrapper)
 target_link_libraries(surgexxl PRIVATE surge-common pthread dl m)
 set_target_properties(surgexxl PROPERTIES PREFIX "" OUTPUT_NAME surgexxl
                       C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
@@ -41,7 +41,7 @@ endif()
 if(SXXL_TESTS)
   # the engine on its own (no VST wrapper), for the offline tests
   add_library(surgexxl_engine STATIC src/engine.cpp)
-  target_include_directories(surgexxl_engine PUBLIC src ${SXXL_GEN} ${MPC_VST}/wrapper)
+  target_include_directories(surgexxl_engine PUBLIC third_party/alsa src ${SXXL_GEN} ${MPC_VST}/wrapper)
   target_link_libraries(surgexxl_engine PUBLIC surge-common pthread dl m)
   add_executable(engine_test test/engine_test.cpp)
   target_link_libraries(engine_test PRIVATE surgexxl_engine)

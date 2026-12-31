@@ -259,6 +259,19 @@ P += [
 P += [eng_num("macro_%d" % (i + 1), "Macro %d" % (i + 1), 0.0, 1.0, 0.0) for i in range(8)]
 P += [readout("macro_%d_name" % (i + 1), "Macro %d Name" % (i + 1)) for i in range(8)]
 
+# ---- 0.3.0: the patch browser --------------------------------------------------------------------------------------
+P += [
+    eng_opts("pb_tab", "Patch List", ["Factory", "3rd Party", "MPE", "User", "Favourites"]),
+    eng_opts("pb_sel", "Patch Row", ["-"] + [str(i + 1) for i in range(14)]),
+    eng_opts("pb_fav", "Patch Favourite", ["Off", "On"]),
+    trigger("pb_folders", "Patch Folders"), trigger("pb_up", "Patch Page Up"), trigger("pb_down", "Patch Page Down"),
+    trigger("pb_letter", "Patch Next Letter"), trigger("pb_init", "Init Patch"),
+    readout("pb_where", "Patch Folder"), readout("pb_count", "Patch Number"),
+]
+# the 14 rows: they rest at 0.5, so a tap (the host's toggle: exactly 0 or 1) and a data wheel step (0.5 +- a little)
+# are told apart (src/engine.cpp, rowSet)
+P += [eng_num("pb_row_%d" % (i + 1), "Patch Row %d" % (i + 1), 0.0, 1.0, 0.5, poll=False) for i in range(14)]
+
 # ---- checks --------------------------------------------------------------------------------------------------------
 keys = [p["key"] for p in P]
 assert len(keys) == len(set(keys)), "duplicate key"

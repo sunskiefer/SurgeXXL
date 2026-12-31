@@ -1,4 +1,4 @@
-# SurgeXXL v0.3.0
+# SurgeXXL v0.3.1
 
 ![SurgeXXL's pages](docs/img/pages.png)
 

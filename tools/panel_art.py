@@ -460,7 +460,9 @@ def regroup(sk):
             new.append((dict(tab, fnKeyIndex=ti, fnKeySubIndex=si), dict(qm, Tab=ti + 1, SubTab=si + 1)))
     sk.tui["pageData"]["tabs"] = [a for a, _ in new]
     q["Screen Mode Q-Links"]["map"] = [b for _, b in new]
-    json.dump(q, open(qpath, "w"), indent=1)
+    # two files with the same map: MPC reads "8by1" on the Force (one row of 8 knobs), the other on 4x4 machines
+    for name in ("Q-Links.json", "Q-Links - 8by1.json"):
+        json.dump(q, open(os.path.join(sk.skin, name), "w"), indent=1)
 
 
 def prune(sk):

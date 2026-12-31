@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Fixed: on the Force, the Q-Links did not show or move the controls on FILTER, ENV, LFO, STEP SEQ, MOD, FX, PATCHES,
+  MACROS and VOICE (and SCENE and MIXER 4). Only the first pages worked in 0.3.0. Every page has its own Q-Links again.
+
 ## 0.3.0
 - **New look**, on every page: a black metal panel with raised letters, knobs with a black centre that turn in place inside a line of
   amber light, dark amber LCD screens, keys whose letters light. Every fader and slider is a knob now. Nothing was removed.

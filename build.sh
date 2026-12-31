@@ -23,6 +23,7 @@ SHADOW_TITLE_FONT="$PWD/art/fonts/Roboto-Medium-latin.ttf" SHADOW_ART="$PWD/buil
 [ -f build/params.h ] && [ -d "build/skin/$NAME/Plugin Skins" ]
 python3 tools/panel_art.py "build/skin/$NAME/Plugin Skins"
 python3 "$MPC_VST/tools/skin_check.py" "build/skin/$NAME" || true
+python3 tools/check_qlinks.py "build/skin/$NAME/Plugin Skins"   # both Q-Link files, every page; stops the build
 [ "${1:-}" = --skin-only ] && exit 0
 
 # ---- the library: Surge's engine and the plugin layer, with the framework's wrapper (state chunk enlarged)

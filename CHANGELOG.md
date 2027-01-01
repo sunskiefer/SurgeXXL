@@ -4,8 +4,12 @@
 
 - Fixed: on the Force, the Q-Links did not show or move the controls on FILTER, ENV, LFO, STEP SEQ, MOD, FX, PATCHES,
   MACROS and VOICE (and SCENE and MIXER 4). Only the first pages worked in 0.3.0. Every page has its own Q-Links again.
+- The build now stops if a page's Q-Links are missing or belong to another page.
+- New: a [user guide](docs/USER_GUIDE.md) with every page and MPE step by step.
+- Nothing else changed: same look, sounds, patches and projects as 0.3.0.
 
 ## 0.3.0
+
 - **New look**, on every page: a black metal panel with raised letters, knobs with a black centre that turn in place inside a line of
   amber light, dark amber LCD screens, keys whose letters light. Every fader and slider is a knob now. Nothing was removed.
 - **New patch browser** (PATCH): FACTORY, 3RD PARTY, MPE, USER and FAV, big rows in two columns, a folder page with counts, page

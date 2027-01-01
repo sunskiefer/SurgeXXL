@@ -2,39 +2,50 @@
 
 ![SurgeXXL's pages](docs/img/pages.png)
 
+**[User guide](docs/USER_GUIDE.md)** · **[Download](https://github.com/sunskiefer/SurgeXXL/releases/latest)** · **[What's new](CHANGELOG.md)**
+
 **Surge XT, the Surge Synth Team's open-source hybrid synthesizer, as a native instrument for the Akai Force (MPC OS
 3.x, VST2 through [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins)).**
 
 SurgeXXL is Surge XT 1.3.4's own sound engine, built headless (the way Surge's VCV Rack modules build it) for the
 Force's 32-bit ARM, with its own black metal panel, amber LCD screens and knobs lit by a line of amber light. It plays every Surge factory and third-party patch
-(3008) and wavetable (761), loads your own patches and wavetables, saves your sounds, and keeps everything with the
+(3008) and wavetable (761), plays MPE, loads your own patches and wavetables, saves your sounds, and keeps everything with the
 MPC project.
 
 > [!NOTE]
-> **Tested on an Akai Force (MPC OS 3.9.1).** Install it **on its own**, not in a batch: the package is about 450 MB
+> **0.3.1 is tested on an Akai Force (MPC OS 3.9.1).** Install it **on its own**, not in a batch: the package is about 450 MB
 > unpacked (see the [release notes](https://github.com/sunskiefer/SurgeXXL/releases/latest)). Every build is also tested
 > as the Force binary under an ARM emulator (see [Testing](#testing)). Report anything odd under Issues.
 
-![The patch browser](docs/img/patches.png)
-
 ## What's in it
 
-- **Surge XT's engine, unchanged**: 2 scenes, 3 oscillators each (Classic, Sine, Wavetable, S&H Noise, Audio In, FM3,
+- **Surge XT's engine, unchanged**: 2 scenes, 3 oscillators each (Classic, Sine, Wavetable, S&H Noise, FM3,
   FM2, Window, Modern, String, Twist, Alias), 2 filters per voice in 8 configurations with all of Surge's filter types,
   the waveshaper, Amp and Filter EG, 6 voice and 6 scene LFOs (Step Seq, MSEG, Formula and the rest), the modulation
   matrix, 16 FX slots (every Surge effect but Spring Reverb), the 8 macros; MIDI notes and velocity, pitch bend, channel and poly pressure, mod wheel and the other CCs, sustain.
 - **All the patches and wavetables**: Surge's factory and third-party collections, folder by folder.
-- **MPE**: up to 15 notes, each with its own bend, slide and pressure; the 82 MPE patches have their own tab. Play them from
-  the pads of [Force Virtual Controller for Android](https://github.com/sunskiefer/mpc-virtual-controller-app) 1.0.9, or from
-  an MPE controller or a recorded MIDI track through the MIDI port **MPE In**.
+- **MPE**: every note bends, slides and is pressed on its own, up to 15 at once. 82 MPE patches have their own list. See [MPE](#mpe).
 - **Your own**: SAVE writes the sound as `<patch> - SurgeXXL 001`, `002`... into `/sdcard/SurgeXXL/Patches/SurgeXXL`;
   wavetables (`.wt` or `.wav`) you copy into `/sdcard/SurgeXXL/Wavetables` appear in the list (RESCAN while the
   plugin is open). Your files come first in both lists.
 - **Pictures of the wavetables**: the OSC page draws the selected table (all 761 shipped tables have one).
-- **Every page on Q-Links**, 8 knobs per Q-Link page, in an order you can change with the SurgeXXL Q-Link Map.
-- **Left out**: Spring Reverb (Surge's own build flags it as not working on 32-bit Linux). The 16 patches that use it
+- **Every page on Q-Links** (they follow the page on screen), 8 knobs per Q-Link page, in an order you can change with the SurgeXXL Q-Link Map.
+- **Left out**: the Audio In oscillator is in the list but silent, because MPC sends no audio into an instrument. Spring Reverb (Surge's own build flags it as not working on 32-bit Linux). The 16 patches that use it
   load with that slot off. Airwindows (Surge's effect with 56 Airwindows algorithms inside) is in: 538 patches use it.
   MTS-ESP microtuning is off (it needs a host-wide library); Scala tunings in patches work.
+
+## MPE
+
+![The MPE patches](docs/img/patches.png)
+
+- **From a tablet:** [Force Virtual Controller for Android](https://github.com/sunskiefer/mpc-virtual-controller-app) 1.0.9 or later. Slide up
+  or down on a pad for pitch, left or right for the sound you choose (cutoff, resonance, drive, detune, wave, FM, vibrato, volume and
+  more). Only that note moves. The app reaches SurgeXXL through its own login; nothing new listens on the network.
+- **From an MPE controller:** put it on a MIDI track with **MPE In** as the output. Checked in the offline tests only, not yet with a
+  real controller.
+- **Recording:** the tablet's pads appear in MPC as the MIDI input **MPE Pads**; **MPE In** plays the recorded track back.
+
+Step by step: [the MPE chapter of the user guide](docs/USER_GUIDE.md#4-mpe).
 
 ## The pages
 
@@ -111,6 +122,7 @@ the repo; only a change to the pages (`tools/panel.py`) needs it again. Releases
   LEARN; the browser (tabs, folders, wheel, auto-load, favourites) and MPE. On x86 and as the Force build under `qemu-arm`.
 - mpc-vst-plugins' `tools/host_test.c` on the whole plugin (wrapper and engine): names, set/get, option stepping by
   wheel and Q-Link, the long lists' stepping, popups, note to audio, MPC's STOP quirk, the chunk, CC Q-Links, two threads.
+- `tools/check_qlinks.py`, in every build: each page has its Q-Links in both of MPC's Q-Link files, and each moves a control on that page.
 - The skin: `./build.sh --skin-only`, then `tools/preview.py` (the pages above are its output).
 
 ## Credits and licences

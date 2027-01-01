@@ -25,6 +25,7 @@
    on Linux it replaces `~/Documents/Surge XT` as Surge's user folder (Patches, Wavetables, ...).
 4. `libs/LuaJitLib/CMakeLists.txt`: with `LUAJIT_DISABLE_JIT` the define also reaches LuaJIT's architecture tests
    (so DynASM gets no `-D JIT`) and the cross-built `buildvm`; upstream's CMake mixes a JIT VM with a no-JIT build.
+   Also `-D ENDIAN_LE` for dynasm, as LuaJIT's own Makefile passes: without it the 64-bit (Gen2) interpreter crashes on every taken jump.
 
 ### Build settings (CMakeLists.txt, tools/armv7-zig.cmake)
 

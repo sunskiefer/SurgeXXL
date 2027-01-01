@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SurgeXXL's offline tests (no device): the engine test and mpc-vst-plugins' host test, on x86 and, under qemu-arm,
 # as the Force build itself.
-#   test/run_tests.sh [arm|x86|all] [--patches all|N]      (default: arm, the Force binary under qemu)
+#   test/run_tests.sh [arm|arm64|x86|all] [--patches all|N]      (default: arm, the Force binary under qemu)
 # x86 needs cmake, ninja and a host compiler; arm needs build.sh's toolchain (zig) plus qemu-user and an armhf glibc
-# (Debian/Ubuntu: apt install qemu-user libc6-armhf-cross). The stage (test/stage.sh) is a card with the plugin's data
+# (Debian/Ubuntu: apt install qemu-user libc6-armhf-cross; arm64, the Gen2 build: libc6-arm64-cross). The stage (test/stage.sh) is a card with the plugin's data
 # folder; the user folder (SurgeXXL/) is emptied before each run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -53,4 +53,15 @@ if [ "$WHICH" = arm ] || [ "$WHICH" = all ]; then
   crash_log arm $NOHOME $QEMU build/arm/engine_test
   cp build/arm/host_test "$STAGE/Synths/plugin/host_test_arm"
   (cd "$STAGE/Synths/plugin" && $NOHOME $QEMU ./host_test_arm)
+fi
+if [ "$WHICH" = arm64 ] || [ "$WHICH" = all ]; then
+  cmake -S . -B build/arm64 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/tools/aarch64-zig.cmake" \
+    -DSXXL_TESTS=ON >/dev/null
+  ninja -C build/arm64 engine_test host_test
+  rm -rf "$STAGE/SurgeXXL"
+  QEMU="qemu-aarch64 -cpu cortex-a72 -L /usr/aarch64-linux-gnu"
+  $NOHOME $QEMU build/arm64/engine_test "$STAGE" "${PATCHES[@]}" --fx
+  crash_log arm64 $NOHOME $QEMU build/arm64/engine_test
+  cp build/arm64/host_test "$STAGE/Synths/plugin/host_test_arm64"
+  (cd "$STAGE/Synths/plugin" && $NOHOME $QEMU ./host_test_arm64)
 fi

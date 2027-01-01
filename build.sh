@@ -32,6 +32,10 @@ python3 tools/wrap_chunk.py "$MPC_VST" build/gen/vst2_wrap.c
 cmake -S . -B build/arm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/tools/armv7-zig.cmake" \
   -DMPC_VST="$MPC_VST" > build/arm-configure.log
 ninja -C build/arm -j"$JOBS" surgexxl
+# MPC OS Gen2 (64-bit, RK3588): the same plugin again
+cmake -S . -B build/arm64 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/tools/aarch64-zig.cmake" \
+  -DMPC_VST="$MPC_VST" > build/arm64-configure.log
+ninja -C build/arm64 -j"$JOBS" surgexxl
 
 # ---- the plugin folder
 PKG="build/package/$NAME"
@@ -39,4 +43,7 @@ rm -rf build/package && mkdir -p "$PKG"
 cp -r "build/skin/$NAME/." "$PKG/"
 cp build/arm/surgexxl.so "$PKG/"
 tools/stage_data.sh "$PKG"
-echo "-> $PKG"
+PKG2="build/package-gen2/$NAME"           # the same folder with the 64-bit library
+rm -rf build/package-gen2 && mkdir -p "$PKG2"
+cp -rl "$PKG/." "$PKG2/" && rm "$PKG2/surgexxl.so" && cp build/arm64/surgexxl.so "$PKG2/"
+echo "-> $PKG and $PKG2"

@@ -1,0 +1,5 @@
+#!/bin/sh
+# LuaJIT's build tools must match the target's pointer size: 64-bit here (see tools/zig/hostcc32)
+args=""
+for a in "$@"; do args="$args '$a'"; done
+eval exec ${ZIG:-python3 -m ziglang} cc -target x86_64-linux-musl -static -O2 -fno-sanitize=all -Wno-date-time $args

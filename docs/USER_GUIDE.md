@@ -1,6 +1,6 @@
 # SurgeXXL user guide
 
-For SurgeXXL 0.3.1 on the Akai Force. By L'Cronx.
+For SurgeXXL 0.3.1 on the Akai Force and MPC. By L'Cronx.
 
 - [1. Install and load](#1-install-and-load)
 - [2. Getting around](#2-getting-around)
@@ -12,7 +12,7 @@ For SurgeXXL 0.3.1 on the Akai Force. By L'Cronx.
 
 ## 1. Install and load
 
-1. Download the zip from the [latest release](https://github.com/sunskiefer/SurgeXXL/releases/latest). The steps are on that page.
+1. Download the zip from the [latest release](https://github.com/sunskiefer/SurgeXXL/releases/latest). Take the `armv7` zip for Gen 1 (Force, MPC One, Live, Live II, X, Key 61) or the `aarch64` zip for Gen 2 (MPC Live III, XL, One G2, Key 37 G2). The steps are on that page.
 2. Install SurgeXXL **on its own**, not together with other plugins. It needs about 450 MB.
 3. When MPC has started again, add **SurgeXXL** to a plugin track.
 
@@ -175,7 +175,7 @@ Eight knobs that the patch's maker set up, with the names they gave them.
 
 ## 6. Your own patches and wavetables
 
-They are in a `SurgeXXL` folder next to the `Synths` folder it is installed in, usually `/sdcard/SurgeXXL`.
+They are in a `SurgeXXL` folder next to the `Synths` folder it is installed in, usually `/sdcard/SurgeXXL` on Gen 1.
 
 | What | Where |
 | --- | --- |

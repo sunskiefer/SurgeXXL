@@ -34,14 +34,22 @@ jobs:
             --entry build/pluginlist-entry.xml --version "$VERSION" --id surgexxl --repo sunskiefer/SurgeXXL \
             --license GPL-3.0-or-later -o dist \
             --about "Surge XT's synth engine (every factory patch and wavetable, your own patches and wavetables) as a native instrument for the Akai Force."
-          python3 third_party/mpc-vst-plugins/tools/catalog_check.py "dist/SurgeXXL-$VERSION-mpc-armv7.zip" --catalog
+          P2="build/package-gen2/L'Cronx - VST - SurgeXXL"
+          python3 tools/release_gen2.py third_party/mpc-vst-plugins
+          python3 third_party/mpc-vst-plugins/tools/release.py --so "$P2/surgexxl.so" --skin "$P2" \
+            --entry build/pluginlist-entry.xml --version "$VERSION" --id surgexxl --repo sunskiefer/SurgeXXL \
+            --license GPL-3.0-or-later -o dist \
+            --about "Surge XT's synth engine (every factory patch and wavetable, your own patches and wavetables) as a native instrument for MPC OS Gen2 (64-bit)."
+          for a in armv7 aarch64; do
+            python3 third_party/mpc-vst-plugins/tools/catalog_check.py "dist/SurgeXXL-$VERSION-mpc-$a.zip" --catalog
+          done
       - name: Installer scripts parse (the L'Cronx quote)
         run: |
           # the release fails unless install.sh and uninstall.sh parse with sh, dash and bash, and the folder name in
           # them is the escaped L'\''Cronx (a bare L'Cronx inside '...' ends the quote: 'Syntax error: "(" unexpected')
           sudo apt-get install -y -qq dash >/dev/null
-          rm -rf /tmp/chk && mkdir /tmp/chk && unzip -q "dist/SurgeXXL-$VERSION-mpc-armv7.zip" -d /tmp/chk
-          for f in /tmp/chk/*/install.sh /tmp/chk/*/uninstall.sh; do
+          for a in armv7 aarch64; do mkdir -p "/tmp/chk/$a" && unzip -q "dist/SurgeXXL-$VERSION-mpc-$a.zip" -d "/tmp/chk/$a"; done
+          for f in /tmp/chk/*/*/install.sh /tmp/chk/*/*/uninstall.sh; do
             for sh in sh dash bash; do $sh -n "$f" || { echo "$sh -n failed: $f"; exit 1; }; done
             grep -q "SKIN='L'\\\\''Cronx - VST - SurgeXXL'" "$f" || { echo "unescaped L'Cronx in $f"; exit 1; }
           done
@@ -51,8 +59,13 @@ jobs:
         run: |
           notes=".github/release-notes/$TAG.md"; [ -f "$notes" ] || { echo "SurgeXXL $VERSION" > /tmp/notes.md; notes=/tmp/notes.md; }
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "dist/SurgeXXL-$VERSION-mpc-armv7.zip" --clobber
+            # a file already published (and tested) is never replaced: only what is missing is added
+            for a in armv7 aarch64; do
+              f="SurgeXXL-$VERSION-mpc-$a.zip"
+              gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx "$f" || gh release upload "$TAG" "dist/$f"
+            done
+            gh release edit "$TAG" --notes-file "$notes"
           else
-            gh release create "$TAG" "dist/SurgeXXL-$VERSION-mpc-armv7.zip" --target "$GITHUB_SHA" \
+            gh release create "$TAG" "dist/SurgeXXL-$VERSION-mpc-armv7.zip" "dist/SurgeXXL-$VERSION-mpc-aarch64.zip" --target "$GITHUB_SHA" \
               --title "SurgeXXL $VERSION" --notes-file "$notes"
           fi

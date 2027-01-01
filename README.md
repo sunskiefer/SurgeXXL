@@ -4,16 +4,17 @@
 
 **[User guide](docs/USER_GUIDE.md)** · **[Download](https://github.com/sunskiefer/SurgeXXL/releases/latest)** · **[What's new](CHANGELOG.md)**
 
-**Surge XT, the Surge Synth Team's open-source hybrid synthesizer, as a native instrument for the Akai Force (MPC OS
+**Surge XT, the Surge Synth Team's open-source hybrid synthesizer, as a native instrument for the Akai Force and MPC, Gen 1 and Gen 2 (MPC OS
 3.x, VST2 through [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins)).**
 
-SurgeXXL is Surge XT 1.3.4's own sound engine, built headless (the way Surge's VCV Rack modules build it) for the
-Force's 32-bit ARM, with its own black metal panel, amber LCD screens and knobs lit by a line of amber light. It plays every Surge factory and third-party patch
+SurgeXXL is Surge XT 1.3.4's own sound engine, built headless (the way Surge's VCV Rack modules build it) for
+32-bit (Gen 1) and 64-bit (Gen 2) ARM, with its own black metal panel, amber LCD screens and knobs lit by a line of amber light. It plays every Surge factory and third-party patch
 (3008) and wavetable (761), plays MPE, loads your own patches and wavetables, saves your sounds, and keeps everything with the
 MPC project.
 
 > [!NOTE]
-> **0.3.1 is tested on an Akai Force (MPC OS 3.9.1).** Install it **on its own**, not in a batch: the package is about 450 MB
+> **0.3.1 is tested on an Akai Force (Gen 1, MPC OS 3.9.1). The Gen 2 build passes the same offline tests but has not been run on a
+> real Gen 2 machine yet.** Gen 1 takes the `armv7` zip, Gen 2 (MPC Live III, XL, One G2, Key 37 G2) the `aarch64` one. Install it **on its own**, not in a batch: the package is about 450 MB
 > unpacked (see the [release notes](https://github.com/sunskiefer/SurgeXXL/releases/latest)). Every build is also tested
 > as the Force binary under an ARM emulator (see [Testing](#testing)). Report anything odd under Issues.
 
@@ -107,7 +108,7 @@ Change the order with the **SurgeXXL Q-Link Map** (number the controls on a pict
 ```
 git clone --recursive https://github.com/sunskiefer/SurgeXXL && cd SurgeXXL
 pip install ziglang Pillow numpy cairosvg # plus cmake, ninja and a host gcc
-./build.sh                                # -> build/package/L'Cronx - VST - SurgeXXL/
+./build.sh                                # -> build/package/ (Gen 1) and build/package-gen2/ (Gen 2)
 ```
 No Docker. `SXXL_WT_PICTURES=0 ./build.sh` builds without the wavetable pictures (a lighter skin).
 The panel, the keys and the knobs are rendered in Blender by `tools/plates.py` (`pip install bpy`) into `art/plates/`, which is in
@@ -115,11 +116,11 @@ the repo; only a change to the pages (`tools/panel.py`) needs it again. Releases
 
 ## Testing
 
-`test/run_tests.sh [x86|arm|all] [--patches all|N]`:
+`test/run_tests.sh [arm|arm64|x86|all] [--patches all|N]`:
 - `test/engine_test.cpp`: every parameter answers; continuous and option round trips; every Nth patch (or all) loads
   and plays a chord with bounded output, counting the patches that had a removed FX; every FX type plays; the
   wavetables (picture numbers, a user wavetable added and rescanned); SAVE; the state restored on a second instance;
-  LEARN; the browser (tabs, folders, wheel, auto-load, favourites) and MPE. On x86 and as the Force build under `qemu-arm`.
+  LEARN; the browser (tabs, folders, wheel, auto-load, favourites) and MPE. As the Gen 1 build under `qemu-arm` and the Gen 2 build under `qemu-aarch64`.
 - mpc-vst-plugins' `tools/host_test.c` on the whole plugin (wrapper and engine): names, set/get, option stepping by
   wheel and Q-Link, the long lists' stepping, popups, note to audio, MPC's STOP quirk, the chunk, CC Q-Links, two threads.
 - `tools/check_qlinks.py`, in every build: each page has its Q-Links in both of MPC's Q-Link files, and each moves a control on that page.

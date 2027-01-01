@@ -4,6 +4,7 @@
 
 - Fixed: on the Force, the Q-Links did not show or move the controls on FILTER, ENV, LFO, STEP SEQ, MOD, FX, PATCHES,
   MACROS and VOICE (and SCENE and MIXER 4). Only the first pages worked in 0.3.0. Every page has its own Q-Links again.
+- New: a Gen 2 build (64-bit, `aarch64`), for the MPC Live III, XL, One G2 and Key 37 G2. Same plugin; not run on a real Gen 2 machine yet.
 - The build now stops if a page's Q-Links are missing or belong to another page.
 - New: a [user guide](docs/USER_GUIDE.md) with every page and MPE step by step.
 - Nothing else changed: same look, sounds, patches and projects as 0.3.0.
